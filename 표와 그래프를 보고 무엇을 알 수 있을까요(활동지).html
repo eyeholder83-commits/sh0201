@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>표와 그래프를 보고 무엇을 알 수 있을까요</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #f2f3fa; color: #242239; font: 17px/1.65 system-ui, sans-serif; }
+main { max-width: 850px; margin: auto; padding: clamp(12px, 4vw, 32px); }
+header, .question, .submit { background: white; border: 1px solid #dcd9ea; border-radius: 16px; padding: clamp(14px, 3vw, 25px); }
+header { border-top: 5px solid #634890; }
+h1 { font-size: clamp(22px, 4vw, 33px); line-height: 1.35; margin: 4px 0 8px; }
+.meta { color: #514468; margin: 0; font-size: .9rem; }
+.identity { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; }
+.identity .numeric { width: 3rem; }
+.question, .submit { margin-top: 14px; }
+h2 { font-size: 1.05em; margin: 0 0 14px; }
+.table-wrap { overflow-x: auto; margin: 9px 0 13px; }
+table { border-collapse: collapse; width: 100%; text-align: center; font-size: clamp(.86rem, 2.5vw, 1rem); }
+caption { background: #634890; color: white; padding: 6px 8px; font-weight: 700; border-radius: 8px 8px 0 0; }
+th, td { border: 1px solid #aaa0c8; padding: 4px; white-space: nowrap; }
+th { background: #eae5f7; }
+.graph td { min-width: 22px; height: 29px; padding: 0 3px; font-size: 1.18rem; line-height: 1; }
+.diagonal { min-width: 90px; padding: 2px 5px; background-image: linear-gradient(to bottom right, transparent calc(50% - .5px), #aaa0c8 50%, transparent calc(50% + .5px)); font-size: .68rem; }
+.diagonal span { display: block; text-align: left; }
+.diagonal span + span { text-align: right; }
+.answer { margin-top: 10px; }
+.answer label { display: inline-block; margin-right: 8px; }
+.centered { text-align: center; }
+input { width: min(9.5rem, 100%); min-height: 44px; border: 1px solid #77708d; border-radius: 8px; background: #fcfbff; font: inherit; padding: 4px 8px; color: inherit; }
+input.numeric { width: 4rem; text-align: center; }
+:focus-visible { outline: 3px solid #6241a1; outline-offset: 2px; }
+.question.incorrect { border-color: #b32626; }
+.wrong { margin: 8px 0 0; color: #a32121; font-weight: 700; }
+button { border: 0; border-radius: 9px; background: #5c4087; color: white; min-height: 46px; padding: 8px 24px; font: inherit; font-weight: 700; cursor: pointer; }
+.submit p { margin: 8px 0 0; }
+.teacher-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.teacher-tools button, .cancel { background: #ece6f6; color: #493369; }
+dialog { width: min(360px, calc(100% - 32px)); border: 1px solid #aaa0c8; border-radius: 16px; padding: 20px; color: inherit; }
+dialog::backdrop { background: #24223980; }
+dialog h2 { margin-bottom: 8px; }
+dialog input { display: block; width: 100%; margin-top: 4px; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<main id="worksheet-page">
+<header>
+<div class="teacher-tools"><button type="button" id="teacher-toggle">교사 로그인</button></div>
+<p class="meta">수학 · 5. 표와 그래프</p>
+<h1>[5차시] 표와 그래프를 보고 무엇을 알 수 있을까요</h1>
+<p class="meta">교과서 118~121쪽 / 수익 78~79쪽</p>
+<div class="identity">
+<label><input type="text" class="numeric" inputmode="numeric" aria-label="학년"> 학년</label>
+<label><input type="text" class="numeric" inputmode="numeric" aria-label="반"> 반</label>
+<label><input type="text" class="numeric" inputmode="numeric" aria-label="번호"> 번</label>
+<label>이름 <input type="text" aria-label="이름"></label>
+</div>
+</header>
+<form id="worksheet" autocomplete="off">
+<section class="question" aria-labelledby="q1"><h2 id="q1">1. 다솜이네 반 학생들이 좋아하는 도형의 모양을 조사하여 표로 나타냈습니다. 다솜이네 반 학생은 모두 몇 명인가요?</h2><div class="table-wrap"><table><caption>다솜이네 반 학생들이 좋아하는 도형의 모양별 학생 수</caption><thead><tr><th scope="col">도형의 모양</th><th scope="col">○</th><th scope="col">△</th><th scope="col">□</th><th scope="col">합계</th></tr></thead><tbody><tr><th scope="row">학생 수(명)</th><td>13</td><td>2</td><td>5</td><td>20</td></tr></tbody></table></div><div class="answer centered"><input type="text" id="a1" aria-label="1번 답" class="numeric" inputmode="numeric"> 명</div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<section class="question" aria-labelledby="q2"><h2 id="q2">2. 민수네 반 학생들이 좋아하는 색깔을 조사하여 표로 나타냈습니다. 물음에 답해 보세요.</h2><div class="table-wrap"><table><caption>민수네 반 학생들이 좋아하는 색깔별 학생 수</caption><thead><tr><th scope="col">색깔</th><th scope="col">흰색</th><th scope="col">분홍색</th><th scope="col">파란색</th><th scope="col">초록색</th><th scope="col">보라색</th><th scope="col">합계</th></tr></thead><tbody><tr><th scope="row">학생 수(명)</th><td>7</td><td>4</td><td>5</td><td>3</td><td>2</td><td>21</td></tr></tbody></table></div><div class="answer"><label for="a2a">・흰색을 좋아하는 학생은 몇 명인가요?</label><input type="text" id="a2a" aria-label="2번 첫째 답" class="numeric" inputmode="numeric"> 명</div><div class="answer"><label for="a2b">・2명의 학생이 좋아하는 색은 무엇인가요?</label><input type="text" id="a2b" aria-label="2번 둘째 답"></div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<section class="question" aria-labelledby="q3"><h2 id="q3">3. 재용이네 반 학생들이 좋아하는 과일을 조사하여 그래프로 나타냈습니다. 물음에 답해 보세요.</h2><div class="table-wrap"><table class="graph"><caption>재용이네 반 학생들이 좋아하는 과일별 학생 수</caption><tbody><tr><th scope="row">6</th><td></td><td>○</td><td></td><td></td><td></td></tr><tr><th scope="row">5</th><td></td><td>○</td><td></td><td>○</td><td></td></tr><tr><th scope="row">4</th><td></td><td>○</td><td>○</td><td>○</td><td></td></tr><tr><th scope="row">3</th><td>○</td><td>○</td><td>○</td><td>○</td><td></td></tr><tr><th scope="row">2</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr><th scope="row">1</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr></tbody><tfoot><tr><th class="diagonal"><span>학생 수(명)</span><span>과일</span></th><th scope="col">바나나</th><th scope="col">딸기</th><th scope="col">파인애플</th><th scope="col">사과</th><th scope="col">키위</th></tr></tfoot></table></div><div class="answer"><label for="a3a">・가장 많은 학생들이 좋아하는 과일은 무엇인가요?</label><input type="text" id="a3a" aria-label="3번 첫째 답"></div><div class="answer"><label for="a3b">・가장 적은 학생들이 좋아하는 과일은 무엇인가요?</label><input type="text" id="a3b" aria-label="3번 둘째 답"></div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<section class="question" aria-labelledby="q4"><h2 id="q4">4. 혜리네 반 학생들이 좋아하는 동물을 조사하여 그래프로 나타냈습니다. 4명보다 많은 학생들이 좋아하는 동물을 모두 써 보세요.</h2><div class="table-wrap"><table class="graph"><caption>혜리네 반 학생들이 좋아하는 동물별 학생 수</caption><tbody><tr><th scope="row">6</th><td>○</td><td></td><td></td><td></td></tr><tr><th scope="row">5</th><td>○</td><td></td><td>○</td><td></td></tr><tr><th scope="row">4</th><td>○</td><td>○</td><td>○</td><td></td></tr><tr><th scope="row">3</th><td>○</td><td>○</td><td>○</td><td></td></tr><tr><th scope="row">2</th><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr><th scope="row">1</th><td>○</td><td>○</td><td>○</td><td>○</td></tr></tbody><tfoot><tr><th class="diagonal"><span>학생 수(명)</span><span>동물</span></th><th scope="col">호랑이</th><th scope="col">토끼</th><th scope="col">악어</th><th scope="col">사자</th></tr></tfoot></table></div><div class="answer centered"><input type="text" id="a4a" aria-label="4번 첫째 동물"> , <input type="text" id="a4b" aria-label="4번 둘째 동물"></div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<section class="question" aria-labelledby="q5"><h2 id="q5">5. 표와 그래프를 보고 □ 안에 알맞은 수를 써넣으세요.</h2><div class="table-wrap"><table><caption>좋아하는 책의 종류별 학생 수</caption><thead><tr><th scope="col">책</th><th scope="col">위인전</th><th scope="col">동화책</th><th scope="col">과학책</th><th scope="col">만화책</th><th scope="col">합계</th></tr></thead><tbody><tr><th scope="row">학생 수(명)</th><td>6</td><td>3</td><td>4</td><td>8</td><td>21</td></tr></tbody></table></div><div class="table-wrap"><table class="graph"><tbody><tr><th scope="row">만화책</th><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td></tr><tr><th scope="row">과학책</th><td>／</td><td>／</td><td>／</td><td>／</td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">동화책</th><td>／</td><td>／</td><td>／</td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">위인전</th><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td><td>／</td><td></td><td></td></tr></tbody><tfoot><tr><th class="diagonal"><span>책</span><span>학생 수(명)</span></th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th></tr></tfoot></table></div><div class="answer"><label for="a5">위인전을 좋아하는 학생은 과학책을 좋아하는 학생보다</label>
+<input type="text" id="a5" aria-label="5번 답" class="numeric" inputmode="numeric"> 명 더 많습니다.</div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<section class="question" aria-labelledby="q6"><h2 id="q6">6. 민호네 반 학생들이 타고 싶은 놀이기구를 조사하여 그래프로 나타냈습니다. 범퍼카보다 더 많은 학생들이 타고 싶은 놀이기구는 무엇인가요?</h2><div class="table-wrap"><table class="graph"><caption>민호네 반 학생들이 타고 싶은 놀이기구별 학생 수</caption><tbody><tr><th scope="row">6</th><td></td><td>○</td><td></td><td></td></tr><tr><th scope="row">5</th><td></td><td>○</td><td></td><td>○</td></tr><tr><th scope="row">4</th><td></td><td>○</td><td>○</td><td>○</td></tr><tr><th scope="row">3</th><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr><th scope="row">2</th><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr><th scope="row">1</th><td>○</td><td>○</td><td>○</td><td>○</td></tr></tbody><tfoot><tr><th class="diagonal"><span>학생 수(명)</span><span>놀이기구</span></th><th scope="col">회전목마</th><th scope="col">코끼리열차</th><th scope="col">바이킹</th><th scope="col">범퍼카</th></tr></tfoot></table></div><div class="answer centered"><input type="text" id="a6" aria-label="6번 답"></div><p class="wrong" hidden>다시 확인해 보세요.</p></section>
+<div class="submit">
+<button type="submit">모든 답 제출하기</button>
+<p id="result" role="status"></p>
+</div>
+</form>
+</main>
+
+<!-- 자동평가: 표와 그래프를 보고 무엇을 알 수 있을까요(활동지) -->
+<main id="auto-evaluation-act-1796080504581" hidden aria-labelledby="auto-evaluation-title" style="margin:24px auto;max-width:1050px;">
+  <header>
+    <h1 id="auto-evaluation-title" tabindex="-1">자동평가</h1>
+    <button type="button" class="cancel" id="return-to-worksheet">활동지로 돌아가기</button>
+  </header>
+  <iframe title="과제 참여 여부 확인하기"
+    src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796080504581"
+    loading="lazy"
+    style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;margin-top:14px;"
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</main>
+<dialog id="auto-evaluation-dialog" aria-labelledby="auto-evaluation-message">
+  <h2 id="auto-evaluation-message" tabindex="-1" autofocus>모든 문제를 맞혔어요!</h2>
+  <p>자동평가 페이지가 열렸어요.</p>
+</dialog>
+<dialog id="teacher-dialog" aria-labelledby="teacher-title">
+  <form id="teacher-form">
+    <h2 id="teacher-title">교사 로그인</h2>
+    <label for="teacher-password">비밀번호</label>
+    <input type="password" id="teacher-password" inputmode="numeric" autocomplete="off" autofocus required>
+    <p id="teacher-feedback" class="wrong" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="submit">로그인</button>
+      <button type="button" class="cancel" id="teacher-cancel">취소</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const form = document.getElementById('worksheet');
+const result = document.getElementById('result');
+const questions = [...form.querySelectorAll('.question')];
+const answerKey = {
+  a1: 20, a2a: 7, a2b: '보라색', a3a: '딸기', a3b: '키위',
+  a4a: '호랑이', a4b: '악어', a5: 2, a6: '코끼리열차',
+};
+const read = (id) => document.getElementById(id).value.normalize('NFKC').replace(/\s+/gu, '');
+const matchesNumber = (id, expected) => {
+  const value = read(id);
+  return /^[0-9]+$/.test(value) && Number(value) === expected;
+};
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const animals = [read('a4a'), read('a4b')].sort();
+  const grades = [
+    matchesNumber('a1', answerKey.a1),
+    matchesNumber('a2a', answerKey.a2a) && read('a2b') === answerKey.a2b,
+    read('a3a') === answerKey.a3a && read('a3b') === answerKey.a3b,
+    animals[0] === answerKey.a4b && animals[1] === answerKey.a4a,
+    matchesNumber('a5', answerKey.a5),
+    read('a6') === answerKey.a6,
+  ];
+  questions.forEach((question, index) => {
+    question.classList.toggle('incorrect', !grades[index]);
+    question.querySelector('.wrong').hidden = grades[index];
+  });
+  const wrong = grades.flatMap((correct, index) => correct ? [] : [index + 1]);
+  result.textContent = wrong.length
+    ? `다시 확인할 문제는 ${wrong.map((number) => number + '번').join(', ')}입니다.`
+    : '모든 문제를 맞혔어요.';
+  if (wrong.length === 0) showAutoEvaluation();
+});
+
+form.addEventListener('input', (event) => {
+  const question = event.target.closest('.question');
+  if (!question) return;
+  question.classList.remove('incorrect');
+  question.querySelector('.wrong').hidden = true;
+  result.textContent = '';
+});
+
+const worksheetPage = document.getElementById('worksheet-page');
+const evaluationPage = document.getElementById('auto-evaluation-act-1796080504581');
+const evaluationTitle = document.getElementById('auto-evaluation-title');
+const evaluationDialog = document.getElementById('auto-evaluation-dialog');
+let evaluationTimer;
+
+function showAutoEvaluation() {
+  if (!evaluationPage.hidden) return;
+  worksheetPage.hidden = true;
+  evaluationPage.hidden = false;
+  evaluationPage.scrollIntoView({ block: 'start' });
+  evaluationDialog.showModal();
+  evaluationTimer = window.setTimeout(() => evaluationDialog.close(), 2000);
+}
+
+evaluationDialog.addEventListener('close', () => {
+  window.clearTimeout(evaluationTimer);
+  evaluationTitle.focus({ preventScroll: true });
+});
+
+document.getElementById('return-to-worksheet').addEventListener('click', () => {
+  evaluationPage.hidden = true;
+  worksheetPage.hidden = false;
+  worksheetPage.querySelector('button[type="submit"]').focus();
+});
+
+const teacherToggle = document.getElementById('teacher-toggle');
+const teacherDialog = document.getElementById('teacher-dialog');
+const teacherForm = document.getElementById('teacher-form');
+const password = document.getElementById('teacher-password');
+const teacherFeedback = document.getElementById('teacher-feedback');
+let studentAnswers = null;
+let pendingLogin = null;
+
+function setAnswers(answers) {
+  for (const [id, value] of Object.entries(answers)) {
+    document.getElementById(id).value = String(value);
+  }
+  for (const question of questions) {
+    question.classList.remove('incorrect');
+    question.querySelector('.wrong').hidden = true;
+  }
+  result.textContent = '';
+}
+
+teacherToggle.addEventListener('click', () => {
+  if (studentAnswers) {
+    setAnswers(studentAnswers);
+    studentAnswers = null;
+    teacherToggle.textContent = '교사 로그인';
+    return;
+  }
+  password.value = '';
+  teacherFeedback.textContent = '';
+  teacherDialog.showModal();
+});
+
+document.getElementById('teacher-cancel').addEventListener('click', () => teacherDialog.close());
+teacherDialog.addEventListener('close', () => {
+  if (teacherDialog.open) return;
+  pendingLogin = null;
+  password.value = '';
+});
+
+teacherForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const attempt = Symbol();
+  pendingLogin = attempt;
+  const candidate = new TextEncoder().encode('worksheet-2-2-u5-l5:' + password.value);
+  password.value = '';
+  let digest;
+  try {
+    const bytes = await crypto.subtle.digest('SHA-256', candidate);
+    digest = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    if (teacherDialog.open && pendingLogin === attempt) {
+      teacherFeedback.textContent = '교사 로그인은 HTTPS 또는 내려받은 HTML 파일에서 사용할 수 있습니다.';
+    }
+    return;
+  }
+  if (!teacherDialog.open || pendingLogin !== attempt) return;
+  if (digest !== '0517d58226c668d30b4a5de5c510d7126c668680797076da6cf6efff4af8a2c9') {
+    teacherFeedback.textContent = '비밀번호를 다시 확인해 주세요.';
+    password.focus();
+    return;
+  }
+  studentAnswers = Object.fromEntries(Object.keys(answerKey).map((id) => [id, document.getElementById(id).value]));
+  setAnswers(answerKey);
+  teacherToggle.textContent = '교사 로그아웃';
+  teacherDialog.close();
+});
+</script>
+</body>
+</html>
