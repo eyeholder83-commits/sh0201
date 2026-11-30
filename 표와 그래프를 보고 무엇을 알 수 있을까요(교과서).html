@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>표와 그래프를 보고 무엇을 알 수 있을까요</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff5f7;color:#182d39;font:1.05rem/1.65 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:850px;margin:auto;padding:24px 14px 52px}
+header,.page{background:white;border:1px solid #ccdde4;border-radius:18px;padding:clamp(15px,4vw,30px);margin-bottom:16px}
+h1{font-size:clamp(1.55rem,4.5vw,2.2rem);line-height:1.35;margin:.2rem 0}
+h2{font-size:1.24rem;margin:0 0 1rem;color:#12646a}
+h3{font-size:1.13rem}
+p{margin:.55rem 0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+nav a{padding:5px 13px;border-radius:8px;background:#e1f1f0;color:#15585a}
+.table-wrap{overflow-x:auto;margin:18px 0}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:.97rem}
+caption{font-weight:700;margin-bottom:8px}
+td,th{border:1px solid #9ebdca;padding:3px 5px}
+th{background:#e1f2f6}
+.graph td{height:26px;line-height:1}
+.graph tfoot th{padding:7px 4px}
+.group th{background:#f1e7f5}
+.group td,.group th{border-color:#cdb6d5}
+fieldset{margin:18px 0 0;border:1px solid #b9d8e1;border-radius:12px;padding:12px 14px;background:#f5fbfc}
+legend{padding:0 4px;font-weight:650}
+.answer{margin:14px 0}
+.answer label{line-height:1.8}
+input,textarea,button{font:inherit}
+input,textarea{padding:7px 9px;border:1px solid #628d9c;border-radius:7px;color:inherit;background:white}
+input{display:block;width:min(100%,360px);margin-top:5px}
+input.numeric{width:6rem}
+input.inline{display:inline-block;width:8em;margin:3px 4px}
+input.inline.numeric{width:3.3em;text-align:center}
+.choices label{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 7px;border-radius:6px;cursor:pointer}
+.choices label:has(input:checked){background:#dbeef2}
+.choices input{width:1.15rem;height:1.15rem;flex:none;margin:0;accent-color:#11656b}
+textarea{display:block;width:100%;min-height:3.3em;resize:vertical;margin-top:5px}
+:focus-visible{outline:3px solid #287ba8;outline-offset:3px}
+[aria-invalid=true]{border:2px solid #a72d26;background:#fff3f1}
+.feedback{color:#9b211b;font-weight:700;margin-inline-start:8px}
+button{cursor:pointer;border:0;border-radius:10px;background:#11656b;color:white;font-weight:700;padding:11px 22px}
+footer{position:sticky;bottom:0;z-index:1;background:#eff5f7f5;padding:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#result{font-weight:650;margin:0}
+ol{padding-left:1.6em}
+.teacher-bar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.teacher-bar button,.teacher-cancel{background:#425568}
+dialog{width:min(90vw,380px);border:1px solid #ccdde4;border-radius:16px;padding:22px;color:inherit}
+dialog::backdrop{background:#182d3980}
+dialog input{width:100%}
+.teacher-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#auto-evaluation-act-1796080481656{margin:24px auto;max-width:1050px;padding:0 14px}
+#auto-evaluation-act-1796080481656 iframe{display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc}
+</style>
+</head>
+<body>
+<main id="worksheet-page">
+<header>
+<div class="teacher-bar"><button type="button" id="teacher-toggle">교사 로그인</button></div>
+<p>2학년 수학 · 5. 표와 그래프</p>
+<h1>표와 그래프를 보고 무엇을 알 수 있을까요</h1>
+<p>118쪽에서 알맞은 답을 고르고, 종이 활동지 119쪽에 쓴 답을 옮겨 적으세요.</p>
+<nav aria-label="교과서 쪽 바로 가기">
+<a href="#p118">118쪽</a><a href="#p119">119쪽</a><a href="#p120">120쪽</a><a href="#p121">121쪽</a>
+</nav>
+</header>
+<form id="worksheet" novalidate>
+<section class="page" id="p118">
+<h2>118쪽</h2>
+<p>친구들이 좋아하는 전통 놀이를 조사하여 표와 그래프로 나타낸 거야.</p>
+<div id="games"></div>
+<h3>118쪽 표와 그래프 읽기</h3>
+<p>표와 그래프를 보고, 알맞은 답을 하나씩 고르세요.</p>
+<fieldset class="choices" id="reading-1" aria-describedby="reading-1-message">
+<legend>1. 무엇을 조사하여 나타낸 표와 그래프인가요?</legend>
+<label><input type="radio" name="reading-1" value="1"><span>① 동호네 반 학생들이 좋아하는 음식별 학생 수</span></label>
+<label><input type="radio" name="reading-1" value="2"><span>② 동호네 반 학생들이 좋아하는 전통 놀이별 학생 수</span></label>
+<label><input type="radio" name="reading-1" value="3"><span>③ 동호네 반 학생들이 좋아하는 운동별 학생 수</span></label>
+<label><input type="radio" name="reading-1" value="4"><span>④ 동호네 반 학생들이 좋아하는 과목별 학생 수</span></label>
+<span class="feedback" id="reading-1-message"></span></fieldset>
+<fieldset class="choices" id="reading-2" aria-describedby="reading-2-message">
+<legend>2. 동호네 반 학생들이 좋아하는 전통 놀이는 무엇이 있나요?</legend>
+<label><input type="radio" name="reading-2" value="1"><span>① 비사치기, 윷놀이, 제기차기, 공기놀이</span></label>
+<label><input type="radio" name="reading-2" value="2"><span>② 비사치기, 투호 놀이, 줄다리기, 공기놀이</span></label>
+<label><input type="radio" name="reading-2" value="3"><span>③ 팽이치기, 투호 놀이, 제기차기, 공기놀이</span></label>
+<label><input type="radio" name="reading-2" value="4"><span>④ 비사치기, 투호 놀이, 제기차기, 공기놀이</span></label>
+<span class="feedback" id="reading-2-message"></span></fieldset>
+<fieldset class="choices" id="reading-3" aria-describedby="reading-3-message">
+<legend>3. 표에서 ‘합계’에 어떤 수가 쓰여 있나요?</legend>
+<label><input type="radio" name="reading-3" value="1"><span>① 8</span></label>
+<label><input type="radio" name="reading-3" value="2"><span>② 9</span></label>
+<label><input type="radio" name="reading-3" value="3"><span>③ 22</span></label>
+<label><input type="radio" name="reading-3" value="4"><span>④ 23</span></label>
+<span class="feedback" id="reading-3-message"></span></fieldset>
+<fieldset class="choices" id="reading-4" aria-describedby="reading-4-message">
+<legend>4. 그래프에서 학생 수는 몇 명까지 나타내어져 있나요?</legend>
+<label><input type="radio" name="reading-4" value="1"><span>① 9명</span></label>
+<label><input type="radio" name="reading-4" value="2"><span>② 8명</span></label>
+<label><input type="radio" name="reading-4" value="3"><span>③ 10명</span></label>
+<label><input type="radio" name="reading-4" value="4"><span>④ 22명</span></label>
+<span class="feedback" id="reading-4-message"></span></fieldset>
+<fieldset class="choices" id="reading-5" aria-describedby="reading-5-message">
+<legend>5. 표에서 쉽게 찾을 수 있는 것은 무엇인가요?</legend>
+<label><input type="radio" name="reading-5" value="1"><span>① 학생들이 전통 놀이를 좋아하는 까닭을 쉽게 알 수 있습니다.</span></label>
+<label><input type="radio" name="reading-5" value="2"><span>② 학생들이 전통 놀이를 한 순서를 쉽게 알 수 있습니다.</span></label>
+<label><input type="radio" name="reading-5" value="3"><span>③ 표에서는 전통 놀이별 학생 수를 쉽게 알 수 있습니다.</span></label>
+<label><input type="radio" name="reading-5" value="4"><span>④ 전통 놀이를 하는 방법을 쉽게 알 수 있습니다.</span></label>
+<span class="feedback" id="reading-5-message"></span></fieldset>
+<fieldset class="choices" id="reading-6" aria-describedby="reading-6-message">
+<legend>6. 그래프에서 쉽게 찾을 수 있는 것은 무엇인가요?</legend>
+<label><input type="radio" name="reading-6" value="1"><span>① 그래프는 전체적인 비교를 쉽게 할 수 있습니다.</span></label>
+<label><input type="radio" name="reading-6" value="2"><span>② 학생들이 전통 놀이를 한 장소를 쉽게 알 수 있습니다.</span></label>
+<label><input type="radio" name="reading-6" value="3"><span>③ 학생들이 전통 놀이를 할 때 사용한 물건을 쉽게 알 수 있습니다.</span></label>
+<label><input type="radio" name="reading-6" value="4"><span>④ 학생들이 전통 놀이를 한 시간을 쉽게 알 수 있습니다.</span></label>
+<span class="feedback" id="reading-6-message"></span></fieldset>
+</section>
+<section class="page" id="p119">
+<h2>119쪽</h2>
+<h3>1. 동호네 반 학생들이 좋아하는 전통 놀이별 학생 수의 표를 보고 알 수 있는 내용을 찾아봅시다.</h3>
+<div class="answer"><label for="total">동호네 반 학생 수는 모두 몇 명인가요?</label><input class="numeric" id="total" type="text" inputmode="numeric" aria-describedby="total-message"><span class="feedback" id="total-message"></span></div>
+<div class="answer"><label for="bisa">비사치기를 좋아하는 학생은 몇 명인가요?</label><input class="numeric" id="bisa" type="text" inputmode="numeric" aria-describedby="bisa-message"><span class="feedback" id="bisa-message"></span></div>
+<fieldset class="choices" id="table-reading" aria-describedby="table-reading-message">
+<legend>표를 보고 알 수 있는 내용을 모두 고르시오</legend>
+<label><input type="checkbox" name="table-reading" value="1"><span>① 비사치기를 좋아하는 학생은 3명입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="2"><span>② 투호 놀이를 좋아하는 학생은 9명입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="3"><span>③ 제기차기를 좋아하는 학생은 3명입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="4"><span>④ 공기놀이를 좋아하는 학생은 9명입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="5"><span>⑤ 가장 많은 학생들이 좋아하는 놀이는 투호 놀이입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="6"><span>⑥ 투호 놀이를 좋아하는 학생은 비사치기를 좋아하는 학생보다 5명 더 많습니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="7"><span>⑦ 공기놀이를 좋아하는 학생과 투호 놀이를 좋아하는 학생은 수가 같습니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="8"><span>⑧ 가장 적은 학생들이 좋아하는 놀이는 비사치기입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="9"><span>⑨ 동호네 반 학생 수는 모두 22명입니다.</span></label>
+<label><input type="checkbox" name="table-reading" value="10"><span>⑩ 제기차기를 좋아하는 학생은 공기놀이를 좋아하는 학생보다 더 많습니다.</span></label>
+<span class="feedback" id="table-reading-message"></span></fieldset>
+<h3>2. 동호네 반 학생들이 좋아하는 전통 놀이별 학생 수의 그래프를 보고 알 수 있는 내용을 찾아봅시다.</h3>
+<div class="answer"><label for="most">가장 많은 학생들이 좋아하는 전통 놀이는 무엇인가요?</label><input id="most" type="text" aria-describedby="most-message"><span class="feedback" id="most-message"></span></div>
+<div class="answer"><label for="over">3명보다 많은 학생들이 좋아하는 전통 놀이는 무엇인가요?</label><input id="over" type="text" aria-describedby="over-message"><span class="feedback" id="over-message"></span></div>
+<fieldset class="choices" id="graph-reading" aria-describedby="graph-reading-message">
+<legend>그래프를 보고 알 수 있는 내용을 모두 고르시오</legend>
+<label><input type="checkbox" name="graph-reading" value="1"><span>① 가장 많은 학생들이 좋아하는 전통 놀이는 투호 놀이입니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="2"><span>② 가장 적은 학생들이 좋아하는 전통 놀이는 제기차기입니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="3"><span>③ 공기놀이를 좋아하는 학생은 투호 놀이를 좋아하는 학생보다 2명 더 많습니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="4"><span>④ 비사치기를 좋아하는 학생과 제기차기를 좋아하는 학생은 수가 같습니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="5"><span>⑤ 공기놀이를 좋아하는 학생은 제기차기를 좋아하는 학생보다 7명 더 많습니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="6"><span>⑥ 학생 수가 많은 순서대로 쓰면 투호 놀이, 공기놀이, 비사치기, 제기차기입니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="7"><span>⑦ 가장 많은 학생들이 좋아하는 전통 놀이는 공기놀이입니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="8"><span>⑧ 비사치기를 좋아하는 학생은 투호 놀이를 좋아하는 학생보다 더 많습니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="9"><span>⑨ 제기차기를 좋아하는 학생은 4명입니다.</span></label>
+<label><input type="checkbox" name="graph-reading" value="10"><span>⑩ 비사치기를 좋아하는 학생은 제기차기를 좋아하는 학생보다 1명 더 많습니다.</span></label>
+<span class="feedback" id="graph-reading-message"></span></fieldset>
+</section>
+<section class="page" id="p120">
+<h2>120쪽</h2>
+<h3>3. 지수네 반 모둠별 제기차기 횟수의 표와 그래프를 보고 알 수 있는 내용을 찾아봅시다.</h3>
+<p>표와 그래프를 살펴보세요.</p>
+<div id="groups" class="group"></div>
+</section>
+<section class="page" id="p121">
+<h2>121쪽</h2>
+<p>120쪽의 지수네 반 모둠별 제기차기 표와 그래프를 보고 답하세요.</p>
+<fieldset class="choices" id="group-table" aria-describedby="group-table-message">
+<legend>표를 보고 알 수 있는 내용을 모두 고르시오</legend>
+<label><input type="checkbox" name="group-table" value="1"><span>① 1모둠의 제기차기 횟수는 3회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="2"><span>② 2모둠의 제기차기 횟수는 3회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="3"><span>③ 3모둠의 제기차기 횟수는 8회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="4"><span>④ 4모둠의 제기차기 횟수는 13회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="5"><span>⑤ 5모둠의 제기차기 횟수는 7회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="6"><span>⑥ 1모둠과 2모둠의 제기차기 횟수를 더하면 9회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="7"><span>⑦ 3모둠과 5모둠의 제기차기 횟수를 더하면 15회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="8"><span>⑧ 모든 모둠의 제기차기 횟수를 더하면 35회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="9"><span>⑨ 1모둠과 3모둠의 제기차기 횟수를 더하면 13회입니다.</span></label>
+<label><input type="checkbox" name="group-table" value="10"><span>⑩ 모든 모둠의 제기차기 횟수를 더하면 36회입니다.</span></label>
+<span class="feedback" id="group-table-message"></span></fieldset>
+<fieldset class="choices" id="group-graph" aria-describedby="group-graph-message">
+<legend>그래프를 보고 알 수 있는 내용을 모두 고르시오</legend>
+<label><input type="checkbox" name="group-graph" value="1"><span>① 제기차기 횟수가 가장 많은 모둠은 4모둠입니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="2"><span>② 제기차기 횟수가 가장 적은 모둠은 1모둠입니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="3"><span>③ 5모둠의 제기차기 횟수는 3모둠보다 1회 더 많습니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="4"><span>④ 2모둠의 제기차기 횟수는 1모둠보다 더 많습니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="5"><span>⑤ 제기차기 횟수가 7회보다 많은 모둠은 3모둠, 4모둠, 5모둠입니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="6"><span>⑥ 4모둠의 제기차기 횟수는 2모둠보다 10회 더 많습니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="7"><span>⑦ 1모둠과 3모둠의 제기차기 횟수는 같습니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="8"><span>⑧ 제기차기 횟수가 두 번째로 많은 모둠은 3모둠입니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="9"><span>⑨ 제기차기 횟수가 5회보다 적은 모둠은 2모둠뿐입니다.</span></label>
+<label><input type="checkbox" name="group-graph" value="10"><span>⑩ 5모둠의 제기차기 횟수는 4모둠보다 더 많습니다.</span></label>
+<span class="feedback" id="group-graph-message"></span></fieldset>
+</section>
+<footer>
+<button type="submit">정답 확인</button>
+<p id="result" role="status"></p>
+</footer>
+</form>
+</main>
+<!-- 자동평가: 표와 그래프를 보고 무엇을 알 수 있을까요(교과서) -->
+<main id="auto-evaluation-act-1796080481656" hidden>
+<h1 id="auto-evaluation-title" tabindex="-1">자동평가</h1>
+<iframe title="과제 참여 여부 확인하기"
+  data-src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796080481656"
+  loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</main>
+<dialog id="completion-dialog" aria-labelledby="completion-title">
+<h2 id="completion-title">모두 맞혔어요!</h2>
+<p>자동평가 화면으로 이동했습니다.</p>
+</dialog>
+<dialog id="teacher-dialog" aria-labelledby="teacher-title">
+<form id="teacher-form">
+<h2 id="teacher-title">교사 로그인</h2>
+<label for="teacher-password">비밀번호</label>
+<input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" aria-describedby="teacher-error" required autofocus>
+<p id="teacher-error" class="feedback" role="alert"></p>
+<div class="teacher-actions">
+<button type="submit">로그인</button>
+<button class="teacher-cancel" type="button" id="teacher-cancel">취소</button>
+</div>
+</form>
+</dialog>
+<script>
+function renderData(id, title, category, unit, labels, counts) {
+  const headings = labels.map(label => '<th scope="col">' + label + '</th>').join('');
+  const values = counts.map(count => '<td>' + count + '</td>').join('');
+  const sum = counts.reduce((total, count) => total + count, 0);
+  const rows = [];
+  for (let level = Math.max(...counts); level > 0; level--) {
+    const cells = counts.map(count => '<td>' + (count >= level ? '○' : '') + '</td>').join('');
+    rows.push('<tr><th scope="row">' + level + '</th>' + cells + '</tr>');
+  }
+  document.getElementById(id).innerHTML = `
+    <div class="table-wrap"><table>
+      <caption>${title}</caption>
+      <thead><tr><th scope="col">${category}</th>${headings}<th scope="col">합계</th></tr></thead>
+      <tbody><tr><th scope="row">${unit}</th>${values}<td>${sum}</td></tr></tbody>
+    </table></div>
+    <div class="table-wrap"><table class="graph">
+      <caption>${title}</caption>
+      <tfoot><tr><th>${unit}<br>${category}</th>${headings}</tr></tfoot>
+      <tbody>${rows.join('')}</tbody>
+    </table></div>`;
+}
+
+renderData('games', '동호네 반 학생들이 좋아하는 전통 놀이별 학생 수',
+  '전통 놀이', '학생 수(명)', ['비사치기', '투호 놀이', '제기차기', '공기놀이'], [3, 8, 2, 9]);
+renderData('groups', '지수네 반 모둠별 제기차기 횟수',
+  '모둠', '횟수(회)', ['1모둠', '2모둠', '3모둠', '4모둠', '5모둠'], [5, 3, 7, 13, 8]);
+
+function normalize(value) {
+  return value.normalize('NFKC').replace(/\s/gu, '').replace(/[.。]+$/u, '');
+}
+
+const correct = {
+  total: /^(22)(명)?$/u,
+  bisa: /^3(명)?$/u,
+  most: /^공기놀이(입니다)?$/u,
+  over: /^(?:투호놀이[,·、/및와과그리고]*공기놀이|공기놀이[,·、/및와과그리고]*투호놀이)(?:입니다)?$/u,
+};
+const choiceAnswers = {'reading-1': '2', 'reading-2': '4', 'reading-3': '3', 'reading-4': '1', 'reading-5': '3', 'reading-6': '1', 'table-reading': '1,4,6,9', 'graph-reading': '2,5,7,10', 'group-table': '2,4,7,10', 'group-graph': '1,3,6,9'};
+const form = document.getElementById('worksheet');
+const result = document.getElementById('result');
+
+function showAutoEvaluation() {
+  const area = document.getElementById('auto-evaluation-act-1796080481656');
+  if (!area.hidden) return;
+  const iframe = area.querySelector('iframe');
+  iframe.src = iframe.dataset.src;
+  document.getElementById('worksheet-page').hidden = true;
+  area.hidden = false;
+  document.title = '자동평가';
+  document.getElementById('auto-evaluation-title').focus();
+  window.scrollTo(0, 0);
+
+  const popup = document.getElementById('completion-dialog');
+  popup.showModal();
+  window.setTimeout(() => {
+    if (popup.open) popup.close();
+  }, 2000);
+}
+
+function mark(field, message) {
+  const input = document.getElementById(field);
+  input.setAttribute('aria-invalid', String(Boolean(message)));
+  document.getElementById(field + '-message').textContent = message;
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const problems = [];
+  for (const [field, expected] of Object.entries(choiceAnswers)) {
+    const group = document.getElementById(field);
+    const selected = Array.from(group.querySelectorAll('input:checked'), input => input.value).join(',');
+    const message = !selected ? '답을 골라 주세요.' :
+      selected !== expected ? '다시 풀어 보세요.' : '';
+    mark(field, message);
+    if (message) problems.push(field);
+  }
+  for (const [field, expected] of Object.entries(correct)) {
+    const answer = normalize(document.getElementById(field).value);
+    const message = !answer ? '답을 써 주세요.' :
+      !expected.test(answer) ? '다시 풀어 보세요.' : '';
+    mark(field, message);
+    if (message) problems.push(field);
+  }
+  if (problems.length) {
+    result.textContent = '표시된 문항을 확인해 주세요.';
+    const first = document.getElementById(problems[0]);
+    (first.querySelector('input:checked') || first.querySelector('input') || first).focus();
+  } else {
+    showAutoEvaluation();
+  }
+});
+
+form.addEventListener('input', event => {
+  if (event.target.matches('input,textarea')) {
+    mark(event.target.matches('input[type=radio], input[type=checkbox]') ? event.target.name : event.target.id, '');
+    result.textContent = '';
+  }
+});
+
+const teacherToggle = document.getElementById('teacher-toggle');
+const teacherDialog = document.getElementById('teacher-dialog');
+const teacherPassword = document.getElementById('teacher-password');
+const teacherError = document.getElementById('teacher-error');
+let studentAnswers = null;
+
+function clearFeedback() {
+  for (const field of [...Object.keys(choiceAnswers), ...Object.keys(correct)]) {
+    mark(field, '');
+  }
+  result.textContent = '';
+}
+
+teacherToggle.addEventListener('click', () => {
+  if (studentAnswers) {
+    for (const [input, value, checked] of studentAnswers) {
+      input.value = value;
+      input.checked = checked;
+    }
+    studentAnswers = null;
+    teacherToggle.textContent = '교사 로그인';
+    clearFeedback();
+    return;
+  }
+  teacherError.textContent = '';
+  teacherPassword.value = '';
+  teacherDialog.showModal();
+});
+
+document.getElementById('teacher-cancel').addEventListener('click', () => teacherDialog.close());
+teacherDialog.addEventListener('close', () => {
+  teacherPassword.value = '';
+  teacherError.textContent = '';
+});
+
+document.getElementById('teacher-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const submitted = teacherPassword.value;
+  const bytes = new TextEncoder().encode('worksheet-teacher:' + submitted);
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  if (!teacherDialog.open || teacherPassword.value !== submitted) return;
+  const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (digest !== 'f82a1889c0aa6cb19df1cb07803b8c99e0379fcecbc83f37df763c4b6f5cd443') {
+    teacherError.textContent = '비밀번호가 맞지 않습니다.';
+    teacherPassword.select();
+    return;
+  }
+
+  studentAnswers = Array.from(form.querySelectorAll('input'), input => [input, input.value, input.checked]);
+  for (const [field, expected] of Object.entries(choiceAnswers)) {
+    const keys = expected.split(',');
+    for (const input of document.getElementById(field).querySelectorAll('input')) {
+      input.checked = keys.includes(input.value);
+    }
+  }
+  const sampleAnswers = {total: '22', bisa: '3', most: '공기놀이', over: '투호 놀이, 공기놀이'};
+  for (const [field, answer] of Object.entries(sampleAnswers)) {
+    document.getElementById(field).value = answer;
+  }
+  clearFeedback();
+  teacherToggle.textContent = '교사 로그아웃';
+  teacherDialog.close();
+});
+</script>
+</body>
+</html>
