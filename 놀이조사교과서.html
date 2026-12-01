@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반이 원하는 교실 놀이</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7ef;color:#223021;font:17px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:clamp(14px,4vw,36px)}
+h1{font-size:clamp(27px,5vw,44px);margin:0 0 22px;line-height:1.2;letter-spacing:-.05em}
+section{background:white;border:1px solid #dce5d1;border-radius:18px;padding:clamp(14px,3vw,26px);margin:0 0 16px}
+h2{font-size:clamp(18px,3vw,23px);margin:0 0 12px;letter-spacing:-.035em}
+p{margin:8px 0;color:#455442}
+textarea,input,button{font:inherit;color:inherit}
+textarea,input{border:1px solid #879e73;border-radius:7px;background:white;padding:7px}
+textarea{width:100%;min-height:115px;resize:vertical}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #14694b;outline-offset:2px}
+#choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{display:flex;align-items:center;gap:6px;border:1px solid #9bb680;border-radius:10px;padding:8px 12px;cursor:pointer;overflow-wrap:anywhere}
+.choice:has(:checked){background:#deedc9}
+.choice input{width:19px;height:19px;accent-color:#376740}
+.scroll{overflow-x:auto;padding:4px}
+figure{margin:8px 0}
+caption,figcaption{margin:0 auto 10px;padding:5px 9px;background:#d4e7ad;border-radius:7px;width:fit-content;text-align:center;font-weight:650}
+table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:510px;text-align:center}
+th,td{border:1px solid #9ebf66;padding:6px 4px;overflow-wrap:anywhere}
+th,.axis,.foot{background:#d4e7ad}
+.row-label{width:105px}.total{width:62px}
+td input{width:100%;text-align:center}
+.plot{--levels:22;min-width:440px;display:grid;grid-template-columns:106px repeat(5,minmax(0,1fr));grid-template-rows:repeat(var(--levels),22px) minmax(60px,auto);border:1px solid #9ebf66;border-radius:9px;overflow:hidden}
+.axis,.cell,.foot{border:0;border-bottom:1px solid #a9c881;border-right:1px solid #a9c881;text-align:center}
+.axis{font-size:13px}
+.cell{background:white;padding:0;display:grid;place-items:center}
+.cell[aria-pressed=true]::before{content:"";width:13px;height:13px;border:2px solid #386443;border-radius:50%}
+.cell:hover{box-shadow:inset 0 0 0 2px #315e38}
+.cell:focus-visible{outline-offset:-3px}
+.cell:disabled{cursor:default}
+.foot{padding:7px 3px;font-size:14px;overflow-wrap:anywhere;border-bottom:0;display:grid;place-items:center}
+.foot span{display:block;color:#314b2d;font-size:13px}
+.axis-corner{position:relative;background-image:linear-gradient(to bottom right,transparent calc(50% - .5px),#70934a calc(50% - .5px),#70934a calc(50% + .5px),transparent calc(50% + .5px))}
+.axis-corner-y,.axis-corner-x{position:absolute;white-space:nowrap}
+.axis-corner-y{top:5px;left:6px}
+.axis-corner-x{bottom:5px;right:6px}
+#feedback{min-height:1.55em}
+.check{padding:7px 14px;border:1px solid #345739;border-radius:8px;background:#386443;color:white}
+.note{outline:1px solid #9ebf66;border:1px dashed #9ebf66;outline-offset:3px;border-radius:9px;background:#fbfdf7;margin:16px 4px 4px;padding:12px}
+.note p{color:inherit;line-height:2;margin:0}
+.note input{width:clamp(96px,24vw,180px);min-height:34px;padding:2px 6px;border-radius:0}
+.toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+dialog{border:1px solid #879e73;border-radius:12px;color:inherit;max-width:calc(100% - 24px)}
+dialog::backdrop{background:#22302166}
+.login-actions{display:flex;gap:8px;justify-content:flex-end}
+.note input[aria-invalid="true"]{border:2px solid #b22626}
+</style>
+</head>
+<body>
+<main id="worksheet">
+<div class="toolbar"><button id="teacher-toggle" class="check" type="button">교사 로그인</button></div>
+<dialog id="teacher-dialog" aria-labelledby="teacher-heading">
+<form id="teacher-form">
+<h2 id="teacher-heading">교사 로그인</h2>
+<label for="teacher-pin">비밀번호</label>
+<input id="teacher-pin" type="password" inputmode="numeric" required autofocus>
+<p id="teacher-error" role="status"></p>
+<div class="login-actions">
+<button id="teacher-cancel" type="button">취소</button>
+<button class="check" type="submit">로그인</button>
+</div>
+</form>
+</dialog>
+<h1>우리 반이 원하는 교실 놀이</h1>
+<section>
+<h2><label for="ideas">1. 우리 반 학생들이 좋아할 만한 놀이를 써보세요.</label></h2>
+<p id="idea-help">놀이 이름을 한 줄에 하나씩 쓰세요.</p>
+<textarea id="ideas" aria-describedby="idea-help" placeholder="예: 그림 이어 그리기"></textarea>
+</section>
+<section>
+<h2>2. 그중에서 우리 반 학생들이 좋아할 만한 놀이를 5가지 고르세요.</h2>
+<p id="selection" aria-live="polite"></p>
+<div id="choices"></div>
+</section>
+<section>
+<h2>3. 표를 만들어 보세요.</h2>
+<p>한 사람씩 놀이 한 가지에 투표하고, 놀이별로 몇 명이 골랐는지 써 보세요.</p>
+<div class="scroll">
+<table>
+<caption>우리 반 학생들이 원하는 교실 놀이별 학생 수</caption>
+<thead><tr id="head"><th class="row-label" scope="col">교실 놀이</th></tr></thead>
+<tbody><tr id="counts"><th scope="row">학생 수(명)</th></tr></tbody>
+</table>
+</div>
+</section>
+<section>
+<h2>4. 표를 보고 그래프를 나타내 보세요.</h2>
+<p>동그라미 하나는 1명이에요. 놀이마다 학생 수에 해당하는 높이의 칸을 누르면 아래부터 동그라미가 생겨요. 같은 칸을 다시 누르면 지워져요.</p>
+<figure>
+<figcaption>우리 반 학생들이 원하는 교실 놀이별 학생 수</figcaption>
+<div class="scroll"><div class="plot" id="plot"></div></div>
+</figure>
+<button id="check" class="check" type="button">표와 그래프 확인하기</button>
+<p id="feedback" role="status"></p>
+</section>
+<section>
+<h2>5. 쪽지를 완성해 봅시다.</h2>
+<p>민영이가 표와 그래프를 보고 알게 된 내용으로 선생님께 쪽지를 쓰고 있습니다.</p>
+<div class="note">
+<p>선생님, 우리 반 학생들이 원하는 교실 놀이를 조사하였습니다. 가장 많은 학생들이 원하는 교실 놀이는 <input type="text" aria-label="가장 많은 학생들이 원하는 교실 놀이">입니다. 그리고 <input type="text" aria-label="좋아하는 친구들이 가장 적은 교실 놀이">를 좋아하는 친구들이 가장 적습니다.</p>
+</div>
+</section>
+<button id="check-all" class="check" type="button">정답 확인</button>
+<p id="all-feedback" role="status"></p>
+</main>
+<main id="auto-evaluation-act-1796167578572" hidden>
+<div class="toolbar"><button id="back-to-worksheet" class="check" type="button">활동지로 돌아가기</button></div>
+<h1 id="evaluation-heading" tabindex="-1">자동평가</h1>
+<!-- 자동평가: 표와 그래프로 나타내 볼까요(교과서) -->
+<template id="evaluation-content">
+<iframe title="과제 참여 여부 확인하기"
+  src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796167578572"
+  loading="lazy"
+  style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+  referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</template>
+</main>
+<dialog id="completion-dialog" aria-labelledby="completion-heading">
+<h2 id="completion-heading">모두 맞았어요!</h2>
+<p>자동평가로 이동합니다.</p>
+</dialog>
+<script>
+const classSize = 22;
+const choiceLimit = 5;
+const ideas = document.querySelector('#ideas');
+const choices = document.querySelector('#choices');
+const selection = document.querySelector('#selection');
+const head = document.querySelector('#head');
+const counts = document.querySelector('#counts');
+const plot = document.querySelector('#plot');
+const feedback = document.querySelector('#feedback');
+const selected = new Set();
+const votes = new Map();
+const bars = new Map();
+const total = document.createElement('output');
+
+function updateTotal() {
+  const sum = [...selected].reduce((result, name) => result + Number(votes.get(name) || 0), 0);
+  total.textContent = votes.size && [...selected].some(name => votes.has(name)) ? sum : '—';
+  feedback.textContent = '';
+}
+
+function updateChoices() {
+  const names = [...new Set(ideas.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean))];
+  for (const name of selected) {
+    if (!names.includes(name)) {
+      selected.delete(name);
+      votes.delete(name);
+      bars.delete(name);
+    }
+  }
+  choices.replaceChildren();
+  for (const name of names) {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = selected.has(name);
+    input.disabled = selected.size === choiceLimit && !input.checked;
+    input.addEventListener('change', () => {
+      if (input.checked) selected.add(name);
+      else {
+        selected.delete(name);
+        votes.delete(name);
+        bars.delete(name);
+      }
+      updateChoices();
+      const current = [...choices.querySelectorAll('input')][names.indexOf(name)];
+      current.focus();
+    });
+    label.append(input, document.createTextNode(name));
+    choices.append(label);
+  }
+  selection.textContent = names.length
+    ? selected.size + ' / ' + choiceLimit + '가지 선택'
+    : '위에 놀이 이름을 쓰면 여기에 나타나요.';
+  renderTable();
+  renderPlot();
+}
+
+function renderTable() {
+  head.replaceChildren(head.firstElementChild);
+  counts.replaceChildren(counts.firstElementChild);
+  const names = [...selected];
+  for (let index = 0; index < choiceLimit; index++) {
+    const name = names[index];
+    const heading = document.createElement('th');
+    heading.scope = 'col';
+    heading.textContent = name || '—';
+    head.append(heading);
+    const cell = counts.insertCell();
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.disabled = !name;
+    input.value = votes.get(name) ?? '';
+    input.setAttribute('aria-label', (name || '선택하지 않은 놀이') + ' 학생 수');
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^0-9]/g, '').slice(0, 2);
+      if (input.value === '') votes.delete(name);
+      else votes.set(name, input.value);
+      updateTotal();
+    });
+    cell.append(input);
+  }
+  const heading = document.createElement('th');
+  heading.scope = 'col';
+  heading.className = 'total';
+  heading.textContent = '합계';
+  head.append(heading);
+  counts.insertCell().append(total);
+  updateTotal();
+}
+
+function renderPlot() {
+  plot.replaceChildren();
+  plot.style.setProperty('--levels', classSize);
+  const names = [...selected];
+  const columns = Array.from({length: choiceLimit}, (_, index) => names[index]);
+  const footLabels = [];
+  const buttonsByColumn = columns.map(() => []);
+  for (let level = classSize; level >= 1; level--) {
+    const tick = document.createElement('div');
+    tick.className = 'axis';
+    tick.textContent = level;
+    plot.append(tick);
+    columns.forEach((name, column) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cell';
+      button.disabled = !name;
+      button.setAttribute('aria-label', (name || '빈 칸') + ' ' + level + '명');
+      button.setAttribute('aria-pressed', level <= (bars.get(name) || 0));
+      button.addEventListener('click', () => {
+        const height = bars.get(name) === level ? 0 : level;
+        bars.set(name, height);
+        for (const [cell, cellLevel] of buttonsByColumn[column]) {
+          cell.setAttribute('aria-pressed', cellLevel <= height);
+        }
+        footLabels[column].textContent = height + '명';
+        feedback.textContent = '';
+      });
+      buttonsByColumn[column].push([button, level]);
+      plot.append(button);
+    });
+  }
+  const axisTitle = document.createElement('div');
+  axisTitle.className = 'foot axis-corner';
+  axisTitle.innerHTML = '<span class="axis-corner-y">학생수(명)</span><span class="axis-corner-x">교실놀이</span>';
+  plot.append(axisTitle);
+  columns.forEach(name => {
+    const cell = document.createElement('div');
+    cell.className = 'foot';
+    cell.textContent = name || '—';
+    const value = document.createElement('span');
+    value.textContent = name ? (bars.get(name) || 0) + '명' : '';
+    footLabels.push(value);
+    cell.append(value);
+    plot.append(cell);
+  });
+}
+
+ideas.addEventListener('input', updateChoices);
+document.querySelector('#check').addEventListener('click', () => {
+  if (selected.size !== choiceLimit) {
+    feedback.textContent = '먼저 놀이를 5가지 골라 주세요.';
+    return;
+  }
+  const names = [...selected];
+  if (names.some(name => !votes.has(name) || Number(votes.get(name)) > classSize)) {
+    feedback.textContent = '표의 모든 학생 수를 0부터 ' + classSize + '까지의 수로 써 주세요.';
+    return;
+  }
+  const mismatches = names.filter(name => Number(votes.get(name)) !== (bars.get(name) || 0));
+  feedback.textContent = mismatches.length
+    ? '4번을 다시 확인해 보세요.'
+    : '모든 놀이의 학생 수가 표와 그래프에서 같아요!';
+});
+const noteInputs = [...document.querySelectorAll('.note input')];
+const allFeedback = document.querySelector('#all-feedback');
+const teacherButton = document.querySelector('#teacher-toggle');
+const teacherDialog = document.querySelector('#teacher-dialog');
+const teacherPin = document.querySelector('#teacher-pin');
+const teacherError = document.querySelector('#teacher-error');
+const worksheet = document.querySelector('#worksheet');
+const evaluationPage = document.querySelector('#auto-evaluation-act-1796167578572');
+const completionDialog = document.querySelector('#completion-dialog');
+const checkAllButton = document.querySelector('#check-all');
+let studentDraft = null;
+
+function showAutoEvaluation() {
+  if (completionDialog.open || !evaluationPage.hidden) return;
+  completionDialog.showModal();
+  window.setTimeout(() => {
+    const content = document.querySelector('#evaluation-content');
+    if (!evaluationPage.querySelector('iframe')) evaluationPage.append(content.content.cloneNode(true));
+    worksheet.hidden = true;
+    evaluationPage.hidden = false;
+    completionDialog.close();
+    document.querySelector('#evaluation-heading').focus();
+    window.scrollTo(0, 0);
+  }, 2000);
+}
+
+completionDialog.addEventListener('cancel', event => event.preventDefault());
+document.querySelector('#back-to-worksheet').addEventListener('click', () => {
+  evaluationPage.hidden = true;
+  worksheet.hidden = false;
+  checkAllButton.focus();
+});
+
+function clearAllFeedback() {
+  allFeedback.textContent = '';
+  noteInputs.forEach(input => input.removeAttribute('aria-invalid'));
+}
+
+document.querySelector('main').addEventListener('input', clearAllFeedback);
+plot.addEventListener('click', clearAllFeedback);
+
+checkAllButton.addEventListener('click', () => {
+  clearAllFeedback();
+  const names = [...selected];
+  const numbers = names.map(name => Number(votes.get(name)));
+  const incorrect = [];
+  if (names.length !== choiceLimit) incorrect.push('1~2번');
+  else if (numbers.some(number => !Number.isInteger(number) || number > classSize) ||
+           numbers.reduce((sum, number) => sum + number, 0) > classSize) incorrect.push('3번');
+  else {
+    if (names.some((name, index) => numbers[index] !== (bars.get(name) || 0))) incorrect.push('4번');
+    const normalize = value => value.replace(/\s+/g, '');
+    [Math.max(...numbers), Math.min(...numbers)].forEach((target, index) => {
+      const answer = normalize(noteInputs[index].value);
+      if (!names.some((name, position) => numbers[position] === target && normalize(name) === answer)) {
+        noteInputs[index].setAttribute('aria-invalid', 'true');
+      }
+    });
+    if (noteInputs.some(input => input.hasAttribute('aria-invalid'))) incorrect.push('5번');
+  }
+  allFeedback.textContent = incorrect.length ? incorrect.join(', ') + '을 다시 확인해 보세요.' : '모두 맞았어요!';
+  if (!incorrect.length) showAutoEvaluation();
+});
+
+function applyAnswers(draft) {
+  ideas.value = draft.ideas;
+  selected.clear();
+  votes.clear();
+  bars.clear();
+  draft.selected.forEach(name => selected.add(name));
+  draft.votes.forEach(([name, count]) => votes.set(name, count));
+  draft.bars.forEach(([name, count]) => bars.set(name, count));
+  noteInputs.forEach((input, index) => { input.value = draft.note[index]; });
+  updateChoices();
+  clearAllFeedback();
+}
+
+teacherButton.addEventListener('click', () => {
+  if (studentDraft) {
+    applyAnswers(studentDraft);
+    studentDraft = null;
+    teacherButton.textContent = '교사 로그인';
+  } else {
+    teacherPin.value = '';
+    teacherError.textContent = '';
+    teacherDialog.showModal();
+  }
+});
+
+document.querySelector('#teacher-cancel').addEventListener('click', () => teacherDialog.close());
+document.querySelector('#teacher-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const pin = teacherPin.value;
+  let checksum = 2166136261;
+  for (const digit of pin) checksum = Math.imul(checksum ^ digit.charCodeAt(0), 16777619);
+  teacherPin.value = '';
+  if (!/^\d{4}$/.test(pin) || (checksum >>> 0) !== 1091302247) {
+    teacherError.textContent = '비밀번호를 다시 확인해 주세요.';
+    teacherPin.focus();
+    return;
+  }
+  studentDraft = {ideas: ideas.value, selected: [...selected], votes: [...votes], bars: [...bars],
+    note: noteInputs.map(input => input.value)};
+  const examples = [['빙고', 8], ['종이접기', 5], ['그림 이어 그리기', 4], ['퀴즈', 3], ['퍼즐', 2]];
+  const names = examples.map(([name]) => name);
+  applyAnswers({ideas: names.join('\n'), selected: names,
+    votes: examples.map(([name, count]) => [name, String(count)]), bars: examples, note: [names[0], names[4]]});
+  teacherDialog.close();
+  teacherButton.textContent = '교사 로그아웃';
+});
+
+updateChoices();
+</script>
+</body>
+</html>
