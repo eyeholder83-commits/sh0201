@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>어린이 유괴·미아 예방 안전 퀴즈</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Noto Sans KR) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans KR', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background-color: #f0f7ff;
+      overflow-x: hidden;
+    }
+
+    /* 오답 시 좌우 흔들림 애니메이션 (무음 시각 피드백) */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* 정답 시 황금빛 반짝임 애니메이션 */
+    @keyframes goldGlow {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); transform: scale(1); }
+      50% { box-shadow: 0 0 24px 8px rgba(245, 158, 11, 0.6); transform: scale(1.02); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
+    }
+    .animate-gold {
+      animation: goldGlow 0.6s ease-out;
+    }
+
+    /* 말풍선 등장 애니메이션 */
+    @keyframes popUp {
+      0% { opacity: 0; transform: translateY(15px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-popup {
+      animation: popUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 읽기 잠금 및 쿨타임 오버레이 */
+    .lock-overlay {
+      backdrop-filter: blur(2px);
+    }
+
+    /* 6번 문제: 꾹 누르기(Hold) 원형 프로그레스 */
+    .hold-btn-ring {
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    /* 컨페티 캔버스 */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  @keyframes missionWalk { from { left: 12%; } to { left: 75%; } }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6">
+
+  <!-- 무음 축하 효과용 컨페티 캔버스 -->
+  <canvas id="confetti-canvas"></canvas><div id="sync-status" style="position:fixed;bottom:0;left:0;right:0;text-align:center;background:white;z-index:60;padding:5px" role="status"></div>
+
+  <!-- 메인 태블릿 컨테이너 -->
+  <main class="w-full max-w-3xl bg-white rounded-3xl shadow-xl border-4 border-blue-100 p-5 sm:p-8 flex flex-col justify-between min-h-[88vh] relative overflow-hidden">
+
+    <!-- ================= 1. 시작 화면 ================= -->
+    <section id="start-screen" class="flex flex-col items-center justify-center text-center my-auto py-8 space-y-6">
+      <div class="inline-flex items-center gap-2 bg-slate-100 text-slate-600 px-4 py-1.5 rounded-full text-sm font-bold">
+        <span>🔇 조용한 태블릿 학습 모드</span>
+      </div>
+
+      <div class="text-6xl sm:text-7xl animate-bounce">🛡️</div>
+
+      <div class="space-y-3">
+        <h1 class="text-3xl sm:text-4xl font-black text-slate-800 tracking-tight leading-snug">
+          에이바·플리비와 함께하는<br>
+          <span class="text-blue-600">유괴·미아 예방 안전 퀴즈</span>
+        </h1>
+        <p class="text-base sm:text-lg text-slate-600 font-medium max-w-md mx-auto">
+          총 10개의 안전 퀴즈를 풀고 에이바와 플리비가 안전하게 집으로 돌아갈 수 있도록 도와주세요!
+        </p>
+      </div>
+
+      <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 w-full max-w-md text-left space-y-2 text-sm sm:text-base text-slate-700">
+        <div class="font-bold text-blue-800 flex items-center gap-2">
+          <span>💡 태블릿 퀴즈 안내</span>
+        </div>
+        <ul class="list-disc list-inside space-y-1 text-slate-600">
+          <li>문제가 나오면 천천히 읽어본 뒤 정답을 터치해요.</li>
+          <li>틀리면 <strong>3초간 대기</strong>하며 하트(❤️)가 줄어들고, 3번 틀리면 <strong>보기 순서가 섞여요!</strong></li>
+          <li><strong>캐릭터를 조종하거나</strong> 카드를 <strong>여러 개 고르는</strong> 특별 미션도 있어요!</li>
+        </ul>
+      </div>
+
+      <label class="font-bold">이름 선택 <select id="student" class="border rounded-xl p-3"><option value="">이름을 선택하세요</option><option value="1">김서아</option><option value="2">김수현</option><option value="3">김윤아</option><option value="4">김태영</option><option value="5">김하랑</option><option value="6">나예린</option><option value="7">박민제</option><option value="8">박선우</option><option value="9">양수빈</option><option value="10">유소영</option><option value="11">이대운</option><option value="12">이새봄</option><option value="13">이서율</option><option value="14">이진서</option><option value="15">이채원</option><option value="16">이초은</option><option value="17">이태환</option><option value="18">이하린</option><option value="19">한규빈</option><option value="20">한유은</option><option value="21">현지우</option><option value="22">황지우</option></select></label><button id="retry-sync" onclick="retrySync()" hidden>기록 다시 전송</button><button onclick="startQuiz()" class="w-full max-w-sm bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-xl sm:text-2xl py-5 px-8 rounded-2xl shadow-lg shadow-blue-200 transition-all cursor-pointer">
+        퀴즈 시작하기 🚀
+      </button>
+    </section>
+
+    <!-- ================= 2. 퀴즈 진행 화면 ================= -->
+    <section id="quiz-screen" class="hidden flex-col justify-between h-full flex-grow">
+      
+      <!-- 상단 진행 트랙 (집으로 가는 길) -->
+      <header class="mb-6">
+        <div class="flex justify-between items-center mb-2">
+          <div class="flex items-center gap-3">
+            <span id="progress-text" class="text-base sm:text-lg font-extrabold text-blue-700">문제 1 / 10</span>
+            <!-- 안전 하트 (찍기 방지 생명력) -->
+            <span id="hearts-display" class="text-lg sm:text-xl tracking-widest" title="남은 기회">❤️❤️❤️</span>
+          </div>
+          <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs sm:text-sm font-bold">🔇 무음 모드</span>
+        </div>
+
+        <!-- 캐릭터 이동 트랙 -->
+        <div class="relative h-12 bg-slate-100 rounded-full border-2 border-slate-200 flex items-center px-4 overflow-hidden">
+          <div id="track-fill" class="absolute left-0 top-0 h-full bg-gradient-to-r from-blue-400 to-emerald-400 transition-all duration-500 ease-out" style="width: 5%;"></div>
+          <!-- 달리는 캐릭터 -->
+          <div id="runner-char" class="absolute left-3 text-2xl sm:text-3xl transition-all duration-500 ease-out z-10" style="transform: scaleX(-1);">🏃‍♀️</div>
+          <!-- 도착지 집 -->
+          <div class="absolute right-3 text-2xl sm:text-3xl z-10">🏠</div>
+        </div>
+      </header>
+
+      <!-- 문제 영역 -->
+      <div class="flex-grow flex flex-col justify-center my-2">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span id="q-badge" class="bg-blue-100 text-blue-700 font-extrabold text-sm sm:text-base px-3.5 py-1 rounded-xl">Q1</span>
+            <span id="q-type-tag" class="hidden bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm px-3 py-1 rounded-xl">특별 미션</span>
+          </div>
+          <!-- 읽기 시간 안내 배지 -->
+          <span id="read-timer-badge" class="hidden bg-indigo-100 text-indigo-700 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-xl">
+            👀 문제를 읽어보세요 (3초)
+          </span>
+        </div>
+
+        <h2 id="q-title" class="text-xl sm:text-2xl font-black text-slate-800 leading-relaxed mb-6 break-keep">
+          문제 내용이 여기에 표시됩니다.
+        </h2>
+
+        <!-- 동적 인터랙션 컨테이너 (잠금 오버레이 포함) -->
+        <div class="relative w-full">
+          <div id="interaction-area" class="w-full transition-opacity duration-300">
+            <!-- JS로 렌더링됨 -->
+          </div>
+
+          <!-- 초기 읽기 잠금 & 오답 쿨타임 오버레이 -->
+          <div id="interaction-lock" class="hidden absolute inset-0 bg-white/80 lock-overlay rounded-2xl flex flex-col items-center justify-center z-20 p-4 text-center border-2 border-indigo-200">
+            <div id="lock-icon" class="text-4xl mb-2 animate-bounce">👀</div>
+            <div id="lock-title" class="text-lg sm:text-xl font-black text-indigo-900">문제를 먼저 천천히 읽어보세요!</div>
+            <div id="lock-sub" class="text-sm sm:text-base font-bold text-indigo-600 mt-1">3초 후에 선택할 수 있어요</div>
+            <!-- 진행 게이지 바 -->
+            <div class="w-48 h-2.5 bg-indigo-100 rounded-full overflow-hidden mt-3">
+              <div id="lock-bar" class="h-full bg-indigo-600 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 세이파 코칭 피드백 영역 -->
+      <div id="feedback-box" class="hidden mt-6 rounded-2xl p-4 sm:p-5 border-2 animate-popup">
+        <div class="flex items-start gap-3 sm:gap-4">
+          <div id="feedback-avatar" class="text-3xl sm:text-4xl bg-white rounded-full p-2 shadow-sm shrink-0">🧚‍♀️</div>
+          <div class="flex-grow">
+            <div id="feedback-title" class="font-black text-lg sm:text-xl mb-1">정답이에요!</div>
+            <p id="feedback-desc" class="text-sm sm:text-base font-medium leading-relaxed break-keep"></p>
+          </div>
+        </div>
+        <button id="next-btn" onclick="nextQuestion()" class="mt-4 w-full bg-slate-800 hover:bg-slate-900 active:scale-98 text-white font-extrabold text-lg py-4 rounded-xl transition-all cursor-pointer">
+          다음 문제로 이동 ➜
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ================= 3. 결과 및 임명장 화면 ================= -->
+    <section id="result-screen" class="hidden flex-col items-center justify-center text-center my-auto py-4 space-y-6">
+      <div class="text-5xl sm:text-6xl">🎉🏠🎉</div>
+      
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800">안전하게 집에 도착했어요!</h2>
+        <p class="text-slate-600 font-medium mt-1">모든 안전 수칙을 훌륭하게 통과했습니다.</p>
+      </div>
+
+      <!-- 임명장 카드 -->
+      <div id="certificate-card" class="w-full max-w-md bg-gradient-to-b from-amber-50 to-yellow-50 border-4 border-amber-300 rounded-3xl p-6 shadow-md relative">
+        <div id="cert-rank-badge" class="inline-block bg-amber-400 text-amber-950 font-black text-xs sm:text-sm px-4 py-1 rounded-full mb-2 shadow-sm">
+          👑 전설의 안전 히어로
+        </div>
+        <h3 id="cert-title" class="text-2xl font-black text-slate-800 mb-4">🏅 어린이 안전 지킴이 임명장</h3>
+
+        <!-- 이름 입력 필드 -->
+        <div class="mb-4">
+          <label for="kid-name" class="block text-xs font-bold text-slate-500 mb-1">이름을 터치해서 적어보세요</label>
+          <input id="kid-name" type="text" placeholder="예: 김안전" maxlength="10"
+            class="w-full text-center text-xl font-black text-blue-700 bg-white border-2 border-amber-300 rounded-xl py-2 px-4 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <p class="text-sm sm:text-base text-slate-700 font-semibold leading-relaxed mb-4 break-keep">
+          위 어린이는 유괴 및 미아 예방 안전 퀴즈에서<br>
+          <span id="final-score-text" class="text-blue-600 font-black text-lg">10문제 중 10문제</span>를 한 번에 해결하여<br>
+          스스로를 지키는 용감한 안전 지킴이로 임명합니다!
+        </p>
+
+        <div class="flex justify-center gap-2 text-2xl">
+          <span>🛡️</span><span>⭐</span><span>🚓</span>
+        </div>
+      </div>
+
+      <button onclick="restartQuiz()" class="w-full max-w-sm bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold text-lg py-4 px-6 rounded-2xl shadow-md transition-all cursor-pointer">
+        처음부터 다시 풀기 🔄
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 10개의 유괴·미아 예방 퀴즈 데이터
+     * type:
+     *  - 'choice': 일반 4지선다 터치 문제
+     *  - 'hold': 6번 문제 전용 (캐릭터 조종 미니게임)
+     *  - 'multiselect': 9번 문제 전용 (3대 수칙 카드 3개 골라 방패 완성하기)
+     */
+    const quizData = [
+      {
+        id: 1,
+        type: 'choice',
+        question: "영상에서 설명하는 '유괴'와 '미아'의 의미로 바르게 짝지어진 것은?",
+        options: [
+          "유괴: 길을 잃고 헤매는 상황 / 미아: 낯선 사람이 데려가려는 일",
+          "유괴: 낯선 사람이 데려가려는 일 / 미아: 어린이가 길을 잃고 헤매는 상황",
+          "유괴: 친구와 숨바꼭질을 하다 숨는 일 / 미아: 낯선 사람의 짐을 들어주는 일",
+          "유괴: 개인정보를 물어보는 상황 / 미아: 부모님 허락 없이 외출하는 일"
+        ],
+        answer: 1,
+        explanation: "낯선 사람이 어린이를 데려가려는 위험한 일을 '유괴', 어린이가 길을 잃고 헤매는 상황을 '미아'라고 합니다."
+      },
+      {
+        id: 2,
+        type: 'choice',
+        question: "영상 속 에이바가 낯선 사람의 부탁을 받고 따라가려고 했던 이유와, 낯선 사람이 건넨 유인 조건이 바르게 연결된 것은?",
+        options: [
+          "떡볶이를 먹기 위해 — 무거운 짐을 들어주면 떡볶이를 사준다고 해서",
+          "엄마에게 칭찬을 받기 위해 — 무거운 짐을 들어주면 붕어빵을 사준다고 해서",
+          "아동안전지킴이집을 찾기 위해 — 길을 안내해 주면 간식을 사준다고 해서",
+          "세이파를 만나기 위해 — 집 앞까지 데려다준다고 해서"
+        ],
+        answer: 1,
+        explanation: "에이바는 착한 일을 해서 엄마에게 칭찬을 받기 위해, 무거운 짐을 들어주면 붕어빵을 사주겠다는 낯선 사람을 따라가려 했습니다."
+      },
+      {
+        id: 3,
+        type: 'choice',
+        question: "낯선 사람이 강제로 데려가려 하거나 따라오라고 할 때의 행동 요령으로 영상에서 안내한 내용과 다른 것은?",
+        options: [
+          "\"싫어요!\" 하고 크게 소리친다.",
+          "이름, 주소, 전화번호 같은 개인 정보를 절대 말하지 않는다.",
+          "맛있는 것을 사주겠다고 하면 거절하되, 상대방이 계속 물어보면 이름만 알려준다.",
+          "근처에 경찰서나 아동안전지킴이집이 있다면 들어가서 위험 상황을 알린다."
+        ],
+        answer: 2,
+        explanation: "낯선 사람이 아무리 계속 물어보더라도 이름, 주소, 전화번호 같은 개인 정보는 절대 알려주면 안 됩니다!"
+      },
+      {
+        id: 4,
+        type: 'choice',
+        question: "낯선 사람이 맛있는 것을 사주겠다고 제안할 때, 영상에서 세이파가 알려준 올바른 대처 방법은?",
+        options: [
+          "평소에 좋아하던 음식이라면 감사히 받아먹는다.",
+          "부모님께 먼저 허락을 받아야 한다.",
+          "낯선 사람이 무거운 짐을 들고 있을 때만 도와주고 받는다.",
+          "경찰서에 먼저 전화해서 먹어도 되는지 물어본다."
+        ],
+        answer: 1,
+        explanation: "낯선 사람이 아무리 맛있는 간식을 사주겠다고 해도 반드시 부모님께 먼저 허락을 받아야 합니다."
+      },
+      {
+        id: 5,
+        type: 'choice',
+        question: "영상 속 플리비는 어떤 상황에서 길을 잃고 미아가 되었나요?",
+        options: [
+          "낯선 아저씨의 무거운 짐을 들어주다 따라갔기 때문에",
+          "숨바꼭질을 하다가 낯선 사람이 부르는 소리를 듣고 갔기 때문에",
+          "숨바꼭질을 하다가 아는 언니를 따라갔기 때문에",
+          "떡볶이를 사 먹으려고 혼자 골목길로 들어갔기 때문에"
+        ],
+        answer: 2,
+        explanation: "플리비는 세이파와 숨바꼭질을 하다가 아는 언니를 따라가면서 그만 길을 잃고 미아가 되었습니다."
+      },
+      {
+        id: 6,
+        type: 'hold',
+        question: "길을 잃었다고 느껴졌을 때, 영상에서 가장 먼저 해야 한다고 강조한 행동은 무엇인가요?",
+        instruction: "부모님이 보이지 않아요. 어린이에게 알맞은 행동을 선택해 주세요!",
+        explanation: "길을 잃었다고 느껴지면 집을 찾으려고 돌아다니지 말고 제자리에 '바로 멈춰야' 합니다. 돌아다니면 더 위험해요!"
+      },
+      {
+        id: 7,
+        type: 'choice',
+        question: "길을 잃었을 때의 대처 방법으로 영상의 내용과 일치하지 않는 것은?",
+        options: [
+          "돌아다니면 더 위험하므로 우선 제자리에 멈춘다.",
+          "지금 내가 어디에 있는지 생각해 보고, 집 주소나 전화번호를 떠올린다.",
+          "큰 소리로 \"도와주세요\"라고 도움을 요청한다.",
+          "근처에 편의점이나 약국이 있어도 낯선 곳이면 절대 들어가지 않는다."
+        ],
+        answer: 3,
+        explanation: "길을 잃었을 때는 큰 소리로 도움을 요청하거나 근처의 편의점, 약국 같은 '아동안전지킴이집'에 들어가 도움을 받아야 합니다."
+      },
+      {
+        id: 8,
+        type: 'choice',
+        question: "영상에서 설명하는 '아동안전지킴이집'에 대한 설명으로 가장 알맞은 것은?",
+        options: [
+          "낯선 사람이 맛있는 간식을 사주며 기다리는 곳이다.",
+          "학교 주변의 편의점, 약국 같은 곳으로 길을 잃거나 위험할 때 도움을 받을 수 있는 안전한 공간이다.",
+          "길을 잃은 어린이를 경찰서 대신 하루 동안 재워주는 숙소이다.",
+          "부모님 허락 없이도 친구들과 자유롭게 놀 수 있는 놀이터이다."
+        ],
+        answer: 1,
+        explanation: "아동안전지킴이집은 학교 주변 편의점, 약국 같은 곳으로, 길을 잃거나 위험할 때 도움을 받을 수 있는 안전한 공간입니다."
+      },
+      {
+        id: 9,
+        type: 'multiselect',
+        question: "영상에서 '길을 잃지 않기 위해 딱 세 가지만 기억하자'며 제시한 3가지 수칙 카드를 모두 골라 방패를 완성하세요!",
+        cards: [
+          { text: "가고 싶은 곳은 부모님께 허락받기", isCorrect: true },
+          { text: "친구와 큰 길로 다니기", isCorrect: true },
+          { text: "낯선 사람 따라가지 않기", isCorrect: true },
+          { text: "외출할 때 항상 호루라기를 목에 걸고 다니기", isCorrect: false }
+        ],
+        explanation: "길을 잃지 않기 위한 3가지 약속은 ① 부모님께 허락받기, ② 친구와 큰 길로 다니기, ③ 낯선 사람 따라가지 않기입니다!"
+      },
+      {
+        id: 10,
+        type: 'choice',
+        question: "영상 마지막 복습 내용에 비추어 볼 때, 길을 가던 중 만날 수 있는 상황에서의 행동으로 옳은 것은?",
+        options: [
+          "낯선 사람이 \"엄마 친구\"라고 하며 말을 걸고 따라오라고 하면 따라간다.",
+          "무거운 짐을 든 아저씨가 도움을 요청하면, 착한 일로 칭찬을 받기 위해 도와드린다.",
+          "처음 본 사람이 말을 걸거나 무거운 짐을 들어달라고 부탁하면 거절하고 따라가지 않는다.",
+          "아는 언니가 부르면 부모님 허락이나 목적지 확인 없이 무조건 따라간다."
+        ],
+        answer: 2,
+        explanation: "'엄마 친구'라고 하거나 무거운 짐을 들어달라고 부탁하더라도, 처음 본 사람은 단호히 거절하고 절대 따라가지 않아야 합니다."
+      }
+    ];
+
+    // 상태 변수
+    let currentIdx = 0;
+    let hearts = 3;
+    let isFirstTry = true;
+    let firstTryCorrectCount = 0;
+    let isQuestionSolved = false;
+    let lockTimerInterval = null;
+    let holdTimerInterval = null;
+    let currentShuffledOptions = [];
+    let currentShuffledCards = [];
+
+    // DOM 요소 참조
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+
+    const progressText = document.getElementById('progress-text');
+    const heartsDisplay = document.getElementById('hearts-display');
+    const trackFill = document.getElementById('track-fill');
+    const runnerChar = document.getElementById('runner-char');
+
+    const qBadge = document.getElementById('q-badge');
+    const qTypeTag = document.getElementById('q-type-tag');
+    const readTimerBadge = document.getElementById('read-timer-badge');
+    const qTitle = document.getElementById('q-title');
+    const interactionArea = document.getElementById('interaction-area');
+
+    const interactionLock = document.getElementById('interaction-lock');
+    const lockIcon = document.getElementById('lock-icon');
+    const lockTitle = document.getElementById('lock-title');
+    const lockSub = document.getElementById('lock-sub');
+    const lockBar = document.getElementById('lock-bar');
+
+    const feedbackBox = document.getElementById('feedback-box');
+    const feedbackAvatar = document.getElementById('feedback-avatar');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackDesc = document.getElementById('feedback-desc');
+    const nextBtn = document.getElementById('next-btn');
+
+    // 배열 무작위 셔플 유틸리티
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 퀴즈 시작
+    async function startQuiz() {
+      if (starting) return;
+      const id=document.getElementById("student").value; if(!id){alert("이름을 선택하세요.");return;}
+      starting=true; try { const r=await request("?action=ping"); session=r.sessionId; if(!session) throw Error("세션 없음"); studentId=id; studentName=names[Number(id)-1]; const old=JSON.parse(localStorage.getItem(storageKey())||"null"); progress=old?.progress||0; wrongCount=old?.wrongCount||0; details=old?.details||[]; firstTryCorrectCount=old?.firstCorrect||0; } catch(e){alert("서버 연결 실패: "+e.message);starting=false;return;} starting=false;
+
+      startScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      quizScreen.classList.add('flex');
+      currentIdx = progress;
+      document.getElementById("kid-name").value=studentName; document.getElementById("kid-name").readOnly=true;
+      syncRecord(); if(progress===10){showResult();return;} renderQuestion();
+    }
+
+    // 상단 진행 바 및 하트 업데이트
+    function updateProgress(stepOffset = 0) {
+      const total = quizData.length;
+      const completed = currentIdx + stepOffset;
+      const percent = Math.min(100, Math.max(5, (completed / total) * 100));
+
+      progressText.textContent = `문제 ${currentIdx + 1} / ${total}`;
+      trackFill.style.width = `${percent}%`;
+      runnerChar.style.left = `calc(${percent}% - 24px)`;
+      if (percent < 10) runnerChar.style.left = '12px';
+
+      // 하트 UI 갱신
+      const fullHearts = '❤️'.repeat(Math.max(0, hearts));
+      const emptyHearts = '🤍'.repeat(Math.max(0, 3 - hearts));
+      heartsDisplay.textContent = fullHearts + emptyHearts;
+    }
+
+    // 잠금(읽기 시간 / 오답 쿨타임) 실행 함수
+    function triggerLock(seconds, mode = 'read') {
+      clearInterval(lockTimerInterval);
+      interactionLock.classList.remove('hidden');
+      readTimerBadge.classList.remove('hidden');
+
+      if (mode === 'read') {
+        lockIcon.textContent = '👀';
+        lockTitle.textContent = '문제를 먼저 천천히 읽어보세요!';
+        lockTitle.className = 'text-lg sm:text-xl font-black text-indigo-900';
+        lockSub.className = 'text-sm sm:text-base font-bold text-indigo-600 mt-1';
+        lockBar.className = 'h-full bg-indigo-600 transition-all duration-100';
+        interactionLock.className = 'absolute inset-0 bg-white/80 lock-overlay rounded-2xl flex flex-col items-center justify-center z-20 p-4 text-center border-2 border-indigo-200';
+      } else if (mode === 'cooldown') {
+        lockIcon.textContent = '🛑';
+        lockTitle.textContent = '서두르지 말고 다시 읽어볼까요?';
+        lockTitle.className = 'text-lg sm:text-xl font-black text-rose-900';
+        lockSub.className = 'text-sm sm:text-base font-bold text-rose-600 mt-1';
+        lockBar.className = 'h-full bg-rose-500 transition-all duration-100';
+        interactionLock.className = 'absolute inset-0 bg-rose-50/90 lock-overlay rounded-2xl flex flex-col items-center justify-center z-20 p-4 text-center border-2 border-rose-300';
+      } else if (mode === 'shuffle') {
+        lockIcon.textContent = '🔀';
+        lockTitle.textContent = '하트를 모두 썼어요! 보기 순서를 섞습니다!';
+        lockTitle.className = 'text-lg sm:text-xl font-black text-amber-900';
+        lockSub.className = 'text-sm sm:text-base font-bold text-amber-700 mt-1';
+        lockBar.className = 'h-full bg-amber-500 transition-all duration-100';
+        interactionLock.className = 'absolute inset-0 bg-amber-50/95 lock-overlay rounded-2xl flex flex-col items-center justify-center z-20 p-4 text-center border-2 border-amber-300';
+      }
+
+      const totalMs = seconds * 1000;
+      let elapsed = 0;
+      lockBar.style.width = '100%';
+      lockSub.textContent = `${seconds}초 후에 선택할 수 있어요`;
+      readTimerBadge.textContent = `⏳ 대기 중 (${seconds}초)`;
+
+      lockTimerInterval = setInterval(() => {
+        elapsed += 100;
+        const remaining = Math.max(0, totalMs - elapsed);
+        const remainSec = Math.ceil(remaining / 1000);
+        const pct = (remaining / totalMs) * 100;
+
+        lockBar.style.width = `${pct}%`;
+        lockSub.textContent = `${remainSec}초 후에 선택할 수 있어요`;
+        readTimerBadge.textContent = `⏳ 대기 중 (${remainSec}초)`;
+
+        if (remaining <= 0) {
+          clearInterval(lockTimerInterval);
+          interactionLock.classList.add('hidden');
+          readTimerBadge.classList.add('hidden');
+        }
+      }, 100);
+    }
+
+    // 현재 문제 렌더링
+    function renderQuestion() {
+      const q = quizData[currentIdx];
+      isQuestionSolved = false;
+      isFirstTry = true;
+      hearts = 3;
+
+      clearInterval(holdTimerInterval);
+      clearInterval(lockTimerInterval);
+      interactionLock.classList.add('hidden');
+      readTimerBadge.classList.add('hidden');
+      feedbackBox.classList.add('hidden');
+      interactionArea.innerHTML = '';
+
+      updateProgress(0);
+
+      qBadge.textContent = `Q${q.id}`;
+      qTitle.textContent = q.question;
+
+      if (q.type === 'choice') {
+        qTypeTag.classList.add('hidden');
+        currentShuffledOptions = q.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === q.answer
+        }));
+        renderChoiceOptions();
+      } else if (q.type === 'hold') {
+        qTypeTag.classList.remove('hidden');
+        qTypeTag.textContent = '🎮 캐릭터 조종 미션';
+        renderHoldInteraction(q);
+      } else if (q.type === 'multiselect') {
+        qTypeTag.classList.remove('hidden');
+        qTypeTag.textContent = '🛡️ 3개 카드 고르기 미션';
+        currentShuffledCards = [...q.cards];
+        renderMultiSelectInteraction(q);
+      }
+    }
+
+    // 일반 4지선다 버튼 렌더링
+    function renderChoiceOptions() {
+      const labels = ['①', '②', '③', '④'];
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 gap-3.5';
+
+      currentShuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn w-full min-h-[68px] bg-slate-50 hover:bg-blue-50/70 border-3 border-slate-200 rounded-2xl p-4 text-left flex items-center gap-3.5 transition-all cursor-pointer active:scale-99';
+        btn.innerHTML = `
+          <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-black flex items-center justify-center shrink-0 text-base">${labels[idx]}</span>
+          <span class="text-base sm:text-lg font-bold text-slate-800 leading-snug break-keep">${opt.text}</span>
+        `;
+        btn.onclick = () => handleChoiceClick(btn, opt.isCorrect);
+        grid.appendChild(btn);
+      });
+
+      interactionArea.appendChild(grid);
+    }
+
+    // 4지선다 선택 처리
+    function handleChoiceClick(btn, isCorrect) {
+      if (isQuestionSolved) return;
+      const q = quizData[currentIdx];
+
+      if (isCorrect) {
+        isQuestionSolved = true;
+        if (isFirstTry) firstTryCorrectCount++;
+
+        // 모든 버튼 비활성화 및 정답 강조
+        const allBtns = interactionArea.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        btn.classList.remove('bg-slate-50', 'border-slate-200');
+        btn.classList.add('bg-emerald-50', 'border-emerald-500', 'animate-gold');
+        btn.querySelector('span:first-child').classList.replace('bg-slate-200', 'bg-emerald-500');
+        btn.querySelector('span:first-child').classList.replace('text-slate-700', 'text-white');
+
+        showFeedback(true, "정답이에요! 참 잘했어요 👏", q.explanation);
+      } else {
+        // 오답 처리: 찍기 방지 페널티
+        isFirstTry = false;
+        hearts--; wrongCount++; details[currentIdx]=(details[currentIdx]||0)+1; syncRecord();
+        updateProgress(0);
+
+        btn.disabled = true;
+        btn.classList.remove('bg-slate-50', 'border-slate-200');
+        btn.classList.add('bg-rose-50', 'border-rose-400', 'opacity-60', 'animate-shake');
+        btn.querySelector('span:first-child').classList.replace('bg-slate-200', 'bg-rose-500');
+        btn.querySelector('span:first-child').classList.replace('text-slate-700', 'text-white');
+
+        if (hearts <= 0) {
+          // 하트 3개 소진 시 보기 순서 무작위 셔플 후 재도전
+          hearts = 3;
+          updateProgress(0);
+          currentShuffledOptions = shuffleArray(currentShuffledOptions);
+          interactionArea.innerHTML = '';
+          renderChoiceOptions();
+          triggerLock(3, 'shuffle');
+        } else {
+          // 3초 쿨타임 적용
+          triggerLock(3, 'cooldown');
+        }
+      }
+    }
+
+    // 6번 문제: 캐릭터 조종 미션
+    function renderHoldInteraction(q) {
+      interactionArea.innerHTML = `
+        <div class="space-y-4">
+          <p class="font-bold text-slate-700 text-center">${q.instruction}</p>
+          <div class="relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-sky-100" style="height:180px">
+            <div class="absolute left-5 top-5 text-5xl">🏪</div>
+            <div class="absolute right-5 top-5 text-5xl">🌳</div>
+            <div class="absolute bottom-0 w-full bg-slate-300" style="height:65px;border-top:4px solid white"></div>
+            <div id="mission-child" style="position:absolute;bottom:18px;left:12%;font-size:48px;animation:missionWalk 4s linear infinite alternate">🚶</div>
+            <div id="mission-status" class="absolute top-2 left-1/2 -translate-x-1/2 bg-white rounded-xl px-3 py-1 font-bold text-slate-700 whitespace-nowrap">어디로 가야 하지?</div>
+          </div>
+          <div id="mission-options" class="grid gap-3"></div>
+        </div>`;
+      const child = document.getElementById('mission-child');
+      const status = document.getElementById('mission-status');
+      const grid = document.getElementById('mission-options');
+      let choices = [{text:'🚶 계속 걸어가기',ok:false},{text:'🛑 제자리에 멈추기',ok:true},{text:'🏃 아무 방향으로 뛰어가기',ok:false}];
+      function draw() {
+        grid.innerHTML = '';
+        choices.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 text-lg font-bold text-slate-800';
+          btn.textContent = opt.text;
+          btn.onclick = () => {
+            if (isQuestionSolved || !interactionLock.classList.contains('hidden')) return;
+            if (opt.ok) {
+              isQuestionSolved = true;
+              if (isFirstTry) firstTryCorrectCount++;
+              child.style.animationPlayState = 'paused';
+              child.textContent = '🧍';
+              status.textContent = '멈춤 완료!';
+              grid.querySelectorAll('button').forEach(b=>b.disabled=true);
+              btn.classList.add('bg-emerald-100','border-emerald-500');
+              showFeedback(true,'제자리에 바로 멈췄어요! 🛑',q.explanation);
+            } else {
+              isFirstTry = false;
+              hearts--; wrongCount++; details[currentIdx]=(details[currentIdx]||0)+1; syncRecord();
+              updateProgress(0);
+              btn.classList.add('bg-rose-100','border-rose-400','animate-shake');
+              if (hearts <= 0) {
+                hearts=3; updateProgress(0); choices=shuffleArray(choices); draw(); triggerLock(3,'shuffle');
+              } else { triggerLock(3,'cooldown'); }
+            }
+          };
+          grid.appendChild(btn);
+        });
+      }
+      draw();
+    }
+
+    // 9번 문제: 3대 수칙 카드 고르기 인터랙션
+    function renderMultiSelectInteraction(q) {
+      let selectedCount = 0;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'space-y-4';
+
+      const shieldStatus = document.createElement('div');
+      shieldStatus.className = 'bg-blue-50 border-2 border-blue-200 rounded-xl p-3 text-center font-black text-blue-800 text-base sm:text-lg';
+      shieldStatus.innerHTML = `🛡️ 안전 방패 완성도: <span id="shield-count" class="text-blue-600 text-xl">0</span> / 3개`;
+      wrapper.appendChild(shieldStatus);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5';
+
+      currentShuffledCards.forEach((card) => {
+        const btn = document.createElement('button');
+        btn.className = 'min-h-[82px] bg-slate-50 hover:bg-blue-50 border-3 border-slate-200 rounded-2xl p-4 text-center font-bold text-base sm:text-lg text-slate-800 transition-all cursor-pointer flex items-center justify-center break-keep';
+        btn.textContent = card.text;
+
+        btn.onclick = () => {
+          if (isQuestionSolved || btn.disabled) return;
+
+          if (card.isCorrect) {
+            btn.disabled = true;
+            btn.classList.remove('bg-slate-50', 'border-slate-200');
+            btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'animate-gold');
+            btn.innerHTML = `✅ ${card.text}`;
+            selectedCount++;
+            document.getElementById('shield-count').textContent = selectedCount;
+
+            if (selectedCount === 3) {
+              isQuestionSolved = true;
+              if (isFirstTry) firstTryCorrectCount++;
+              grid.querySelectorAll('button').forEach(b => b.disabled = true);
+              showFeedback(true, "안전 방패가 완성되었어요! 🛡️", q.explanation);
+            }
+          } else {
+            // 오답 카드 터치 시 찍기 방지 페널티
+            isFirstTry = false;
+            hearts--; wrongCount++; details[currentIdx]=(details[currentIdx]||0)+1; syncRecord();
+            updateProgress(0);
+
+            btn.disabled = true;
+            btn.classList.remove('bg-slate-50', 'border-slate-200');
+            btn.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800', 'opacity-60', 'animate-shake');
+            btn.innerHTML = `❌ ${card.text}`;
+
+            if (hearts <= 0) {
+              hearts = 3;
+              updateProgress(0);
+              currentShuffledCards = shuffleArray(currentShuffledCards);
+              interactionArea.innerHTML = '';
+              renderMultiSelectInteraction(q);
+              triggerLock(3, 'shuffle');
+            } else {
+              triggerLock(3, 'cooldown');
+            }
+          }
+        };
+
+        grid.appendChild(btn);
+      });
+
+      wrapper.appendChild(grid);
+      interactionArea.appendChild(wrapper);
+    }
+
+    // 정답 시 해설 및 다음 버튼 표시
+    function showFeedback(isSuccess, title, desc) {
+      progress=currentIdx+1; syncRecord();
+      feedbackBox.classList.remove('hidden', 'bg-amber-50', 'border-amber-300');
+      feedbackBox.classList.add('bg-emerald-50', 'border-emerald-400');
+      feedbackAvatar.textContent = '🧚‍♀️';
+      feedbackTitle.textContent = title;
+      feedbackTitle.className = 'font-black text-lg sm:text-xl mb-1 text-emerald-800';
+      feedbackDesc.textContent = desc;
+      feedbackDesc.className = 'text-sm sm:text-base font-medium leading-relaxed text-emerald-900 break-keep';
+
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = currentIdx === quizData.length - 1 ? "안전 지킴이 임명장 받기 🏅" : "다음 문제로 이동 ➜";
+
+      updateProgress(1);
+      launchSilentConfetti();
+    }
+
+    // 다음 문제로 이동
+    function nextQuestion() {
+      if (currentIdx < quizData.length - 1) {
+        currentIdx++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    // 최종 결과 화면 표시 (한 번에 맞힌 개수에 따라 임명장 등급 차등 부여)
+    function showResult() {
+      quizScreen.classList.add('hidden');
+      quizScreen.classList.remove('flex');
+      resultScreen.classList.remove('hidden');
+      resultScreen.classList.add('flex');
+
+      const certCard = document.getElementById('certificate-card');
+      const rankBadge = document.getElementById('cert-rank-badge');
+      const finalScoreText = document.getElementById('final-score-text');
+
+      finalScoreText.textContent = `10문제 중 ${firstTryCorrectCount}문제`;
+
+      if (firstTryCorrectCount === 10) {
+        certCard.className = "w-full max-w-md bg-gradient-to-b from-amber-50 to-yellow-100 border-4 border-amber-400 rounded-3xl p-6 shadow-md relative";
+        rankBadge.className = "inline-block bg-amber-400 text-amber-950 font-black text-xs sm:text-sm px-4 py-1 rounded-full mb-2 shadow-sm";
+        rankBadge.textContent = "👑 전설의 안전 히어로 (황금 등급)";
+      } else if (firstTryCorrectCount >= 7) {
+        certCard.className = "w-full max-w-md bg-gradient-to-b from-slate-50 to-blue-50 border-4 border-blue-300 rounded-3xl p-6 shadow-md relative";
+        rankBadge.className = "inline-block bg-blue-500 text-white font-black text-xs sm:text-sm px-4 py-1 rounded-full mb-2 shadow-sm";
+        rankBadge.textContent = "🛡️ 용감한 안전 지킴이 (은빛 등급)";
+      } else {
+        certCard.className = "w-full max-w-md bg-gradient-to-b from-emerald-50 to-teal-50 border-4 border-emerald-300 rounded-3xl p-6 shadow-md relative";
+        rankBadge.className = "inline-block bg-emerald-500 text-white font-black text-xs sm:text-sm px-4 py-1 rounded-full mb-2 shadow-sm";
+        rankBadge.textContent = "🌱 새싹 안전 연습생 (다시 도전해 볼까요?)";
+      }
+
+      launchSilentConfetti();
+    }
+
+    // 처음부터 다시 풀기
+    function restartQuiz() {
+      resultScreen.classList.add('hidden');
+      resultScreen.classList.remove('flex');
+      startScreen.classList.remove("hidden"); document.getElementById("student").value="";
+    }
+
+    // ================= 무음 시각 효과: 컨페티 애니메이션 =================
+    function launchSilentConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+      const particles = [];
+
+      for (let i = 0; i < 65; i++) {
+        particles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 1) * 14 - 4,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10
+        });
+      }
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.45; // 중력
+          p.rotation += p.vRot;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+
+        frame++;
+        if (frame < 75) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+  
+const endpoint="https://script.google.com/macros/s/AKfycbyKhimQRoBxdVDcyaBKvexdm-WB1duNBJISUXD1-5bkdaIkkWfjcLrb1W_pwoCVELHuDA/exec", names=["김서아", "김수현", "김윤아", "김태영", "김하랑", "나예린", "박민제", "박선우", "양수빈", "유소영", "이대운", "이새봄", "이서율", "이진서", "이채원", "이초은", "이태환", "이하린", "한규빈", "한유은", "현지우", "황지우"];
+let session='',studentId='',studentName='',progress=0,wrongCount=0,details=[],starting=false,queue=Promise.resolve(),pending=null;
+function storageKey(){return 'safety:'+session+':'+studentId;}
+async function request(query='',data){const r=await fetch(endpoint+query,data?{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data)}:{cache:'no-store'});const j=await r.json();if(!j.success)throw Error(j.message||'서버 오류');return j;}
+function syncRecord(){const data={action:'save',sessionId:session,studentId,name:studentName,progress,firstCorrect:firstTryCorrectCount,wrongCount,details:[...details]};localStorage.setItem(storageKey(),JSON.stringify(data));pending=data;send(data);}
+function send(data){queue=queue.catch(()=>{}).then(async()=>{const el=document.getElementById('sync-status');el.textContent='기록 전송 중…';try{await request('',data);if(pending===data)pending=null;el.textContent='기록 저장 완료';}catch(e){el.textContent='기록 전송 실패 — 인터넷 연결 확인 후 재전송';const b=document.createElement('button');b.textContent=' 재전송';b.onclick=retrySync;el.append(b);}});}
+function retrySync(){if(pending)send(pending);}
+window.addEventListener('online',retrySync);
+</script>
+</body>
+</html>
