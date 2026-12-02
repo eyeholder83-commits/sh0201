@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맞춤법 퀴즈</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR 및 Jua 폰트 로드 (친근하고 가독성 좋은 한글 폰트) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-title {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* 카드 호버 및 클릭 애니메이션 */
+        .choice-card {
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .choice-card:not(:disabled):hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -6px rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+        }
+        .choice-card:not(:disabled):active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* 오답 흔들림 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-8px); }
+            30%, 60%, 90% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* 정답 팝 애니메이션 */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        /* 10초 정지 얼음 효과 오버레이 */
+        .freeze-overlay {
+            backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.75);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 text-slate-800">
+
+    <!-- 메인 앱 컨테이너 -->
+    <button id="teacher-login" type="button" class="fixed top-2 right-2 text-blue-700 bg-white rounded-lg px-3 py-2 z-30">교사 로그인</button><dialog id="teacher-dialog" style="margin:auto;padding:24px;border-radius:16px;width:min(90vw,340px)"><form id="teacher-form"><h2 class="text-xl font-bold mb-4">교사 로그인</h2><input id="teacher-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" required class="border rounded-lg p-3 w-full"><p id="teacher-error" class="text-red-600 mt-2" role="alert"></p><div class="flex gap-2 mt-4"><button type="submit" class="bg-blue-600 text-white rounded-lg p-3 flex-1">로그인</button><button type="button" id="teacher-cancel" class="bg-slate-200 rounded-lg p-3 flex-1">취소</button></div></form></dialog><main class="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-blue-100 overflow-hidden relative">
+        
+        <!-- 1. 시작 화면 (Start Screen) -->
+        <section id="start-screen" class="p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[480px]">
+            <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-6 shadow-inner">
+                <!-- 연필/체크 아이콘 SVG -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-11 h-11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </div>
+            
+            <h1 class="font-title text-4xl sm:text-5xl text-slate-800 mb-3 tracking-wide">
+                바른 맞춤법 퀴즈
+            </h1>
+            <p class="text-slate-500 text-base sm:text-lg mb-8">
+                위쪽 문장과 아래쪽 문장 중 옳은 문장을 골라보세요!
+            </p>
+
+            <!-- 규칙 안내 박스 -->
+            <div class="w-full bg-slate-50 rounded-2xl p-5 sm:p-6 mb-8 text-left border border-slate-200/80 space-y-3">
+                <div class="flex items-start gap-3">
+                    <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full mt-0.5 shrink-0">규칙 1</span>
+                    <p class="text-slate-700 text-sm sm:text-base">총 <strong>10문제(10페이지)</strong>로 구성되어 있습니다.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full mt-0.5 shrink-0">규칙 2</span>
+                    <p class="text-slate-700 text-sm sm:text-base">시작 버튼을 누르면 <strong>타이머</strong>가 작동하며 10문제를 모두 풀면 멈춥니다.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="bg-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-full mt-0.5 shrink-0">주의</span>
+                    <p class="text-slate-700 text-sm sm:text-base">틀린 문장을 고르면 <strong class="text-rose-600">10초 동안 화면이 멈춥니다!</strong> 신중하게 선택하세요.</p>
+                </div>
+            </div>
+
+            <label for="student-name" class="font-bold mb-2">이름</label><input id="student-name" maxlength="30" autocomplete="off" placeholder="이름을 입력하세요" class="border-2 border-blue-200 rounded-xl p-3 w-full mb-4 text-center text-xl"><p id="name-error" class="text-rose-600 mb-2" role="alert"></p><button id="start-btn" class="w-full sm:w-auto min-w-[240px] bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xl py-4 px-10 rounded-2xl shadow-lg shadow-blue-500/30 transition-all cursor-pointer">
+                시작하기
+            </button>
+        </section>
+
+        <!-- 2. 퀴즈 진행 화면 (Quiz Screen) -->
+        <section id="quiz-screen" class="hidden flex-col min-h-[520px] relative">
+            <!-- 상단 헤더: 페이지 진행도 & 실시간 타이머 -->
+            <header class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
+                        문제 <span id="current-page">1</span> / 10
+                    </span>
+                    <span id="mistake-badge" class="hidden text-xs font-bold text-rose-600 bg-rose-100 px-2.5 py-1 rounded-full">
+                        오답: <span id="mistake-count-live">0</span>회
+                    </span>
+                </div>
+
+                <!-- 타이머 표시 -->
+                <div class="flex items-center gap-2 bg-white px-4 py-1.5 rounded-xl border border-slate-200 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timer-display" class="font-mono font-bold text-lg sm:text-xl text-slate-800 tabular-nums">00.0초</span>
+                </div>
+            </header>
+
+            <!-- 진행률 바 -->
+            <div class="w-full bg-slate-200 h-2">
+                <div id="progress-bar" class="bg-blue-600 h-2 transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- 문제 영역 -->
+            <div class="flex-1 p-6 sm:p-10 flex flex-col justify-center">
+                <div class="text-center mb-6 sm:mb-8">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-700">
+                        두 문장 중 <span class="text-blue-600 underline decoration-blue-300 decoration-4 underline-offset-4">맞춤법이 옳은 문장</span>을 선택하세요
+                    </h2>
+                </div>
+
+                <!-- 선택지 카드 컨테이너 (위쪽 문장 / 아래쪽 문장) -->
+                <div class="space-y-4 sm:space-y-5">
+                    <!-- 위쪽 문장 버튼 -->
+                    <button id="top-btn" data-choice="top" class="choice-card w-full text-left bg-white border-2 border-slate-200 rounded-2xl p-6 sm:p-7 flex items-center justify-between gap-4 cursor-pointer group relative overflow-hidden">
+                        <div class="flex items-center gap-4">
+                            <span class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-100 group-hover:text-blue-600 text-slate-500 font-bold flex items-center justify-center text-sm shrink-0 transition-colors">
+                                위
+                            </span>
+                            <span id="top-text" class="text-xl sm:text-2xl font-bold text-slate-800 break-keep leading-snug">
+                                나는 매일 음악을 듣슴니다.
+                            </span>
+                        </div>
+                        <span id="top-icon" class="shrink-0 w-8 h-8 flex items-center justify-center"></span>
+                    </button>
+
+                    <!-- 아래쪽 문장 버튼 -->
+                    <button id="bottom-btn" data-choice="bottom" class="choice-card w-full text-left bg-white border-2 border-slate-200 rounded-2xl p-6 sm:p-7 flex items-center justify-between gap-4 cursor-pointer group relative overflow-hidden">
+                        <div class="flex items-center gap-4">
+                            <span class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-100 group-hover:text-blue-600 text-slate-500 font-bold flex items-center justify-center text-sm shrink-0 transition-colors">
+                                아래
+                            </span>
+                            <span id="bottom-text" class="text-xl sm:text-2xl font-bold text-slate-800 break-keep leading-snug">
+                                나는 매일 음악을 듣습니다.
+                            </span>
+                        </div>
+                        <span id="bottom-icon" class="shrink-0 w-8 h-8 flex items-center justify-center"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 10초 정지(페널티) 오버레이 -->
+            <div id="freeze-overlay" class="hidden freeze-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center text-white transition-opacity">
+                <div class="bg-rose-500/20 border-2 border-rose-400/60 rounded-3xl p-8 max-w-sm w-full shadow-2xl">
+                    <div class="w-16 h-16 bg-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg animate-bounce">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <h3 class="font-title text-3xl text-rose-200 mb-2">틀렸습니다!</h3>
+                    <p class="text-slate-200 text-base mb-5">10초 동안 선택이 멈춥니다.</p>
+                    
+                    <div class="bg-slate-900/80 rounded-2xl py-4 px-6 border border-slate-700">
+                        <span class="text-xs text-slate-400 block mb-1">남은 대기 시간</span>
+                        <span id="penalty-countdown" class="font-mono text-4xl font-black text-amber-400 tabular-nums">10.0초</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 결과 화면 (Result Screen) -->
+        <section id="result-screen" class="hidden p-6 sm:p-10 flex-col items-center text-center">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+
+            <h2 class="font-title text-3xl sm:text-4xl text-slate-800 mb-2">퀴즈 완료!</h2>
+            <p class="text-slate-500 mb-6">모든 맞춤법 문제를 해결했습니다.</p>
+
+            <!-- 기록 요약 카드 -->
+            <div class="grid grid-cols-2 gap-4 w-full mb-8">
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 sm:p-5">
+                    <span class="text-xs sm:text-sm font-bold text-blue-600 block mb-1">총 걸린 시간</span>
+                    <span id="final-time" class="font-mono text-2xl sm:text-3xl font-black text-slate-800">00.0초</span>
+                </div>
+                <div class="bg-rose-50 border border-rose-100 rounded-2xl p-4 sm:p-5">
+                    <span class="text-xs sm:text-sm font-bold text-rose-600 block mb-1">틀린 횟수</span>
+                    <span id="final-mistakes" class="font-mono text-2xl sm:text-3xl font-black text-slate-800">0회</span>
+                </div>
+            </div>
+
+            <!-- 10개 정답 문장 복습 목록 -->
+            <div class="w-full text-left mb-8">
+                <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">
+                    바른 문장 다시 보기 (10문장)
+                </h3>
+                <div id="review-list" class="bg-slate-50 border border-slate-200 rounded-2xl divide-y divide-slate-200 max-h-64 overflow-y-auto">
+                    <!-- 자바스크립트로 정답 목록 렌더링 -->
+                </div>
+            </div>
+
+            <p id="send-status" class="mb-4 text-sm" role="status"></p><button id="retry-send" hidden class="mb-4 underline text-blue-700">기록 다시 전송</button><button id="restart-btn" class="w-full sm:w-auto min-w-[240px] bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-lg py-4 px-10 rounded-2xl shadow-lg shadow-blue-500/30 transition-all cursor-pointer">
+                다시 하기
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * 10개의 맞춤법 퀴즈 데이터 (사용자 지정 문장 및 정답 정확히 반영)
+         * correct: 'top' | 'bottom'
+         */
+        const QUIZ_DATA = [
+            {
+                id: 1,
+                top: "나는 매일 음악을 듣슴니다.",
+                bottom: "나는 매일 음악을 듣습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 2,
+                top: "동생이 나에게 사과를 주었습니다.",
+                bottom: "동생이 나에게 사과를 주엇습니다.",
+                correct: "top"
+            },
+            {
+                id: 3,
+                top: "나는 간식을 머겄습니다.",
+                bottom: "나는 간식을 먹었습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 4,
+                top: "식사 전 손을 씨섰습니다.",
+                bottom: "식사 전 손을 씻었습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 5,
+                top: "오늘은 날씨가 말습니다.",
+                bottom: "오늘은 날씨가 맑습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 6,
+                top: "칭찬을 받아서 기분이 조았습니다.",
+                bottom: "칭찬을 받아서 기분이 좋았습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 7,
+                top: "친구와 함께 축구를 했습니다.",
+                bottom: "친구와 함께 축구를 햇습니다.",
+                correct: "top"
+            },
+            {
+                id: 8,
+                top: "우리는 내일 소풍을 감니다.",
+                bottom: "우리는 내일 소풍을 갑니다.",
+                correct: "bottom"
+            },
+            {
+                id: 9,
+                top: "나는 동화책을 일겄습니다.",
+                bottom: "나는 동화책을 읽었습니다.",
+                correct: "bottom"
+            },
+            {
+                id: 10,
+                top: "어제는 날씨가 추었습니다.",
+                bottom: "어제는 날씨가 추웠습니다.",
+                correct: "bottom"
+            }
+        ];
+
+        // 게임 상태 변수
+        let currentIndex = 0;
+        let mistakeCount = 0;
+        let startTime = 0;
+        let timerInterval = null;
+        let penaltyInterval = null;
+        let isLocked = false; // 정답 전환 중 또는 오답 10초 정지 상태 여부
+
+        // DOM 요소 참조
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const currentPageEl = document.getElementById('current-page');
+        const progressBarEl = document.getElementById('progress-bar');
+        const timerDisplayEl = document.getElementById('timer-display');
+        const mistakeBadgeEl = document.getElementById('mistake-badge');
+        const mistakeCountLiveEl = document.getElementById('mistake-count-live');
+
+        const topBtn = document.getElementById('top-btn');
+        const bottomBtn = document.getElementById('bottom-btn');
+        const topTextEl = document.getElementById('top-text');
+        const bottomTextEl = document.getElementById('bottom-text');
+        const topIconEl = document.getElementById('top-icon');
+        const bottomIconEl = document.getElementById('bottom-icon');
+
+        const freezeOverlay = document.getElementById('freeze-overlay');
+        const penaltyCountdownEl = document.getElementById('penalty-countdown');
+
+        const finalTimeEl = document.getElementById('final-time');
+        const finalMistakesEl = document.getElementById('final-mistakes');
+        const reviewListEl = document.getElementById('review-list');
+
+        /**
+         * 경과 시간(ms)을 보기 좋은 문자열(예: 12.3초 또는 1분 05.2초)로 포맷팅
+         */
+        function formatTime(ms) {
+            const totalSeconds = ms / 1000;
+            if (totalSeconds < 60) {
+                return `${totalSeconds.toFixed(1)}초`;
+            } else {
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = (totalSeconds % 60).toFixed(1).padStart(4, '0');
+                return `${minutes}분 ${seconds}초`;
+            }
+        }
+
+        /**
+         * 게임 시작 및 초기화
+         */
+        function startGame() {
+            const name = document.getElementById("student-name").value.trim();
+            if (!name) { document.getElementById("name-error").textContent="이름을 입력하세요."; return; }
+            document.getElementById("name-error").textContent="";
+            studentName=name; runId=crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random();
+            currentIndex = 0;
+            mistakeCount = 0;
+            isLocked = false;
+
+            // UI 초기화
+            mistakeBadgeEl.classList.add('hidden');
+            mistakeCountLiveEl.textContent = '0';
+            freezeOverlay.classList.add('hidden');
+
+            // 화면 전환
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('flex');
+
+            // 첫 번째 문제 로드
+            loadQuestion(currentIndex);
+
+            // 전체 타이머 시작
+            startTime = performance.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const elapsed = performance.now() - startTime;
+                timerDisplayEl.textContent = formatTime(elapsed);
+            }, 50);
+        }
+
+        /**
+         * 현재 인덱스의 문제를 화면에 표시
+         */
+        function loadQuestion(index) {
+            const item = QUIZ_DATA[index];
+            currentPageEl.textContent = index + 1;
+            progressBarEl.style.width = `${((index + 1) / QUIZ_DATA.length) * 100}%`;
+
+            topTextEl.textContent = item.top;
+            bottomTextEl.textContent = item.bottom;
+
+            // 버튼 스타일 및 상태 초기화
+            resetChoiceStyles();
+            isLocked = false;
+        }
+
+        /**
+         * 선택지 카드 스타일 초기화
+         */
+        function resetChoiceStyles() {
+            [topBtn, bottomBtn].forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove(
+                    'border-emerald-500', 'bg-emerald-50', 'animate-pop',
+                    'border-rose-500', 'bg-rose-50', 'animate-shake'
+                );
+                btn.classList.add('border-slate-200', 'bg-white');
+            });
+            topIconEl.innerHTML = '';
+            bottomIconEl.innerHTML = '';
+        }
+
+        /**
+         * 사용자가 위쪽 또는 아래쪽 문장을 선택했을 때의 처리
+         */
+        function handleChoice(selectedSide) {
+            if (isLocked) return;
+
+            const currentItem = QUIZ_DATA[currentIndex];
+            const isCorrect = selectedSide === currentItem.correct;
+            const selectedBtn = selectedSide === 'top' ? topBtn : bottomBtn;
+            const selectedIcon = selectedSide === 'top' ? topIconEl : bottomIconEl;
+
+            if (isCorrect) {
+                // 정답 처리
+                isLocked = true;
+                topBtn.disabled = true;
+                bottomBtn.disabled = true;
+
+                selectedBtn.classList.remove('border-slate-200', 'bg-white');
+                selectedBtn.classList.add('border-emerald-500', 'bg-emerald-50', 'animate-pop');
+                selectedIcon.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                `;
+
+                // 짧은 피드백 후 다음 페이지 또는 결과 화면으로 이동
+                setTimeout(() => {
+                    if (currentIndex < QUIZ_DATA.length - 1) {
+                        currentIndex++;
+                        loadQuestion(currentIndex);
+                    } else {
+                        finishGame();
+                    }
+                }, 450);
+
+            } else {
+                // 오답 처리: 10초 정지 페널티 발동
+                mistakeCount++;
+                mistakeBadgeEl.classList.remove('hidden');
+                mistakeCountLiveEl.textContent = mistakeCount;
+
+                selectedBtn.classList.remove('border-slate-200', 'bg-white');
+                selectedBtn.classList.add('border-rose-500', 'bg-rose-50', 'animate-shake');
+                selectedIcon.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                `;
+
+                triggerTenSecondFreeze();
+            }
+        }
+
+        /**
+         * 오답 시 10초 동안 입력을 차단하고 카운트다운 표시
+         */
+        function triggerTenSecondFreeze() {
+            isLocked = true;
+            topBtn.disabled = true;
+            bottomBtn.disabled = true;
+
+            const freezeDuration = 10000; // 10초 (10,000ms)
+            const freezeStart = performance.now();
+
+            penaltyCountdownEl.textContent = '10.0초';
+            freezeOverlay.classList.remove('hidden');
+
+            if (penaltyInterval) clearInterval(penaltyInterval);
+            penaltyInterval = setInterval(() => {
+                const elapsedFreeze = performance.now() - freezeStart;
+                const remaining = Math.max(0, freezeDuration - elapsedFreeze);
+
+                penaltyCountdownEl.textContent = `${(remaining / 1000).toFixed(1)}초`;
+
+                if (remaining <= 0) {
+                    clearInterval(penaltyInterval);
+                    freezeOverlay.classList.add('hidden');
+                    resetChoiceStyles();
+                    isLocked = false;
+                }
+            }, 50);
+        }
+
+        /**
+         * 10문제를 모두 맞혔을 때 게임 종료 및 결과 화면 표시
+         */
+        function finishGame() {
+            clearInterval(timerInterval);
+            if (penaltyInterval) clearInterval(penaltyInterval);
+
+            const totalElapsed = performance.now() - startTime;
+            finalTimeEl.textContent = formatTime(totalElapsed);
+            finalMistakesEl.textContent = `${mistakeCount}회`;
+            sendResult({name:studentName,ms:Math.round(totalElapsed),mistakes:mistakeCount,id:runId});
+
+            // 정답 복습 리스트 생성
+            reviewListEl.innerHTML = QUIZ_DATA.map((item) => {
+                const correctSentence = item.correct === 'top' ? item.top : item.bottom;
+                return `
+                    <div class="px-4 py-3 flex items-center gap-3 bg-white/60">
+                        <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            ${item.id}
+                        </span>
+                        <span class="text-slate-800 font-medium text-sm sm:text-base">
+                            ${correctSentence}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // 화면 전환
+            quizScreen.classList.add('hidden');
+            quizScreen.classList.remove('flex');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('flex');
+        }
+
+        // 이벤트 리스너 등록
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        topBtn.addEventListener('click', () => handleChoice('top'));
+        bottomBtn.addEventListener('click', () => handleChoice('bottom'));
+    </script>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbyQ7GDEIXSoRqYmpvwlBf-qx0K49WN-SEBtYLONptj5XtebURKeGrARJSxBi4OzA7pdKg/exec"; // Apps Script 웹 앱 /exec 주소를 여기에 입력
+let studentName='',runId='',pending=null;
+async function request(data){
+ if(!API) throw Error('서버 주소 미설정');
+ const url=new URL(API); Object.entries(data).forEach(([k,v])=>url.searchParams.set(k,v)); url.searchParams.set('_',Date.now());
+ const r=await fetch(url,{cache:'no-store',redirect:'follow'}); if(!r.ok) throw Error('HTTP '+r.status); const j=await r.json(); if(!j.ok) throw Error(j.error||'서버 오류'); return j;
+}
+async function sendResult(row){pending=row; const status=document.getElementById('send-status'),retry=document.getElementById('retry-send'); status.textContent='기록 전송 중…'; retry.hidden=true; try{await request({action:'save',...row}); status.textContent='전자칠판에 기록을 전송했습니다.';}catch(e){status.textContent='전송 실패: '+e.message; retry.hidden=false;}}
+document.getElementById('retry-send').onclick=()=>{if(pending)sendResult(pending)};
+const teacherButton=document.getElementById('teacher-login');
+const teacherDialog=document.getElementById('teacher-dialog');
+const teacherPin=document.getElementById('teacher-pin');
+const teacherError=document.getElementById('teacher-error');
+const boardURL=new URL(location.href); boardURL.searchParams.delete('board');
+const teacherKey='spelling-teacher-session';
+const isTeacher=()=>sessionStorage.getItem(teacherKey)==='yes';
+teacherButton.onclick=()=>{teacherPin.value='';teacherError.textContent='';teacherDialog.showModal();teacherPin.focus();};
+document.getElementById('teacher-cancel').onclick=()=>teacherDialog.close();
+document.getElementById('teacher-form').onsubmit=e=>{e.preventDefault();if(teacherPin.value!==String.fromCharCode(53,54,53,56)){teacherError.textContent='비밀번호가 틀렸습니다.';teacherPin.select();return;}teacherPin.value='';sessionStorage.setItem(teacherKey,'yes');const u=new URL(boardURL);u.searchParams.set('board','1');location.href=u.href;};
+const wantsBoard=new URLSearchParams(location.search).get('board')==='1';
+if(wantsBoard&&!isTeacher()){history.replaceState(null,'',boardURL.href);}
+if(wantsBoard&&isTeacher()){
+ document.querySelector('main').innerHTML=`<section class="p-6"><h1 class="font-title text-4xl text-center mb-4">맞춤법 퀴즈 기록</h1><p id="board-status" class="text-center mb-4">연결 중…</p><table class="w-full text-center text-xl"><thead><tr class="bg-blue-100"><th>순위</th><th>이름</th><th>시간</th><th>오답</th></tr></thead><tbody id="rows"></tbody></table><button id="clear-board" class="mt-6 bg-rose-600 text-white rounded-xl p-3">전체 기록 초기화</button></section>`;
+ document.querySelector('main').classList.remove('max-w-2xl'); document.querySelector('main').classList.add('max-w-5xl');
+ teacherButton.textContent='교사 로그아웃'; teacherButton.onclick=()=>{sessionStorage.removeItem(teacherKey);location.replace(boardURL.href);}; window.addEventListener('pageshow',()=>{if(!isTeacher())location.replace(boardURL.href);});
+ let busy=false; async function refresh(){if(busy)return;busy=true;try{const j=await request({action:'list'}); const rows=document.getElementById('rows');rows.replaceChildren();j.rows.sort((a,b)=>a.ms-b.ms).forEach((r,i)=>{const tr=document.createElement('tr');tr.className='border-b';[i+1,r.name,formatTime(r.ms),r.mistakes+'회'].forEach(v=>{const td=document.createElement('td');td.className='p-3';td.textContent=v;tr.append(td)});rows.append(tr)});document.getElementById('board-status').textContent='완료 인원: '+j.rows.length+'명';}catch(e){document.getElementById('board-status').textContent=e.message;}finally{busy=false;}}
+ document.getElementById('clear-board').onclick=async()=>{if(!confirm('전체 기록을 초기화할까요?'))return;const pin=prompt('교사 초기화 비밀번호');if(pin===null)return;try{await request({action:'clear',pin});await refresh()}catch(e){alert(e.message)}};refresh();setInterval(refresh,2000);
+}
+</script>
+</body>
+</html>
