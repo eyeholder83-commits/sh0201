@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매체와 매체 자료 · 활동지</title>
+<style>
+:root{color-scheme:light;--ink:#20332e;--green:#17644f;--line:#d3e1d8;--paper:#fff;--select:#dcf2b8;--wrong:#a92536}
+*{box-sizing:border-box}
+body{margin:0;background:#eff5f0;color:var(--ink);font:clamp(17px,2.4vw,20px)/1.65 system-ui,sans-serif}
+main{width:min(100% - 28px,820px);margin:24px auto}
+header,nav,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}
+h1{font-size:clamp(22px,4vw,30px);margin:0}
+h2{font-size:1.13em;margin:.2em 0 .9em}
+h3{margin:.1em 0 .6em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 15px;min-height:44px}
+button:hover{border-color:var(--green)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #207d66;outline-offset:3px}
+nav button[aria-current="page"],button.submit{background:var(--green);color:#fff;border-color:var(--green)}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(15px,4vw,32px);box-shadow:0 8px 26px #223b2810}
+.question{border:1px solid transparent;border-radius:16px;padding:10px}
+.question[data-wrong]{border-color:#d6737d;background:#fffbfb}
+.feedback{color:var(--wrong);font-size:.9em;margin:8px 0 0}
+.chat{max-width:590px;margin:auto;background:#f0f5f2;border-radius:20px;padding:clamp(12px,3vw,22px)}
+.bubble{border-radius:15px;padding:10px 14px;margin:6px 0 12px;background:#e4efbf;width:fit-content;max-width:94%}
+.reply{background:#ffe5a1;margin-left:auto;width:min(100%,480px)}
+.speaker{display:block;font-size:.82em;font-weight:700}
+.reply .speaker{text-align:right}
+.options{display:grid;gap:8px;margin:8px 0}
+.options button{text-align:left}
+button[aria-pressed="true"]{background:var(--select);border-color:#52823a;box-shadow:inset 0 0 0 1px #52823a}
+.cards,.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cards button{text-align:left;align-content:start;background:#fff5e8}
+.cards button:nth-child(2),.cards button:nth-child(3){background:#f0f5dc}
+.cards button[aria-pressed="true"]{background:var(--select)}
+.words{grid-template-columns:repeat(3,minmax(0,1fr))}
+.words button{padding-inline:4px;background:#fff4cf}
+.words button[aria-pressed="true"]{background:var(--select);border-radius:50%}
+.self{background:#f6f5eb;border-radius:16px;padding:16px;margin-top:16px}
+.rating{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 16px;margin:8px 0;padding:9px;background:white;border-radius:10px}
+.dots{display:flex;gap:4px}
+.dots button{padding:0 5px;min-width:40px}
+.legend,.hint{font-size:.85em;color:#4a6258;margin:.5em 0}
+.sample,.rewrite{background:#f4f7f4;border-radius:15px;padding:16px;margin:10px 0}
+.sample p,.rewrite p{margin:4px 0}
+.marking button{padding:3px 6px;background:transparent;border-color:transparent}
+.marking button[aria-pressed="true"]{text-decoration:underline;text-underline-offset:.24em;background:#e4efbf}
+textarea{display:block;width:100%;resize:vertical;min-height:90px;margin-top:6px;padding:10px;border:1px solid #9fb7a8;border-radius:10px;background:white}
+.actions{margin-top:18px}
+.result{margin:.6em 0 0;font-weight:700;min-height:1.65em}
+@media(max-width:480px){.rating{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.bubble{max-width:100%}}
+header{display:grid;grid-template-columns:1fr auto}
+header nav{grid-column:1/-1}
+#teacher-toggle{justify-self:end;white-space:nowrap}
+dialog{width:min(420px,calc(100% - 28px));border:1px solid var(--line);border-radius:18px;padding:22px;color:var(--ink)}
+dialog::backdrop{background:#20332e66}
+dialog input{display:block;width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>매체와 매체 자료</h1>
+<button type="button" id="teacher-toggle">교사 로그인</button>
+<nav aria-label="페이지 선택">
+<button type="button" data-page="0" aria-current="page">1쪽</button>
+<button type="button" data-page="1">2쪽</button>
+<button type="button" data-page="2">3쪽</button>
+<button type="button" data-page="3" hidden>자동평가</button>
+</nav>
+</header>
+<form class="page" aria-label="1쪽">
+<section class="question" data-check="reply">
+<h2 tabindex="-1">1. 나래와 정훈이가 나눈 온라인 대화를 읽고 정훈이가 어떤 말을 하면 좋을지 알맞은 말을 모두 찾아 색칠해 봅시다.</h2>
+<div class="chat">
+<p class="bubble"><span class="speaker">나래</span>안녕, 정훈아? 반가워.</p>
+<p class="bubble"><span class="speaker">나래</span>주말에 글과 그림이 있는 만화를 읽으려고 해. 만화나 그림책을 읽을 때에는 어떤 점을 생각하며 읽으면 좋을까?</p>
+<div class="bubble reply"><span class="speaker">정훈</span>
+나는 만화나 그림책을 읽을 때
+<div class="options">
+<button type="button" aria-pressed="false" data-choice="1">글과 그림을 관련지으며 읽으니</button>
+<button type="button" aria-pressed="false" data-choice="2">그림만 중심으로 살펴보니</button>
+<button type="button" aria-pressed="false" data-choice="3">등장인물의 표정을 보며 등장인물이 한 말과 연관 지어 읽으니</button>
+</div>
+그 내용을 더 잘 이해할 수 있어서 좋았어.
+</div>
+</div>
+<p class="feedback" hidden>1번을 다시 확인해 보세요.</p>
+</section>
+<div class="actions"><button class="submit">이 페이지 제출하기</button></div>
+<p class="result" role="status"></p>
+</form>
+<form class="page" aria-label="2쪽" hidden>
+<section class="question" data-check="friends">
+<h2 tabindex="-1">2. 친숙한 매체와 매체 자료에 흥미와 관심을 가질 때 주의할 점을 바르게 말한 친구는 누구인지 알아봅시다.</h2>
+<div class="cards">
+<button type="button" aria-pressed="false" data-choice="1"><strong>홍철</strong><br>매체와 매체 자료가 알맞은 내용을 담고 있는지 생각해 봐야 해.</button>
+<button type="button" aria-pressed="false" data-choice="2"><strong>소현</strong><br>모든 매체와 매체 자료에 흥미와 관심을 가지는 것이 좋아.</button>
+<button type="button" aria-pressed="false" data-choice="3"><strong>찬식</strong><br>내가 좋아하는 매체와 매체 자료는 나만 아는 것이 좋아.</button>
+<button type="button" aria-pressed="false" data-choice="4"><strong>경아</strong><br>친숙한 매체와 매체 자료를 자신의 경험과 연결 지어 이야기하면 좋아.</button>
+</div>
+<p class="feedback" hidden>2번을 다시 확인해 보세요.</p>
+</section>
+<section class="self">
+<h3>스스로 확인하기</h3>
+<p>이 단원에서 공부한 내용을 스스로 살펴봅시다.</p>
+<div class="rating" id="reflection"></div>
+<p class="legend">매우 잘함 ●●●　 잘함 ●●　 보통임 ●</p>
+</section>
+<div class="actions"><button class="submit">이 페이지 제출하기</button></div>
+<p class="result" role="status"></p>
+</form>
+<form class="page" aria-label="3쪽" hidden>
+<h3>기초 다지기</h3>
+<section class="question" data-check="sounds">
+<h2 tabindex="-1">1. 낱말을 소리 내어 읽고 글자와 다르게 소리 나는 것을 모두 찾아 ○표를 해 봅시다.</h2>
+<div class="words">
+<button type="button" aria-pressed="false" data-choice="1">천천히</button>
+<button type="button" aria-pressed="false" data-choice="2">그렇게</button>
+<button type="button" aria-pressed="false" data-choice="3">터지게</button>
+<button type="button" aria-pressed="false" data-choice="4">받아서</button>
+<button type="button" aria-pressed="false" data-choice="5">사용하면</button>
+<button type="button" aria-pressed="false" data-choice="6">않고</button>
+</div>
+<p class="feedback" hidden>1번을 다시 확인해 보세요.</p>
+</section>
+<section class="question" data-check="rewrite">
+<h2>2. 문장에서 틀리게 쓴 낱말을 모두 찾아 보기처럼 밑줄을 긋고 바르게 고쳐 써 봅시다.</h2>
+<div class="sample">
+<strong>보기</strong>
+<p>저는 오늘 집에 가는 길에 선생님을 <u>만낫습니다</u>.</p>
+<p>→ 저는 오늘 집에 가는 길에 선생님을 <u>만났습니다</u>.</p>
+</div>
+<div class="rewrite">
+<p class="hint">낱말을 누르면 밑줄이 생겨요.</p>
+<p class="marking" id="marking"></p>
+<label for="correction">→ 바르게 고친 문장</label>
+<textarea id="correction" spellcheck="false" autocomplete="off"></textarea>
+</div>
+<p class="feedback" hidden>2번을 다시 확인해 보세요.</p>
+</section>
+<div class="actions"><button class="submit">이 페이지 제출하기</button></div>
+<p class="result" role="status"></p>
+</form>
+<section class="page" id="auto-evaluation-act-1796168826342" aria-labelledby="evaluation-title" hidden>
+<h2 id="evaluation-title" tabindex="-1">자동평가</h2>
+</section>
+<template id="evaluation-content">
+<iframe title="과제 참여 여부 확인하기"
+  src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796168826342"
+  loading="lazy"
+  style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+  referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</template>
+</main>
+<dialog id="evaluation-notice" aria-labelledby="evaluation-notice-title">
+<h2 id="evaluation-notice-title">모든 문제를 맞혔어요!</h2>
+<p>자동평가 페이지가 열렸어요.</p>
+</dialog>
+<dialog id="teacher-dialog" aria-labelledby="teacher-title">
+<form id="teacher-login">
+<h2 id="teacher-title">교사 로그인</h2>
+<label for="teacher-password">비밀번호</label>
+<input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" required autofocus>
+<p id="teacher-error" class="feedback" role="status" hidden></p>
+<div class="actions">
+<button class="submit">로그인</button>
+<button type="button" id="teacher-cancel">취소</button>
+</div>
+</form>
+</dialog>
+<script>
+const pages = [...document.querySelectorAll('form.page')];
+const evaluation = document.querySelector('#auto-evaluation-act-1796168826342');
+const evaluationNotice = document.querySelector('#evaluation-notice');
+const evaluationTab = document.querySelector('[data-page="3"]');
+let completedPages = new Set();
+const tabs = [...document.querySelectorAll('[data-page]')];
+const reflection = document.querySelector('#reflection');
+const marking = document.querySelector('#marking');
+const correction = document.querySelector('#correction');
+const expected = {reply:'1,3', friends:'1,4', sounds:'2,4,6', rewrite:'4,5'};
+const correctedSentence = '집에 돌아와서 발을 깨끗이 씻었습니다.';
+
+function pressedButton(label) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.setAttribute('aria-pressed', 'false');
+  return button;
+}
+
+const prompts = [
+  '매체와 매체 자료에 흥미와 관심이 생겼나요?',
+  '자신의 경험을 매체를 활용하여 이야기할 수 있나요?',
+  '글과 그림으로 생각이나 느낌을 생생하게 표현할 수 있나요?'
+];
+const levels = ['보통임', '잘함', '매우 잘함'];
+prompts.forEach((prompt, index) => {
+  const text = document.createElement('span');
+  text.id = 'reflection-' + index;
+  text.textContent = prompt;
+  const group = document.createElement('span');
+  group.className = 'dots';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-labelledby', text.id);
+  levels.forEach((level, dot) => {
+    const button = pressedButton('○');
+    button.dataset.rating = String(dot + 1);
+    button.setAttribute('aria-label', level);
+    group.append(button);
+  });
+  reflection.append(text, group);
+});
+
+['집에', '돌아와서', '발을', '깨끄시', '씨셨습니다'].forEach((word, index) => {
+  const button = pressedButton(word);
+  button.dataset.choice = String(index + 1);
+  marking.append(button, ' ');
+});
+marking.lastChild.replaceWith('.');
+
+function navigateTo(index) {
+  const destinations = [...pages, evaluation];
+  destinations.forEach((page, pageIndex) => { page.hidden = pageIndex !== index; });
+  tabs.forEach(tab => tab.removeAttribute('aria-current'));
+  tabs[index].setAttribute('aria-current', 'page');
+  destinations[index].querySelector('h2').focus();
+  window.scrollTo(0, 0);
+}
+
+tabs.forEach((tab, index) => tab.addEventListener('click', () => navigateTo(index)));
+
+function syncEvaluation() {
+  evaluationTab.hidden = completedPages.size !== pages.length;
+  if (evaluationTab.hidden) {
+    if (!evaluation.hidden) navigateTo(0);
+    evaluation.querySelector('iframe')?.remove();
+  } else if (!evaluation.querySelector('iframe')) {
+    evaluation.append(document.querySelector('#evaluation-content').content.cloneNode(true));
+  }
+}
+
+function showAutoEvaluation() {
+  if (completedPages.size !== pages.length) return;
+  navigateTo(pages.length);
+  evaluationNotice.showModal();
+  setTimeout(() => {
+    if (evaluationNotice.open) evaluationNotice.close();
+  }, 2000);
+}
+
+function clearFeedback(page, question) {
+  page.querySelector('.result').textContent = '';
+  if (!question) return;
+  question.removeAttribute('data-wrong');
+  question.querySelector('.feedback').hidden = true;
+}
+
+function invalidatePage(page, question) {
+  completedPages.delete(page);
+  syncEvaluation();
+  clearFeedback(page, question);
+}
+
+pages.forEach(page => {
+  page.addEventListener('click', event => {
+    const button = event.target.closest('button[aria-pressed]');
+    if (!button) return;
+    if (button.dataset.rating) {
+      const value = Number(button.dataset.rating);
+      button.parentElement.querySelectorAll('button').forEach(dot => {
+        dot.textContent = Number(dot.dataset.rating) <= value ? '●' : '○';
+        dot.setAttribute('aria-pressed', String(dot === button));
+      });
+      return;
+    }
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+    invalidatePage(page, button.closest('.question'));
+  });
+  page.addEventListener('submit', event => {
+    event.preventDefault();
+    let mistakes = 0;
+    page.querySelectorAll('[data-check]').forEach(question => {
+      const selected = [...question.querySelectorAll('[data-choice][aria-pressed="true"]')]
+        .map(button => button.dataset.choice).sort().join(',');
+      const key = question.dataset.check;
+      const correct = selected === expected[key] &&
+        (key !== 'rewrite' || normalize(correction.value) === normalize(correctedSentence));
+      question.toggleAttribute('data-wrong', !correct);
+      question.querySelector('.feedback').hidden = correct;
+      if (!correct) mistakes += 1;
+    });
+    const message = mistakes ? '표시된 문제를 다시 확인해 보세요.' : '이 페이지를 완료했어요!';
+    page.querySelector('.result').textContent = message;
+    const wasComplete = completedPages.size === pages.length;
+    if (mistakes) completedPages.delete(page);
+    else completedPages.add(page);
+    syncEvaluation();
+    if (!wasComplete && completedPages.size === pages.length) showAutoEvaluation();
+  });
+});
+
+function normalize(sentence) {
+  return sentence.normalize('NFC').replace(/\s/g, '').replace(/[.。]$/, '');
+}
+correction.addEventListener('input', () => invalidatePage(pages[2], correction.closest('.question')));
+
+
+const teacherToggle = document.querySelector('#teacher-toggle');
+const teacherDialog = document.querySelector('#teacher-dialog');
+const teacherLogin = document.querySelector('#teacher-login');
+const teacherPassword = document.querySelector('#teacher-password');
+const teacherError = document.querySelector('#teacher-error');
+const teacherDigest = 'd283fc7ed27a618f0d8e673ffbd01c18ba8d472f095f375f93576d3ed40c4782';
+let studentAnswers = null;
+
+function clearAllFeedback() {
+  pages.forEach(page => {
+    page.querySelectorAll('.question').forEach(question => clearFeedback(page, question));
+  });
+}
+
+function enterTeacherMode() {
+  const buttons = [...document.querySelectorAll('.page button[aria-pressed]')];
+  studentAnswers = {
+    buttons: buttons.map(button => ({
+      button, pressed: button.getAttribute('aria-pressed'), label: button.textContent
+    })),
+    correction: correction.value,
+    completedPages
+  };
+  completedPages = new Set();
+  syncEvaluation();
+  document.querySelectorAll('[data-check]').forEach(question => {
+    const values = expected[question.dataset.check].split(',');
+    question.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(values.includes(button.dataset.choice)));
+    });
+  });
+  correction.value = correctedSentence;
+  teacherToggle.textContent = '교사 로그아웃';
+  clearAllFeedback();
+}
+
+teacherToggle.addEventListener('click', () => {
+  if (!studentAnswers) {
+    teacherError.hidden = true;
+    teacherDialog.showModal();
+    return;
+  }
+  studentAnswers.buttons.forEach(({button, pressed, label}) => {
+    button.setAttribute('aria-pressed', pressed);
+    if (button.dataset.rating) button.textContent = label;
+  });
+  correction.value = studentAnswers.correction;
+  completedPages = studentAnswers.completedPages;
+  studentAnswers = null;
+  syncEvaluation();
+  teacherToggle.textContent = '교사 로그인';
+  clearAllFeedback();
+});
+
+document.querySelector('#teacher-cancel').addEventListener('click', () => teacherDialog.close());
+teacherDialog.addEventListener('close', () => teacherLogin.reset());
+teacherLogin.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = teacherLogin.querySelector('.submit');
+  submit.disabled = true;
+  try {
+    const bytes = new TextEncoder().encode(teacherPassword.value);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    if (!teacherDialog.open) return;
+    const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (hex === teacherDigest) {
+      enterTeacherMode();
+      teacherDialog.close();
+      return;
+    }
+    teacherError.textContent = '비밀번호를 다시 확인해 주세요.';
+    teacherPassword.select();
+  } catch {
+    teacherError.textContent = '브라우저에서 이 HTML 파일을 직접 열거나 HTTPS로 접속해 주세요.';
+  } finally {
+    submit.disabled = false;
+  }
+  teacherError.hidden = false;
+});
+</script>
+</body>
+</html>
