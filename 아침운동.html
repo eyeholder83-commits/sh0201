@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아침에 운동장을 달려요 - 국어 통합 학습 앱</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua(둥글고 친근한 제목용) & Noto Sans KR(본문용) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #dcfce7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 커스텀 애니메이션 정의 */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-shake {
+            animation: shake 0.45s ease-in-out;
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+        /* 파티클(폭죽) 캔버스 */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        /* 1단계 드래그 앤 드롭 스타일 */
+        .sentence-item {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            touch-action: manipulation;
+        }
+        .sentence-item.dragging {
+            opacity: 0.55;
+            transform: scale(0.98);
+            border-color: #0284c7;
+            background-color: #f0f9ff;
+        }
+        /* 2단계 어절/단어 버튼 스타일 (자연스러운 어절 간격) */
+        .word-token {
+            display: inline-block;
+            padding: 1px 3px;
+            margin: 1px 0;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            user-select: none;
+            border: 1.5px solid transparent;
+        }
+        .word-token:hover {
+            background-color: #fef08a;
+            border-color: #eab308;
+        }
+        .word-token.selected {
+            background-color: #fde047;
+            border-color: #ca8a04;
+            color: #713f12;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(202, 138, 4, 0.2);
+        }
+        .word-token.found-correct {
+            background-color: #dcfce7;
+            border-color: #16a34a;
+            color: #14532d;
+            font-weight: 800;
+            cursor: default;
+        }
+        .word-token.checked-wrong {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+            text-decoration: line-through;
+        }
+    #progressTabs button{padding:10px 4px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font-weight:700;color:#334155} #progressTabs button.done{background:#dcfce7;color:#166534;border-color:#86efac} #progressTabs button.active{outline:2px solid #0284c7;outline-offset:-2px} #progressTabs button:disabled{opacity:.45;cursor:not-allowed} #progressTabs [hidden],#auto-evaluation-act-1796344952814[hidden]{display:none!important}
+</style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen select-none">
+
+    <!-- 정답 축하 폭죽 캔버스 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 상단 내비게이션 바 -->
+    <header class="w-full bg-white/85 backdrop-blur-md shadow-sm border-b border-sky-100 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- 좌측 타이틀 및 단계 배지 -->
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl sm:text-3xl animate-float">🏃‍♂️</span>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-jua text-lg sm:text-2xl text-sky-700 tracking-wide leading-tight">아침에 운동장을 달려요</h1>
+                        <span id="stageBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            1단계: 문장 순서
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">2학년 3반 이채영 · 단계별 국어 읽기·듣기·어휘 학습</p>
+                </div>
+            </div>
+
+            <!-- 우측 구석 컨트롤 영역 (소리 + 교사 설정 + 교사 로그인/로그아웃) -->
+            <div class="flex items-center gap-2">
+                <!-- 소리 켜기/끄기 버튼 -->
+                <button id="soundToggleBtn" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm transition shadow-xs active:scale-95" title="효과음 켜기/끄기">
+                    <span id="soundIcon" class="text-base">🔊</span>
+                    <span id="soundLabel" class="hidden sm:inline">소리 켜짐</span>
+                </button>
+
+                <!-- 교사 설정 패널 열기 버튼 (교사 로그인 시에만 표시) -->
+                <button id="teacherSettingsOpenBtn" onclick="openTeacherPanel()" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-xs active:scale-95" title="교사 설정 및 대본 보기">
+                    <span>⚙️</span>
+                    <span class="hidden sm:inline">교사 설정</span>
+                </button>
+
+                <!-- 오른쪽 구석 교사 로그인 / 로그아웃 버튼 -->
+                <button id="teacherAuthBtn" onclick="handleTeacherBtnClick()" class="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm transition shadow-xs active:scale-95">
+                    <span id="teacherBtnIcon">👩‍🏫</span>
+                    <span id="teacherBtnText">교사 로그인</span>
+                </button>
+            </div>
+        </div>
+    <nav id="progressTabs" aria-label="학습 단계" class="max-w-5xl mx-auto grid grid-cols-4 gap-2 px-4 pb-3">
+<button onclick="goToStage1()" id="tab1">1페이지</button><button onclick="goToStage2()" id="tab2">2페이지</button><button onclick="goToStage3()" id="tab3">3페이지</button><button onclick="showAutoEvaluation()" id="tab4" hidden>자동평가</button></nav></header>
+
+    <!-- 메인 콘텐츠 컨테이너 -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 w-full max-w-4xl mx-auto">
+
+        <!-- ======================================================== -->
+        <!-- [1페이지] 1단계: 문단별 흩어진 문장 순서 맞추기 (1단 레이아웃) -->
+        <!-- ======================================================== -->
+        <section id="stage1Screen" class="w-full animate-pop-in">
+            <!-- 안내 헤더 카드 -->
+            <div class="bg-white/95 rounded-3xl shadow-lg border-2 border-emerald-200 p-5 sm:p-7 mb-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-emerald-500 text-white font-jua text-xl shadow-xs">1</span>
+                        <h2 class="font-jua text-2xl sm:text-3xl text-slate-800">문단별 문장 순서 맞추기</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-2xl border border-emerald-200">
+                            완료한 문단: <span id="solvedParagraphCount" class="text-emerald-600 text-base">0</span> / 4
+                        </span>
+                    </div>
+                </div>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    <strong>(가), (나), (다), (라)</strong> 각 문단 안에서 문장들의 순서가 뒤섞여 있어요!
+                    문장을 <strong>드래그</strong>하거나 오른쪽의 <strong>▲ / ▼ 버튼</strong>을 눌러 자연스러운 글의 순서대로 맞추어 보세요.
+                </p>
+            </div>
+
+            <!-- 4개 문단 카드 영역 (1단 세로 배치) -->
+            <div id="paragraphsContainer" class="grid grid-cols-1 gap-5 mb-6">
+                <!-- 자바스크립트로 (가)~(라) 문단 카드 생성 -->
+            </div>
+
+            <!-- 1단계 하단 전체 확인 및 2단계 이동 버튼 영역 -->
+            <div class="bg-white/95 rounded-3xl shadow-lg border-2 border-sky-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <button onclick="resetStage1()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition active:scale-95">
+                        🔄 문장 다시 섞기
+                    </button>
+                    <button onclick="checkAllParagraphs()" class="px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm sm:text-base shadow-sm transition active:scale-95">
+                        ✨ 전체 순서 확인
+                    </button>
+                </div>
+
+                <!-- 모든 문단 완료 시 활성화되는 2단계 이동 버튼 -->
+                <button id="goToStage2Btn" onclick="goToStage2()" disabled class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-300 text-slate-500 font-jua text-lg sm:text-xl transition cursor-not-allowed flex items-center justify-center gap-2">
+                    <span>🔒 4개 문단을 모두 맞추면 2단계로 이동해요</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- [2페이지] 2단계: 듣고 틀리게 읽은 단어 찾기 (신설 페이지)    -->
+        <!-- ======================================================== -->
+        <section id="stage2Screen" class="hidden w-full animate-pop-in">
+            <!-- 안내 헤더 카드 -->
+            <div class="bg-white/95 rounded-3xl shadow-lg border-2 border-amber-200 p-5 sm:p-7 mb-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-amber-500 text-white font-jua text-xl shadow-xs">2</span>
+                        <h2 class="font-jua text-2xl sm:text-3xl text-slate-800">틀리게 바뀐 단어 찾기</h2>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-bold text-amber-800 bg-amber-50 px-3.5 py-1.5 rounded-2xl border border-amber-200">
+                            찾은 단어: <span id="stage2FoundCount" class="text-amber-600 text-base">0</span> / 8개
+                        </span>
+                    </div>
+                </div>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    아래 글에는 원래의 글 <strong>「아침에 운동장을 달려요」</strong>와 다르게 바뀐 단어가 모두 <strong>8개</strong>(문단마다 2개씩) 숨어 있어요!
+                    선생님이 들려주는 음성을 잘 듣거나 글을 꼼꼼히 읽으면서, <strong>틀리게 바뀐 단어 8개를 모두 클릭해 체크</strong>한 뒤 <strong>[정답 확인하기]</strong>를 눌러 주세요.
+                </p>
+            </div>
+
+            <!-- 지문 카드 (틀린 단어가 포함된 본문) -->
+            <div class="bg-white/95 rounded-3xl shadow-xl border-2 border-amber-200 p-6 sm:p-8 mb-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+                    <h3 class="font-jua text-xl sm:text-2xl text-slate-800">📖 아침에 운동장을 달려요</h3>
+                    <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        현재 선택됨: <strong id="stage2SelectedCount" class="text-amber-600">0</strong>개
+                    </span>
+                </div>
+
+                <!-- 문단별 클릭 가능한 텍스트 영역 -->
+                <div id="stage2PassageContainer" class="space-y-5 text-base sm:text-lg leading-8 text-slate-800">
+                    <!-- 자바스크립트로 문단과 클릭 가능한 단어 토큰 생성 -->
+                </div>
+
+                <!-- 피드백 메시지 영역 -->
+                <div id="stage2FeedbackBox" class="hidden mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in"></div>
+            </div>
+
+            <!-- 2단계 하단 컨트롤 버튼 영역 -->
+            <div class="bg-white/95 rounded-3xl shadow-lg border-2 border-sky-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                    <button onclick="goToStage1()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition active:scale-95">
+                        ◀ 1단계로
+                    </button>
+                    <button onclick="clearStage2Selection()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition active:scale-95">
+                        🔄 선택 초기화
+                    </button>
+                    <button id="checkStage2Btn" onclick="checkStage2Answers()" class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm sm:text-base shadow-sm transition active:scale-95">
+                        ✨ 정답 확인하기
+                    </button>
+                </div>
+
+                <!-- 8개 모두 찾으면 활성화되는 3단계 이동 버튼 -->
+                <button id="goToStage3Btn" onclick="goToStage3()" disabled class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-300 text-slate-500 font-jua text-lg sm:text-xl transition cursor-not-allowed flex items-center justify-center gap-2">
+                    <span>🔒 8개를 모두 찾으면 3단계로 이동해요</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- [3페이지] 3단계: 핵심 단어 빈칸 퀴즈 (기존 2페이지)          -->
+        <!-- ======================================================== -->
+        <section id="stage3Screen" class="hidden w-full max-w-2xl mx-auto">
+
+            <!-- 3단계 시작 대기 카드 -->
+            <div id="quizStartCard" class="w-full bg-white/95 rounded-3xl shadow-xl border-2 border-sky-200 p-6 sm:p-10 text-center animate-pop-in">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 text-sky-800 font-bold text-sm mb-4">
+                    <span>🎉 1·2단계 완료! 이제 마지막 3단계예요</span>
+                </div>
+                <div class="w-20 h-20 bg-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                    ✏️
+                </div>
+                <h2 class="font-jua text-3xl sm:text-4xl text-slate-800 mb-3">3단계: 핵심 단어 빈칸 퀴즈</h2>
+                <p class="text-slate-600 text-base sm:text-lg mb-6 leading-relaxed">
+                    글 속의 중요한 단어 <span class="font-bold text-sky-600">10개</span>를 빈칸에 알맞게 써넣어 보세요.<br>
+                    한 문제씩 제한 시간 안에 빠르고 정확하게 도전해 볼까요?
+                </p>
+
+                <!-- 퀴즈 규칙 안내 박스 -->
+                <div class="bg-sky-50/80 rounded-2xl p-4 sm:p-5 mb-7 text-left border border-sky-100 space-y-2 text-sm sm:text-base text-slate-700">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">📝</span>
+                        <span>총 <strong>10문제</strong>가 한 페이지에 한 문제씩 나옵니다.</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">⏱️</span>
+                        <span>문제마다 정해진 제한 시간(기본 <strong>20초</strong>)이 있습니다.</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">💡</span>
+                        <span>빈칸에 알맞은 낱말을 입력하고 <strong>정답 확인</strong>을 누르세요.</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="goToStage2()" class="px-6 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base transition active:scale-95">
+                        ◀ 2단계로 돌아가기
+                    </button>
+                    <button onclick="startQuiz()" class="flex-1 sm:flex-initial px-10 py-4 bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-jua text-2xl rounded-2xl shadow-lg hover:shadow-xl transform transition hover:-translate-y-0.5 active:scale-95">
+                        🚀 퀴즈 시작하기!
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3단계 문제 풀이 카드 -->
+            <div id="quizPlayCard" class="hidden w-full bg-white/95 rounded-3xl shadow-xl border-2 border-sky-200 p-5 sm:p-8 animate-pop-in">
+                <!-- 상단 진행도 및 타이머 바 -->
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="questionNumberBadge" class="px-3.5 py-1.5 rounded-2xl bg-sky-500 text-white font-jua text-lg shadow-xs">
+                            문제 1 / 10
+                        </span>
+                        <span id="paragraphBadge" class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs sm:text-sm">
+                            문단 (가)
+                        </span>
+                    </div>
+
+                    <!-- 타이머 표시 -->
+                    <div id="timerBox" class="flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-base sm:text-lg border border-amber-200 transition-colors">
+                        <span>⏳</span>
+                        <span id="timerText">20초</span>
+                    </div>
+                </div>
+
+                <!-- 시각적 타이머 프로그레스 바 -->
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-6 p-0.5 border border-slate-200">
+                    <div id="timerProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                </div>
+
+                <!-- 문장 제시 영역 -->
+                <div class="bg-gradient-to-b from-sky-50 to-white rounded-2xl p-6 sm:p-8 border-2 border-sky-100 mb-6 text-center shadow-inner">
+                    <p class="text-xs sm:text-sm text-sky-600 font-bold mb-3">빈칸에 들어갈 알맞은 단어를 쓰세요</p>
+                    <div id="sentenceDisplay" class="text-xl sm:text-2xl md:text-3xl font-bold text-slate-800 leading-relaxed break-keep">
+                        <!-- 문장과 빈칸이 동적으로 렌더링됩니다 -->
+                    </div>
+                </div>
+
+                <!-- 정답 입력 폼 -->
+                <form id="answerForm" onsubmit="handleAnswerSubmit(event)" class="flex flex-col sm:flex-row gap-3 mb-4">
+                    <input
+                        type="text"
+                        id="answerInput"
+                        autocomplete="off"
+                        placeholder="정답 단어를 입력하세요"
+                        class="flex-1 text-center sm:text-left text-xl sm:text-2xl font-bold px-5 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none transition bg-white"
+                    />
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="px-7 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-jua text-xl shadow-md transition active:scale-95 shrink-0"
+                    >
+                        정답 확인
+                    </button>
+                </form>
+
+                <!-- 피드백 메시지 영역 -->
+                <div id="feedbackArea" class="hidden rounded-2xl p-4 sm:p-5 text-center animate-pop-in">
+                    <p id="feedbackTitle" class="font-jua text-2xl mb-1"></p>
+                    <p id="feedbackDesc" class="text-sm sm:text-base font-medium mb-4"></p>
+                    <button
+                        id="nextBtn"
+                        onclick="nextQuestion()"
+                        class="px-8 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-xl shadow-md transition active:scale-95"
+                    >
+                        다음 문제로 ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3단계 최종 결과 화면 카드 -->
+            <div id="quizResultCard" class="hidden w-full bg-white/95 rounded-3xl shadow-xl border-2 border-emerald-200 p-6 sm:p-10 text-center animate-pop-in">
+                <div class="text-5xl sm:text-6xl mb-3">🏆</div>
+                <h2 class="font-jua text-3xl sm:text-4xl text-slate-800 mb-2">모든 학습을 마쳤어요!</h2>
+                <p id="resultEncourageText" class="text-slate-600 text-base sm:text-lg mb-6">정말 멋져요! 아침 운동장 달리기의 내용을 완벽하게 이해했네요!</p>
+
+                <!-- 점수 및 소요 시간 요약 박스 -->
+                <div class="bg-gradient-to-r from-sky-50 via-emerald-50 to-amber-50 rounded-3xl p-5 sm:p-6 border border-emerald-200 mb-6 grid grid-cols-3 gap-2 sm:gap-4 items-center">
+                    <div class="border-r border-slate-200/80 pr-2">
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold mb-1">3단계 점수</p>
+                        <p class="font-jua text-3xl sm:text-5xl text-emerald-600"><span id="finalScore">0</span><span class="text-lg sm:text-2xl text-slate-600">점</span></p>
+                    </div>
+                    <div class="border-r border-slate-200/80 pr-2">
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold mb-1">맞힌 개수</p>
+                        <p class="font-jua text-3xl sm:text-5xl text-sky-600"><span id="correctCount">0</span><span class="text-lg sm:text-2xl text-slate-600"> / 10</span></p>
+                    </div>
+                    <div>
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold mb-1">총 소요 시간</p>
+                        <p class="font-jua text-2xl sm:text-4xl text-amber-600"><span id="totalElapsedTime">0초</span></p>
+                    </div>
+                </div>
+
+                <!-- 문제별 정오답 및 소요 시간 목록 -->
+                <div class="text-left mb-7">
+                    <h3 class="font-bold text-slate-700 mb-2.5 text-sm sm:text-base">📋 3단계 문제별 결과 한눈에 보기</h3>
+                    <div id="resultSummaryList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                        <!-- 동적 결과 항목 -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="goToStage1()" class="px-6 py-3.5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-jua text-lg transition active:scale-95">
+                        1단계부터 다시하기
+                    </button>
+                    <button onclick="restartQuiz()" class="px-8 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-jua text-xl shadow-md transition active:scale-95">
+                        🔄 3단계 퀴즈만 다시 풀기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    <section id="auto-evaluation-act-1796344952814" hidden style="margin:24px auto;max-width:1050px;width:100%">
+<h2 class="font-jua text-3xl mb-4">자동평가</h2><iframe title="과제 참여 여부 확인하기" src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796344952814" loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;" referrerpolicy="strict-origin-when-cross-origin"></iframe></section></main>
+<div id="autoNotice" hidden role="status" style="position:fixed;inset:0;z-index:10000;background:#0f172a99;place-items:center"><div style="background:white;padding:32px;border-radius:24px;text-align:center;font-size:22px;font-weight:bold">🎉 모든 페이지 완료!<br>자동평가 페이지가 열립니다.</div></div>
+
+    <!-- ========================================== -->
+    <!-- 모달 1: 교사 설정 및 변형 대본 관리 패널    -->
+    <!-- ========================================== -->
+    <div id="teacherPanelModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border-4 border-indigo-200 animate-pop-in flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">👩‍🏫</span>
+                    <div>
+                        <h3 class="font-jua text-2xl text-indigo-900">교사 설정 및 정답 관리</h3>
+                        <p class="text-xs text-slate-500">교사 로그인 중에는 모든 단계에 정답이 자동 입력·배열됩니다 (직접 수정 가능)</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherPanel()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center transition">✕</button>
+            </div>
+
+            <div class="overflow-y-auto py-4 pr-1 space-y-5 flex-1">
+                <!-- 단계 이동 테스트 바로가기 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-slate-700">🧭 단계별 화면 바로 이동:</span>
+                    <div class="flex gap-2">
+                        <button onclick="teacherJumpToStage(1)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">1단계 (순서)</button>
+                        <button onclick="teacherJumpToStage(2)" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">2단계 (틀린단어)</button>
+                        <button onclick="teacherJumpToStage(3)" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">3단계 (빈칸퀴즈)</button>
+                    </div>
+                </div>
+
+                <!-- 2단계 틀린 단어 대조표 & 원문 복원 안내 -->
+                <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-amber-900">🎙️ 2단계 틀린 단어 대조 목록 (8개)</span>
+                        <button onclick="copyModifiedScript()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs">
+                            📋 지문 텍스트 복사
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(가)</strong> <span class="text-rose-600 font-bold">4반</span> → 3반</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(가)</strong> <span class="text-rose-600 font-bold">줄넘기</span> → 달리기</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(나)</strong> <span class="text-rose-600 font-bold">따뜻한</span> → 시원한</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(나)</strong> <span class="text-rose-600 font-bold">유쾌해지는</span> → 상쾌해지는</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(다)</strong> <span class="text-rose-600 font-bold">실력</span> → 체력</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(다)</strong> <span class="text-rose-600 font-bold">멀리</span> → 오래</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(라)</strong> <span class="text-rose-600 font-bold">지루하고</span> → 귀찮고</div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-100"><strong>(라)</strong> <span class="text-rose-600 font-bold">몇 달</span> → 며칠</div>
+                    </div>
+                    <p id="scriptCopyMsg" class="hidden text-xs text-emerald-700 font-bold">✅ 지문이 클립보드에 복사되었습니다!</p>
+                </div>
+
+                <!-- 3단계 일괄 시간 설정 도구 -->
+                <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-sm font-bold text-indigo-900">⏱️ 3단계 전체 문제 시간 일괄 변경:</span>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="bulkTimeInput" min="5" max="120" value="20" class="w-20 text-center font-bold py-1.5 rounded-xl border border-indigo-300 bg-white text-indigo-900">
+                        <span class="text-sm font-bold text-indigo-800">초</span>
+                        <button onclick="applyBulkTime()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">일괄 적용</button>
+                        <button onclick="resetDefaultTimes()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold transition">기본값(20초)</button>
+                    </div>
+                </div>
+
+                <!-- 3단계 개별 문제 시간 설정 목록 -->
+                <div id="teacherQuestionList" class="space-y-2.5">
+                    <!-- 자바스크립트로 10문제 설정 항목 생성 -->
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+                <button onclick="logoutTeacher()" class="px-4 py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm transition">
+                    🚪 로그아웃
+                </button>
+                <button onclick="saveTeacherSettings()" class="px-6 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-lg shadow-md transition active:scale-95">
+                    ✅ 설정 저장 및 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 2: 교사 로그인 비밀번호 인증 모달            -->
+    <!-- ========================================== -->
+    <div id="loginModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border-4 border-slate-300 animate-pop-in text-center">
+            <div class="w-16 h-16 rounded-full bg-slate-100 text-3xl flex items-center justify-center mx-auto mb-3">
+                🔐
+            </div>
+            <h3 class="font-jua text-2xl text-slate-800 mb-1">교사 로그인</h3>
+            <p class="text-sm text-slate-500 mb-5">비밀번호를 입력해 주세요.</p>
+
+            <input
+                type="password"
+                id="teacherPwInput"
+                maxlength="10"
+                placeholder="••••"
+                onkeydown="if(event.key==='Enter') submitTeacherLogin()"
+                class="w-full text-center text-2xl tracking-widest font-bold py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none mb-2"
+            />
+            <p id="loginErrorMsg" class="text-rose-500 text-xs font-bold h-5 mb-3"></p>
+
+            <div class="flex gap-2">
+                <button onclick="closeLoginModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">취소</button>
+                <button onclick="submitTeacherLogin()" class="flex-1 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-md">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Web Audio API 기반 효과음 모듈 (외부 파일 불필요)
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const label = document.getElementById('soundLabel');
+            if (soundEnabled) {
+                icon.textContent = '🔊';
+                label.textContent = '소리 켜짐';
+                SoundFX.click();
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = '소리 꺼짐';
+            }
+        }
+
+        const SoundFX = {
+            playTone(freq, type, duration, startTime = 0, volume = 0.2) {
+                if (!soundEnabled) return;
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+
+                gain.gain.setValueAtTime(volume, ctx.currentTime + startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + startTime);
+                osc.stop(ctx.currentTime + startTime + duration);
+            },
+            click() {
+                this.playTone(620, 'sine', 0.08, 0, 0.14);
+            },
+            move() {
+                this.playTone(460, 'triangle', 0.07, 0, 0.12);
+            },
+            tick() {
+                this.playTone(880, 'triangle', 0.06, 0, 0.1);
+            },
+            correct() {
+                this.playTone(523.25, 'sine', 0.14, 0, 0.22);    // 도
+                this.playTone(659.25, 'sine', 0.14, 0.1, 0.22);  // 미
+                this.playTone(783.99, 'sine', 0.14, 0.2, 0.22);  // 솔
+                this.playTone(1046.50, 'sine', 0.35, 0.3, 0.25); // 높은 도
+            },
+            wrong() {
+                this.playTone(220, 'sawtooth', 0.18, 0, 0.15);
+                this.playTone(185, 'sawtooth', 0.25, 0.14, 0.15);
+            },
+            fanfare() {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+                notes.forEach((n, i) => this.playTone(n, 'triangle', 0.25, times[i], 0.24));
+            }
+        };
+
+        // ==========================================
+        // 2. 폭죽(파티클) 애니메이션 모듈
+        // ==========================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#fb923c'];
+            const particles = [];
+
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: canvas.width * 0.5 + (Math.random() - 0.5) * 200,
+                    y: canvas.height * 0.45,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 1.2) * 14,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    alpha: 1
+                });
+            }
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.35; // 중력
+                    p.rotation += p.vRot;
+                    p.alpha -= 0.014;
+
+                    if (p.alpha > 0) {
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rotation * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                        ctx.restore();
+                    }
+                });
+
+                frame++;
+                if (frame < 75) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // ==========================================
+        // 3. 학습 데이터 정의 (1단계, 2단계, 3단계)
+        // ==========================================
+
+        // [1단계 데이터] 문단별 올바른 문장 순서
+        const paragraphData = [
+            {
+                id: 'ga',
+                label: '(가)',
+                colorClass: 'border-sky-200 bg-sky-50/40',
+                badgeClass: 'bg-sky-500 text-white',
+                sentences: [
+                    "안녕하세요? 저는 2학년 3반 이채영이에요.",
+                    "저는 아침에 다 같이 운동장에서 달리기를 하자는 생각을 전하고 싶어요.",
+                    "아침에 운동장을 달리면 좋은 점이 많기 때문이에요."
+                ]
+            },
+            {
+                id: 'na',
+                label: '(나)',
+                colorClass: 'border-emerald-200 bg-emerald-50/40',
+                badgeClass: 'bg-emerald-500 text-white',
+                sentences: [
+                    "첫째, 아침에 운동장을 달리면 기분이 좋아져요.",
+                    "이른 아침 운동장에는 시원한 공기가 가득해요.",
+                    "시원한 아침 공기는 스트레스를 사라지게 해 줘요.",
+                    "운동장을 달릴 때마다 기분이 상쾌해지는 것을 느껴요."
+                ]
+            },
+            {
+                id: 'da',
+                label: '(다)',
+                colorClass: 'border-amber-200 bg-amber-50/40',
+                badgeClass: 'bg-amber-500 text-white',
+                sentences: [
+                    "둘째, 아침에 운동장을 달리면 더 건강해져요.",
+                    "아침에 운동장을 달리면 점점 체력이 좋아져요.",
+                    "그리고 몸무게를 조절하는 데에도 도움이 된답니다.",
+                    "꾸준히 아침에 운동장을 달리면 점점 더 오래, 더 빠르게 달릴 수 있어요."
+                ]
+            },
+            {
+                id: 'ra',
+                label: '(라)',
+                colorClass: 'border-purple-200 bg-purple-50/40',
+                badgeClass: 'bg-purple-500 text-white',
+                sentences: [
+                    "아침 일찍 운동장을 달리는 것이 처음에는 어려울 수 있어요.",
+                    "저도 처음에는 귀찮고 힘들다는 생각을 했어요.",
+                    "하지만 며칠 동안만 꾸준히 실천해 보세요.",
+                    "아침에 운동장을 달리는 즐거움에 푹 빠지게 될 거예요."
+                ]
+            }
+        ];
+
+        // [2단계 데이터] 틀린 단어가 포함된 변형 지문 (originalWord가 있는 토큰이 틀리게 바뀐 정답 단어)
+        const listeningPassageData = [
+            {
+                label: '(가)',
+                tokens: [
+                    { text: '안녕하세요?' },
+                    { text: '저는' },
+                    { text: '2학년' },
+                    { text: '4반', originalWord: '3반' },
+                    { text: '이채영이에요.' },
+                    { text: '저는' },
+                    { text: '아침에' },
+                    { text: '다' },
+                    { text: '같이' },
+                    { text: '운동장에서' },
+                    { text: '줄넘기', originalWord: '달리기', suffix: '를' },
+                    { text: '하자는' },
+                    { text: '생각을' },
+                    { text: '전하고' },
+                    { text: '싶어요.' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리면' },
+                    { text: '좋은' },
+                    { text: '점이' },
+                    { text: '많기' },
+                    { text: '때문이에요.' }
+                ]
+            },
+            {
+                label: '(나)',
+                tokens: [
+                    { text: '첫째,' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리면' },
+                    { text: '기분이' },
+                    { text: '좋아져요.' },
+                    { text: '이른' },
+                    { text: '아침' },
+                    { text: '운동장에는' },
+                    { text: '따뜻한', originalWord: '시원한' },
+                    { text: '공기가' },
+                    { text: '가득해요.' },
+                    { text: '시원한' },
+                    { text: '아침' },
+                    { text: '공기는' },
+                    { text: '스트레스를' },
+                    { text: '사라지게' },
+                    { text: '해' },
+                    { text: '줘요.' },
+                    { text: '운동장을' },
+                    { text: '달릴' },
+                    { text: '때마다' },
+                    { text: '기분이' },
+                    { text: '유쾌해지는', originalWord: '상쾌해지는' },
+                    { text: '것을' },
+                    { text: '느껴요.' }
+                ]
+            },
+            {
+                label: '(다)',
+                tokens: [
+                    { text: '둘째,' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리면' },
+                    { text: '더' },
+                    { text: '건강해져요.' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리면' },
+                    { text: '점점' },
+                    { text: '실력', originalWord: '체력', suffix: '이' },
+                    { text: '좋아져요.' },
+                    { text: '그리고' },
+                    { text: '몸무게를' },
+                    { text: '조절하는' },
+                    { text: '데에도' },
+                    { text: '도움이' },
+                    { text: '된답니다.' },
+                    { text: '꾸준히' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리면' },
+                    { text: '점점' },
+                    { text: '더' },
+                    { text: '멀리,', originalWord: '오래' },
+                    { text: '더' },
+                    { text: '빠르게' },
+                    { text: '달릴' },
+                    { text: '수' },
+                    { text: '있어요.' }
+                ]
+            },
+            {
+                label: '(라)',
+                tokens: [
+                    { text: '아침' },
+                    { text: '일찍' },
+                    { text: '운동장을' },
+                    { text: '달리는' },
+                    { text: '것이' },
+                    { text: '처음에는' },
+                    { text: '어려울' },
+                    { text: '수' },
+                    { text: '있어요.' },
+                    { text: '저도' },
+                    { text: '처음에는' },
+                    { text: '지루하고', originalWord: '귀찮고' },
+                    { text: '힘들다는' },
+                    { text: '생각을' },
+                    { text: '했어요.' },
+                    { text: '하지만' },
+                    { text: '몇 달', originalWord: '며칠', suffix: ' 동안만' },
+                    { text: '꾸준히' },
+                    { text: '실천해' },
+                    { text: '보세요.' },
+                    { text: '아침에' },
+                    { text: '운동장을' },
+                    { text: '달리는' },
+                    { text: '즐거움에' },
+                    { text: '푹' },
+                    { text: '빠지게' },
+                    { text: '될' },
+                    { text: '거예요.' }
+                ]
+            }
+        ];
+
+        // [3단계 데이터] 핵심 단어 10개 빈칸 퀴즈
+        const DEFAULT_TIME = 20;
+        const quizData = [
+            { id: 1, paragraph: "(가)", prefix: "저는 ", answer: "아침", suffix: "에 다 같이 운동장에서 달리기를 하자는 생각을 전하고 싶어요." },
+            { id: 2, paragraph: "(나)", prefix: "", answer: "운동장", suffix: "을 달릴 때마다 기분이 상쾌해지는 것을 느껴요." },
+            { id: 3, paragraph: "(가)", prefix: "저는 아침에 다 같이 운동장에서 ", answer: "달리기", suffix: "를 하자는 생각을 전하고 싶어요." },
+            { id: 4, paragraph: "(라)", prefix: "저도 처음에는 귀찮고 힘들다는 ", answer: "생각", suffix: "을 했어요." },
+            { id: 5, paragraph: "(나)", prefix: "첫째, 아침에 운동장을 달리면 ", answer: "기분", suffix: "이 좋아져요." },
+            { id: 6, paragraph: "(나)", prefix: "시원한 아침 공기는 ", answer: "스트레스", suffix: "를 사라지게 해 줘요." },
+            { id: 7, paragraph: "(다)", prefix: "둘째, 아침에 운동장을 달리면 더 ", answer: "건강", suffix: "해져요." },
+            { id: 8, paragraph: "(다)", prefix: "아침에 운동장을 달리면 점점 ", answer: "체력", suffix: "이 좋아져요." },
+            { id: 9, paragraph: "(다)", prefix: "그리고 ", answer: "몸무게", suffix: "를 조절하는 데에도 도움이 된답니다." },
+            { id: 10, paragraph: "(라)", prefix: "하지만 며칠 동안만 꾸준히 ", answer: "실천", suffix: "해 보세요." }
+        ];
+
+        // ==========================================
+        // 4. 전역 상태 변수
+        // ==========================================
+        let isTeacherLoggedIn = false;
+let activeStage = 1, quizComplete = false, autoAnnounced = false, noticeTimer;
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function stageOneDone(){return paragraphStates.length === paragraphData.length && paragraphStates.every(p=>p.isSolved);}
+function allDone(){return stageOneDone() && isStage2Completed && quizComplete;}
+function updateTabs(){
+ const done=[stageOneDone(),isStage2Completed,quizComplete];
+ for(let i=1;i<=3;i++){const b=document.getElementById('tab'+i); b.disabled=i===2?!done[0]:i===3?!(done[0]&&done[1]):false; b.textContent=i+'페이지'+(done[i-1]?' ✓':b.disabled?' 🔒':'');b.classList.toggle('done',done[i-1]);b.classList.toggle('active',activeStage===i);}
+ const b=document.getElementById('tab4');b.hidden=!allDone();b.classList.toggle('active',activeStage===4);
+ if(!allDone()){document.getElementById('auto-evaluation-act-1796344952814').hidden=true;autoAnnounced=false;}
+}
+function showAutoEvaluation(){if(!allDone())return;clearInterval(timerInterval);showStageScreen(4);const area=document.getElementById('auto-evaluation-act-1796344952814');area.hidden=false; if(!autoAnnounced){autoAnnounced=true;const n=document.getElementById('autoNotice');n.hidden=false;n.style.display='grid';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true;n.style.display='none';},2000);}area.scrollIntoView({behavior:'smooth',block:'start'});}
+
+
+        // 1단계 상태
+        let paragraphStates = [];
+        let draggedInfo = null;
+
+        // 2단계 상태
+        let stage2SelectedKeys = new Set(); // 사용자가 클릭해 체크한 토큰 키 ("pIdx-tIdx")
+        let stage2FoundKeys = new Set();    // 정답으로 확인된 토큰 키
+        let stage2WrongKeys = new Set();    // 오답으로 체크되어 표시할 토큰 키
+        let isStage2Completed = false;
+
+        // 3단계 상태
+        const STORAGE_KEY_TIMES = 'morning_run_quiz_times_v1';
+        let questionTimes = loadSavedTimes();
+        let currentIndex = 0;
+        let score = 0;
+        let timeLeft = DEFAULT_TIME;
+        let timerInterval = null;
+        let isAnswered = false;
+        let userResults = [];
+        let questionStartTimestamp = 0;
+
+        function loadSavedTimes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_TIMES);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length === quizData.length) {
+                        return parsed.map(t => Math.max(5, Math.min(120, parseInt(t, 10) || DEFAULT_TIME)));
+                    }
+                }
+            } catch (e) { /* 무시 */ }
+            return Array(quizData.length).fill(DEFAULT_TIME);
+        }
+
+        function persistTimes() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TIMES, JSON.stringify(questionTimes));
+            } catch (e) { /* 무시 */ }
+        }
+
+        // ==========================================
+        // 5. 페이지(1·2·3단계) 전환 관리
+        // ==========================================
+        function showStageScreen(stageNum) {
+ activeStage=stageNum; document.getElementById('auto-evaluation-act-1796344952814').hidden=true;
+ updateTabs();
+            document.getElementById('stage1Screen').classList.add('hidden');
+            document.getElementById('stage2Screen').classList.add('hidden');
+            document.getElementById('stage3Screen').classList.add('hidden');
+
+            const badge = document.getElementById('stageBadge');
+            if (stageNum === 1) {
+                document.getElementById('stage1Screen').classList.remove('hidden');
+                badge.textContent = '1단계: 문장 순서';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+            } else if (stageNum === 2) {
+                document.getElementById('stage2Screen').classList.remove('hidden');
+                badge.textContent = '2단계: 틀린 단어 찾기';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+            } else if (stageNum === 3) {
+                document.getElementById('stage3Screen').classList.remove('hidden');
+                badge.textContent = '3단계: 빈칸 퀴즈';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200';
+            }
+            if(stageNum===4) badge.textContent='자동평가';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goToStage1() {
+            SoundFX.click();
+            clearInterval(timerInterval);
+            showStageScreen(1);
+            if (isTeacherLoggedIn) {
+                applyTeacherAutofillStage1();
+            }
+        }
+
+        function goToStage2() {
+ if(!stageOneDone())return;
+            SoundFX.click();
+            clearInterval(timerInterval);
+            showStageScreen(2);
+            if (isTeacherLoggedIn && !isStage2Completed && stage2SelectedKeys.size === 0) {
+                applyTeacherAutofillStage2(false);
+            }
+        }
+
+        function goToStage3() {
+ if(!stageOneDone() || !isStage2Completed)return;
+ if(quizComplete){showStageScreen(3);return;}
+            SoundFX.click();
+            showStageScreen(3);
+            document.getElementById('quizStartCard').classList.remove('hidden');
+            document.getElementById('quizPlayCard').classList.add('hidden');
+            document.getElementById('quizResultCard').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 6. 1단계: 문단별 흩어진 문장 순서 맞추기 로직
+        // ==========================================
+        function shuffleArrayGuaranteedDifferent(arr) {
+            const copy = [...arr];
+            if (copy.length <= 1) return copy;
+            let attempts = 0;
+            do {
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                attempts++;
+            } while (copy.every((val, idx) => val === arr[idx]) && attempts < 15);
+            return copy;
+        }
+
+        function initStage1() {
+            paragraphStates = paragraphData.map(p => ({
+                currentOrder: isTeacherLoggedIn ? [...p.sentences] : shuffleArrayGuaranteedDifferent(p.sentences),
+                isSolved: false,
+                feedbackMsg: isTeacherLoggedIn ? '👩‍🏫 교사 모드: 정답 순서로 자동 배열됨 (직접 수정 가능)' : ''
+            }));
+            renderParagraphs();
+            updateStage1CompletionUI();
+        }
+
+        // 교사 로그인 시 1단계 미완료 문단을 정답 순서로 자동 배열 (수정 가능 상태 유지)
+        function applyTeacherAutofillStage1() {
+            paragraphData.forEach((p, pIdx) => {
+                if (!paragraphStates[pIdx].isSolved) {
+                    paragraphStates[pIdx].currentOrder = [...p.sentences];
+                    paragraphStates[pIdx].feedbackMsg = '👩‍🏫 교사 모드: 정답 순서로 자동 배열됨 (직접 수정 가능)';
+                }
+            });
+            renderParagraphs();
+        }
+
+        function resetStage1() {
+ quizComplete=false;initStage2();
+            SoundFX.click();
+            paragraphStates = paragraphData.map(p => ({
+                currentOrder: shuffleArrayGuaranteedDifferent(p.sentences),
+                isSolved: false,
+                feedbackMsg: ''
+            }));
+            renderParagraphs();
+            updateStage1CompletionUI();
+        }
+
+        function renderParagraphs() {
+            const container = document.getElementById('paragraphsContainer');
+            container.innerHTML = '';
+
+            paragraphData.forEach((pData, pIdx) => {
+                const state = paragraphStates[pIdx];
+                const card = document.createElement('div');
+                card.className = `rounded-3xl border-2 p-5 shadow-md transition-all ${
+                    state.isSolved
+                        ? 'border-emerald-400 bg-emerald-50/70'
+                        : `${pData.colorClass} bg-white/95`
+                }`;
+
+                const headerHtml = `
+                    <div class="flex items-center justify-between mb-3.5">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-xl font-jua text-lg ${state.isSolved ? 'bg-emerald-500 text-white' : pData.badgeClass}">
+                                문단 ${pData.label}
+                            </span>
+                            ${state.isSolved ? '<span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">✅ 순서 완성!</span>' : ''}
+                        </div>
+                        ${!state.isSolved ? `
+                            <button onclick="checkSingleParagraph(${pIdx})" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-xs sm:text-sm shadow-2xs transition active:scale-95">
+                                순서 확인하기
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+
+                const listEl = document.createElement('div');
+                listEl.className = 'space-y-2.5';
+
+                state.currentOrder.forEach((sentence, sIdx) => {
+                    const item = document.createElement('div');
+                    item.className = `sentence-item flex items-center justify-between gap-2.5 p-3.5 rounded-2xl border-2 bg-white shadow-2xs ${
+                        state.isSolved
+                            ? 'border-emerald-200 text-emerald-950'
+                            : 'border-slate-200 hover:border-sky-300 cursor-grab active:cursor-grabbing'
+                    }`;
+
+                    if (!state.isSolved) {
+                        item.setAttribute('draggable', 'true');
+                        item.addEventListener('dragstart', (e) => handleDragStart(e, pIdx, sIdx));
+                        item.addEventListener('dragover', (e) => handleDragOver(e));
+                        item.addEventListener('drop', (e) => handleDrop(e, pIdx, sIdx));
+                        item.addEventListener('dragend', () => item.classList.remove('dragging'));
+                    }
+
+                    item.innerHTML = `
+                        <div class="flex items-start gap-2.5 flex-1">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-extrabold shrink-0 mt-0.5 ${
+                                state.isSolved ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                            }">${sIdx + 1}</span>
+                            <p class="text-sm sm:text-base font-medium leading-snug break-keep">${sentence}</p>
+                        </div>
+                        ${!state.isSolved ? `
+                            <div class="flex flex-col gap-1 shrink-0">
+                                <button type="button" onclick="moveSentence(${pIdx}, ${sIdx}, -1)" ${sIdx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-slate-700 font-bold text-xs flex items-center justify-center transition" title="위로 이동">▲</button>
+                                <button type="button" onclick="moveSentence(${pIdx}, ${sIdx}, 1)" ${sIdx === state.currentOrder.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-slate-700 font-bold text-xs flex items-center justify-center transition" title="아래로 이동">▼</button>
+                            </div>
+                        ` : '<span class="text-emerald-500 text-lg shrink-0">✔</span>'}
+                    `;
+                    listEl.appendChild(item);
+                });
+
+                const feedbackHtml = state.feedbackMsg
+                    ? `<p class="mt-3 text-xs sm:text-sm font-bold ${state.feedbackMsg.includes('👩‍🏫') ? 'text-indigo-600' : 'text-rose-600'} bg-white/90 px-3 py-2 rounded-xl border ${state.feedbackMsg.includes('👩‍🏫') ? 'border-indigo-200' : 'border-rose-200'}">${state.feedbackMsg}</p>`
+                    : '';
+
+                card.innerHTML = headerHtml;
+                card.appendChild(listEl);
+                if (feedbackHtml) {
+                    card.insertAdjacentHTML('beforeend', feedbackHtml);
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function handleDragStart(e, pIdx, sIdx) {
+            draggedInfo = { pIdx, sIdx };
+            e.currentTarget.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e, targetPIdx, targetSIdx) {
+            e.preventDefault();
+            if (!draggedInfo) return;
+            if (draggedInfo.pIdx !== targetPIdx) return;
+            if (draggedInfo.sIdx === targetSIdx) return;
+
+            const order = paragraphStates[targetPIdx].currentOrder;
+            const [movedItem] = order.splice(draggedInfo.sIdx, 1);
+            order.splice(targetSIdx, 0, movedItem);
+            paragraphStates[targetPIdx].feedbackMsg = '';
+            draggedInfo = null;
+
+            SoundFX.move();
+            renderParagraphs();
+        }
+
+        function moveSentence(pIdx, sIdx, direction) {
+            const targetIdx = sIdx + direction;
+            const order = paragraphStates[pIdx].currentOrder;
+            if (targetIdx < 0 || targetIdx >= order.length) return;
+
+            [order[sIdx], order[targetIdx]] = [order[targetIdx], order[sIdx]];
+            paragraphStates[pIdx].feedbackMsg = '';
+            SoundFX.move();
+            renderParagraphs();
+        }
+
+        function checkSingleParagraph(pIdx) {
+            const correctOrder = paragraphData[pIdx].sentences;
+            const currentOrder = paragraphStates[pIdx].currentOrder;
+            const isCorrect = correctOrder.every((s, idx) => s === currentOrder[idx]);
+
+            if (isCorrect) {
+                paragraphStates[pIdx].isSolved = true;
+                paragraphStates[pIdx].feedbackMsg = '';
+                SoundFX.correct();
+            } else {
+                paragraphStates[pIdx].feedbackMsg = '💡 순서가 조금 달라요! 글의 흐름을 다시 읽어 보고 옮겨 보세요.';
+                SoundFX.wrong();
+            }
+
+            renderParagraphs();
+            updateStage1CompletionUI();
+        }
+
+        function checkAllParagraphs() {
+            let newlySolved = 0;
+            let hasWrong = false;
+
+            paragraphData.forEach((pData, pIdx) => {
+                if (paragraphStates[pIdx].isSolved) return;
+                const isCorrect = pData.sentences.every((s, idx) => s === paragraphStates[pIdx].currentOrder[idx]);
+                if (isCorrect) {
+                    paragraphStates[pIdx].isSolved = true;
+                    paragraphStates[pIdx].feedbackMsg = '';
+                    newlySolved++;
+                } else {
+                    paragraphStates[pIdx].feedbackMsg = '💡 이 문단의 문장 순서를 다시 확인해 보세요!';
+                    hasWrong = true;
+                }
+            });
+
+            if (newlySolved > 0 && !hasWrong) {
+                SoundFX.correct();
+            } else if (hasWrong) {
+                SoundFX.wrong();
+            } else {
+                SoundFX.click();
+            }
+
+            renderParagraphs();
+            updateStage1CompletionUI();
+        }
+
+        function updateStage1CompletionUI() {
+ updateTabs();
+            const solvedCount = paragraphStates.filter(s => s.isSolved).length;
+            document.getElementById('solvedParagraphCount').textContent = solvedCount;
+
+            const nextBtn = document.getElementById('goToStage2Btn');
+            if (solvedCount === paragraphData.length) {
+                nextBtn.disabled = false;
+                nextBtn.className = 'w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-jua text-lg sm:text-xl shadow-lg transition cursor-pointer animate-pulse-glow flex items-center justify-center gap-2 active:scale-95';
+                nextBtn.innerHTML = '<span>🎉 2단계: 틀린 단어 찾기로 이동하기 ➡️</span>';
+                SoundFX.fanfare();
+                launchConfetti();
+            } else {
+                nextBtn.disabled = true;
+                nextBtn.className = 'w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-300 text-slate-500 font-jua text-lg sm:text-xl transition cursor-not-allowed flex items-center justify-center gap-2';
+                nextBtn.innerHTML = `<span>🔒 ${4 - solvedCount}개 문단을 더 맞추면 2단계로 이동해요</span>`;
+            }
+        }
+
+        // ==========================================
+        // 7. 2단계: 틀리게 바뀐 단어 찾기 로직
+        // ==========================================
+        function initStage2() {
+            stage2SelectedKeys.clear();
+            stage2FoundKeys.clear();
+            stage2WrongKeys.clear();
+            isStage2Completed = false;
+            const checkBtn = document.getElementById('checkStage2Btn');
+            if (checkBtn) checkBtn.classList.remove('hidden');
+            const fb = document.getElementById('stage2FeedbackBox');
+            if (fb) fb.classList.add('hidden');
+
+            if (isTeacherLoggedIn) {
+                applyTeacherAutofillStage2(false);
+            } else {
+                renderStage2Passage();
+                updateStage2UI();
+            }
+        }
+
+        // 교사 로그인 시 2단계 정답 단어 8개를 선택(체크) 상태로 자동 표시 (클릭하여 해제·수정 가능)
+        function applyTeacherAutofillStage2(showNotice = true) {
+            if (isStage2Completed) return;
+            stage2WrongKeys.clear();
+            listeningPassageData.forEach((para, pIdx) => {
+                para.tokens.forEach((tok, tIdx) => {
+                    const key = `${pIdx}-${tIdx}`;
+                    if (tok.originalWord && !stage2FoundKeys.has(key)) {
+                        stage2SelectedKeys.add(key);
+                    }
+                });
+            });
+            renderStage2Passage();
+            updateStage2UI();
+            if (showNotice) {
+                const fb = document.getElementById('stage2FeedbackBox');
+                fb.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in bg-indigo-50 border border-indigo-200 text-indigo-800';
+                fb.textContent = '👩‍🏫 교사 모드: 틀린 단어 8개가 자동 선택되었습니다. 단어를 눌러 선택을 해제하거나 다른 단어를 선택해 테스트할 수 있습니다.';
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function renderStage2Passage() {
+            const container = document.getElementById('stage2PassageContainer');
+            container.innerHTML = '';
+
+            listeningPassageData.forEach((para, pIdx) => {
+                const pBlock = document.createElement('div');
+                pBlock.className = 'p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'inline-block font-jua text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-lg mr-1.5 text-base';
+                labelSpan.textContent = para.label;
+                pBlock.appendChild(labelSpan);
+
+                para.tokens.forEach((tok, tIdx) => {
+                    const key = `${pIdx}-${tIdx}`;
+                    const wrapper = document.createElement('span');
+                    wrapper.className = 'inline';
+
+                    const wordBtn = document.createElement('span');
+                    wordBtn.textContent = tok.text;
+
+                    let classList = 'word-token';
+                    if (stage2FoundKeys.has(key)) {
+                        classList += ' found-correct';
+                    } else if (stage2SelectedKeys.has(key)) {
+                        classList += ' selected';
+                    } else if (stage2WrongKeys.has(key)) {
+                        classList += ' checked-wrong';
+                    }
+                    wordBtn.className = classList;
+
+                    if (!stage2FoundKeys.has(key) && !isStage2Completed) {
+                        wordBtn.onclick = () => toggleStage2Word(key);
+                    }
+                    wrapper.appendChild(wordBtn);
+
+                    // 정답으로 찾은 경우 원래 단어를 옆에 작은 배지로 표시
+                    if (stage2FoundKeys.has(key) && tok.originalWord) {
+                        const badge = document.createElement('span');
+                        badge.className = 'inline-block ml-0.5 mr-0.5 px-1.5 py-0.2 rounded-md bg-emerald-600 text-white text-xs font-extrabold align-middle';
+                        badge.textContent = `→ ${tok.originalWord}`;
+                        wrapper.appendChild(badge);
+                    }
+
+                    // 조사 등 접미사 부착
+                    if (tok.suffix) {
+                        const suf = document.createElement('span');
+                        suf.textContent = tok.suffix;
+                        wrapper.appendChild(suf);
+                    }
+
+                    pBlock.appendChild(wrapper);
+                    pBlock.appendChild(document.createTextNode(' '));
+                });
+
+                container.appendChild(pBlock);
+            });
+        }
+
+        function toggleStage2Word(key) {
+            SoundFX.click();
+            stage2WrongKeys.delete(key);
+            if (stage2SelectedKeys.has(key)) {
+                stage2SelectedKeys.delete(key);
+            } else {
+                stage2SelectedKeys.add(key);
+            }
+            document.getElementById('stage2FeedbackBox').classList.add('hidden');
+            renderStage2Passage();
+            updateStage2UI();
+        }
+
+        function clearStage2Selection() {
+            SoundFX.click();
+            stage2SelectedKeys.clear();
+            stage2WrongKeys.clear();
+            if(stage2FoundKeys.size===8 && !isStage2Completed){checkStage2Answers();return;}
+            document.getElementById('stage2FeedbackBox').classList.add('hidden');
+            renderStage2Passage();
+            updateStage2UI();
+        }
+
+        function checkStage2Answers() {
+            const fb = document.getElementById('stage2FeedbackBox');
+            if (stage2SelectedKeys.size === 0 && stage2FoundKeys.size < 8) {
+                SoundFX.wrong();
+                fb.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in bg-rose-50 border border-rose-200 text-rose-700';
+                fb.textContent = '💡 먼저 글에서 틀리게 바뀐 단어를 클릭해 선택해 주세요!';
+                fb.classList.remove('hidden');
+                return;
+            }
+
+            let newFoundCount = 0;
+            let wrongCount = 0;
+            let clickedSecondSiwonhan = false;
+            stage2WrongKeys.clear();
+
+            stage2SelectedKeys.forEach(key => {
+                const [pIdx, tIdx] = key.split('-').map(Number);
+                const tok = listeningPassageData[pIdx].tokens[tIdx];
+                if (tok && tok.originalWord) {
+                    stage2FoundKeys.add(key);
+                    newFoundCount++;
+                } else {
+                    stage2WrongKeys.add(key);
+                    wrongCount++;
+                    if (pIdx === 1 && tIdx === 12) {
+                        clickedSecondSiwonhan = true;
+                    }
+                }
+            });
+
+            stage2SelectedKeys.clear();
+            renderStage2Passage();
+            updateStage2UI();
+
+            const totalFound = stage2FoundKeys.size;
+            if (totalFound === 8 && wrongCount === 0) {
+                isStage2Completed = true;
+                renderStage2Passage();updateStage2UI();
+                SoundFX.fanfare();
+                launchConfetti();
+                fb.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in bg-emerald-50 border border-emerald-300 text-emerald-800';
+                fb.textContent = '🎉 대단해요! 틀리게 바뀐 단어 8개를 모두 정확히 찾아냈어요!';
+                fb.classList.remove('hidden');
+                document.getElementById('checkStage2Btn').classList.add('hidden');
+            } else if (wrongCount > 0) {
+                SoundFX.wrong();
+                fb.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in bg-rose-50 border border-rose-200 text-rose-800';
+                if (clickedSecondSiwonhan) {
+                    fb.textContent = `❌ 빨간색으로 표시된 ${wrongCount}개는 원래 글과 같은 단어예요. (나) 문단의 '시원한'은 그대로이고, 앞 문장이 바뀌었어요! (현재 찾은 정답: ${totalFound}/8개)`;
+                } else {
+                    fb.textContent = `❌ 빨간색으로 표시된 ${wrongCount}개는 원래 글과 같은 단어예요! 나머지 ${8 - totalFound}개를 더 찾아보세요. (현재 찾은 정답: ${totalFound}/8개)`;
+                }
+                fb.classList.remove('hidden');
+            } else {
+                SoundFX.correct();
+                fb.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base animate-pop-in bg-sky-50 border border-sky-200 text-sky-800';
+                fb.textContent = `⭕ 맞았어요! 지금까지 ${totalFound}개를 찾았습니다. 나머지 ${8 - totalFound}개도 찾아보세요!`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function updateStage2UI() {
+ updateTabs();
+            const foundCount = stage2FoundKeys.size;
+            document.getElementById('stage2FoundCount').textContent = foundCount;
+            document.getElementById('stage2SelectedCount').textContent = stage2SelectedKeys.size;
+
+            const nextBtn = document.getElementById('goToStage3Btn');
+            if (isStage2Completed) {
+                nextBtn.disabled = false;
+                nextBtn.className = 'w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-sky-500 hover:from-amber-600 hover:to-sky-600 text-white font-jua text-lg sm:text-xl shadow-lg transition cursor-pointer animate-pulse-glow flex items-center justify-center gap-2 active:scale-95';
+                nextBtn.innerHTML = '<span>🎉 3단계: 핵심 단어 빈칸 퀴즈로 이동하기 ➡️</span>';
+            } else {
+                nextBtn.disabled = true;
+                nextBtn.className = 'w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-300 text-slate-500 font-jua text-lg sm:text-xl transition cursor-not-allowed flex items-center justify-center gap-2';
+                nextBtn.innerHTML = `<span>🔒 ${8 - foundCount}개를 더 찾으면 3단계로 이동해요</span>`;
+            }
+        }
+
+        // ==========================================
+        // 8. 3단계: 핵심 단어 빈칸 퀴즈 로직
+        // ==========================================
+        function startQuiz() {
+ if(!stageOneDone() || !isStage2Completed)return;
+ quizComplete=false;updateTabs();
+            SoundFX.click();
+            currentIndex = 0;
+            score = 0;
+            userResults = [];
+
+            document.getElementById('quizStartCard').classList.add('hidden');
+            document.getElementById('quizResultCard').classList.add('hidden');
+            document.getElementById('quizPlayCard').classList.remove('hidden');
+
+            renderQuestion();
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        function renderQuestion() {
+            isAnswered = false;
+            const q = quizData[currentIndex];
+            const total = quizData.length;
+
+            document.getElementById('questionNumberBadge').textContent = `문제 ${currentIndex + 1} / ${total}`;
+            document.getElementById('paragraphBadge').textContent = `문단 ${q.paragraph}`;
+
+            const sentenceEl = document.getElementById('sentenceDisplay');
+            const blankWidth = Math.max(4, q.answer.length + 1);
+            sentenceEl.innerHTML = `
+                <span>${q.prefix}</span><span id="blankSlot" class="inline-block border-b-4 border-sky-500 bg-sky-100/80 text-sky-700 px-3 py-0.5 mx-1 rounded-xl min-w-[${blankWidth}rem] text-center align-baseline shadow-2xs">?</span><span>${q.suffix}</span>
+            `;
+
+            const input = document.getElementById('answerInput');
+            const submitBtn = document.getElementById('submitBtn');
+            // 교사 로그인 상태면 정답 단어를 미리 채워두고 수정 가능하게 설정
+            input.value = isTeacherLoggedIn ? q.answer : '';
+            input.disabled = false;
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            const feedbackArea = document.getElementById('feedbackArea');
+            feedbackArea.classList.add('hidden');
+
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.textContent = (currentIndex === total - 1) ? '최종 결과 보기 🏆' : '다음 문제로 ➡️';
+
+            questionStartTimestamp = Date.now();
+            startTimer(questionTimes[currentIndex]);
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            timeLeft = seconds;
+            updateTimerUI(seconds, seconds);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI(timeLeft, seconds);
+
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    SoundFX.tick();
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI(current, max) {
+            const timerText = document.getElementById('timerText');
+            const timerBox = document.getElementById('timerBox');
+            const progressBar = document.getElementById('timerProgressBar');
+
+            timerText.textContent = `${Math.max(0, current)}초`;
+            const pct = Math.max(0, (current / max) * 100);
+            progressBar.style.width = `${pct}%`;
+
+            if (current <= 5) {
+                timerBox.className = 'flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-rose-100 text-rose-700 font-bold text-base sm:text-lg border border-rose-300 animate-pulse';
+                progressBar.className = 'h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-300';
+            } else {
+                timerBox.className = 'flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-base sm:text-lg border border-amber-200 transition-colors';
+                progressBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-sky-500 rounded-full transition-all duration-300';
+            }
+        }
+
+        function handleAnswerSubmit(e) {
+            e.preventDefault();
+            if (isAnswered) return;
+
+            const input = document.getElementById('answerInput');
+            const userAnswer = input.value.trim();
+
+            if (!userAnswer) {
+                input.classList.add('animate-shake', 'border-rose-400');
+                setTimeout(() => input.classList.remove('animate-shake', 'border-rose-400'), 450);
+                input.focus();
+                return;
+            }
+
+            clearInterval(timerInterval);
+            const q = quizData[currentIndex];
+            const isCorrect = (userAnswer === q.answer);
+            const elapsedSec = Math.max(1, Math.min(questionTimes[currentIndex], Math.round((Date.now() - questionStartTimestamp) / 1000)));
+            finalizeQuestion(isCorrect, userAnswer, false, elapsedSec);
+        }
+
+        function handleTimeout() {
+            if (isAnswered) return;
+            const input = document.getElementById('answerInput');
+            const userAnswer = input.value.trim();
+            finalizeQuestion(false, userAnswer || "(시간 초과)", true, questionTimes[currentIndex]);
+        }
+
+        function finalizeQuestion(isCorrect, userAnswer, isTimeout, elapsedSec) {
+            isAnswered = true;
+            const q = quizData[currentIndex];
+
+            const input = document.getElementById('answerInput');
+            const submitBtn = document.getElementById('submitBtn');
+            input.disabled = true;
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const blankSlot = document.getElementById('blankSlot');
+            const feedbackArea = document.getElementById('feedbackArea');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackDesc = document.getElementById('feedbackDesc');
+            const playCard = document.getElementById('quizPlayCard');
+
+            userResults.push({
+                id: q.id,
+                answer: q.answer,
+                userAnswer: userAnswer,
+                isCorrect: isCorrect,
+                elapsedSec: elapsedSec
+            });
+
+            if (isCorrect) {
+                score += 10;
+                SoundFX.correct();
+                launchConfetti();
+
+                blankSlot.textContent = q.answer;
+                blankSlot.className = 'inline-block border-b-4 border-emerald-500 bg-emerald-100 text-emerald-800 px-3 py-0.5 mx-1 rounded-xl font-extrabold animate-pop-in';
+
+                feedbackArea.className = 'rounded-2xl p-4 sm:p-5 text-center bg-emerald-50 border-2 border-emerald-200 animate-pop-in';
+                feedbackTitle.textContent = '⭕ 정답입니다! 참 잘했어요!';
+                feedbackTitle.className = 'font-jua text-2xl text-emerald-700 mb-1';
+                feedbackDesc.textContent = `완성된 문장: "${q.prefix}${q.answer}${q.suffix}"`;
+                feedbackDesc.className = 'text-sm sm:text-base font-medium text-emerald-900 mb-4';
+            } else {
+                SoundFX.wrong();
+                playCard.classList.add('animate-shake');
+                setTimeout(() => playCard.classList.remove('animate-shake'), 450);
+
+                blankSlot.textContent = "?";
+                blankSlot.className = 'inline-block border-b-4 border-rose-500 bg-rose-100 text-rose-700 px-3 py-0.5 mx-1 rounded-xl font-extrabold';
+
+                feedbackArea.className = 'rounded-2xl p-4 sm:p-5 text-center bg-rose-50 border-2 border-rose-200 animate-pop-in';
+                feedbackTitle.textContent = isTimeout ? '⏰ 시간이 다 되었어요!' : '❌ 아쉬워요! 다시 확인해 볼까요?';
+                feedbackTitle.className = 'font-jua text-2xl text-rose-700 mb-1';
+                feedbackDesc.textContent = "다시 도전해 보세요.";
+                feedbackDesc.className = 'text-sm sm:text-base font-medium text-rose-900 mb-4';
+            }
+
+            document.getElementById('nextBtn').textContent=isCorrect?'다음 문제로 ➡️':'다시 풀기';
+            feedbackArea.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            SoundFX.click();
+            if(!isAnswered)return;
+            if(!userResults.at(-1)?.isCorrect){userResults.pop();renderQuestion();return;}
+            currentIndex++;
+            if (currentIndex < quizData.length) {
+                renderQuestion();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        function showFinalResults() {
+            SoundFX.fanfare();
+            launchConfetti();
+
+            document.getElementById('quizPlayCard').classList.add('hidden');
+            document.getElementById('quizResultCard').classList.remove('hidden');
+
+            const correctNum = userResults.filter(r => r.isCorrect).length;
+ quizComplete=correctNum===quizData.length;updateTabs();
+            const totalSeconds = userResults.reduce((acc, r) => acc + r.elapsedSec, 0);
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctCount').textContent = correctNum;
+            document.getElementById('totalElapsedTime').textContent = `${totalSeconds}초`;
+
+            const encourage = document.getElementById('resultEncourageText');
+            if (correctNum === 10) {
+                encourage.textContent = '와우! 10문제를 모두 맞힌 완벽한 국어 박사님이에요! 🌟';
+            } else if (correctNum >= 7) {
+                encourage.textContent = '정말 잘했어요! 중요한 단어들을 아주 잘 기억하고 있네요! 👍';
+            } else {
+                encourage.textContent = '끝까지 도전한 모습이 멋져요! 글을 다시 읽고 한 번 더 도전해 볼까요? 💪';
+            }
+
+            const listEl = document.getElementById('resultSummaryList');
+            listEl.innerHTML = '';
+            userResults.forEach(res => {
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between px-4 py-2.5 rounded-2xl border text-sm ${
+                    res.isCorrect ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-rose-50/80 border-rose-200 text-rose-900'
+                }`;
+                item.innerHTML = `
+                    <span class="font-bold">${res.id}번. ${res.answer}</span>
+                    <span class="text-xs sm:text-sm font-semibold">
+                        ${res.isCorrect ? `⭕ 정답 (${res.elapsedSec}초)` : `❌ 입력: ${escapeHtml(res.userAnswer)} (${res.elapsedSec}초)`}
+                    </span>
+                `;
+                listEl.appendChild(item);
+            });
+ if(allDone())showAutoEvaluation();
+        }
+
+        // ==========================================
+        // 9. 교사 로그인 / 로그아웃 및 자동 정답 세팅 기능
+        // ==========================================
+        function handleTeacherBtnClick() {
+            SoundFX.click();
+            if (isTeacherLoggedIn) {
+                logoutTeacher();
+            } else {
+                openLoginModal();
+            }
+        }
+
+        function openLoginModal() {
+            const modal = document.getElementById('loginModal');
+            const input = document.getElementById('teacherPwInput');
+            const errMsg = document.getElementById('loginErrorMsg');
+            input.value = '';
+            errMsg.textContent = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeLoginModal() {
+            const modal = document.getElementById('loginModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitTeacherLogin() {
+            const input = document.getElementById('teacherPwInput');
+            const errMsg = document.getElementById('loginErrorMsg');
+            const entered = input.value.trim();
+
+            if (entered === '5658') {
+                SoundFX.correct();
+                isTeacherLoggedIn = true;
+                closeLoginModal();
+                updateTeacherAuthButtonUI();
+                applyTeacherAutofillAllStages();
+            } else {
+                SoundFX.wrong();
+                errMsg.textContent = '비밀번호가 일치하지 않습니다.';
+                input.value = '';
+                input.classList.add('animate-shake');
+                setTimeout(() => input.classList.remove('animate-shake'), 450);
+                input.focus();
+            }
+        }
+
+        // 교사 로그인 시 1·2·3단계 현재 문제에 정답 자동 세팅 (교사가 임의로 수정·해제 가능)
+        function applyTeacherAutofillAllStages() {
+            applyTeacherAutofillStage1();
+            applyTeacherAutofillStage2(true);
+
+            const quizPlayVisible = !document.getElementById('quizPlayCard').classList.contains('hidden');
+            if (quizPlayVisible && !isAnswered) {
+                const input = document.getElementById('answerInput');
+                if (input) {
+                    input.value = quizData[currentIndex].answer;
+                }
+            }
+        }
+
+        function logoutTeacher() {
+ quizComplete=false;clearInterval(timerInterval);
+            isTeacherLoggedIn = false;
+            closeTeacherPanel();
+            updateTeacherAuthButtonUI();
+
+            // 로그아웃 시 미완료된 학습 항목을 다시 학생용 초기 상태로 복원
+            initStage1();
+            initStage2();
+            showStageScreen(1);
+            const quizPlayVisible = !document.getElementById('quizPlayCard').classList.contains('hidden');
+            if (quizPlayVisible && !isAnswered) {
+                const input = document.getElementById('answerInput');
+                if (input) input.value = '';
+            }
+        }
+
+        function updateTeacherAuthButtonUI() {
+            const btn = document.getElementById('teacherAuthBtn');
+            const icon = document.getElementById('teacherBtnIcon');
+            const text = document.getElementById('teacherBtnText');
+            const settingsBtn = document.getElementById('teacherSettingsOpenBtn');
+
+            if (isTeacherLoggedIn) {
+                btn.className = 'flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-xs active:scale-95';
+                icon.textContent = '🚪';
+                text.textContent = '로그아웃';
+                settingsBtn.classList.remove('hidden');
+                settingsBtn.classList.add('flex');
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm transition shadow-xs active:scale-95';
+                icon.textContent = '👩‍🏫';
+                text.textContent = '교사 로그인';
+                settingsBtn.classList.add('hidden');
+                settingsBtn.classList.remove('flex');
+            }
+        }
+
+        function openTeacherPanel() {
+            if (!isTeacherLoggedIn) return;
+            const listContainer = document.getElementById('teacherQuestionList');
+            listContainer.innerHTML = '';
+
+            quizData.forEach((q, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200';
+                row.innerHTML = `
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">${q.id}번</span>
+                            <span class="font-bold text-slate-800 text-sm sm:text-base">${q.answer}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate mt-0.5">${q.prefix}[${q.answer}]${q.suffix}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input
+                            type="number"
+                            id="qTimeInput_${idx}"
+                            min="5"
+                            max="120"
+                            value="${questionTimes[idx]}"
+                            class="w-16 text-center font-bold py-1.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm"
+                        />
+                        <span class="text-xs font-bold text-slate-600">초</span>
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
+
+            document.getElementById('scriptCopyMsg').classList.add('hidden');
+            const modal = document.getElementById('teacherPanelModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTeacherPanel() {
+            const modal = document.getElementById('teacherPanelModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function teacherJumpToStage(stageNum) {
+            closeTeacherPanel();
+            if (stageNum === 1) goToStage1();
+            else if (stageNum === 2) goToStage2();
+            else if (stageNum === 3) goToStage3();
+        }
+
+        function copyModifiedScript() {
+            const scriptText = listeningPassageData.map(para => {
+                const line = para.tokens.map(t => `${t.text}${t.suffix || ''}`).join(' ');
+                return `${para.label} ${line}`;
+            }).join('\n\n');
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = scriptText;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+
+            SoundFX.correct();
+            document.getElementById('scriptCopyMsg').classList.remove('hidden');
+        }
+
+        function applyBulkTime() {
+            SoundFX.click();
+            const bulkVal = parseInt(document.getElementById('bulkTimeInput').value, 10);
+            if (isNaN(bulkVal) || bulkVal < 5 || bulkVal > 120) return;
+
+            quizData.forEach((_, idx) => {
+                const inputEl = document.getElementById(`qTimeInput_${idx}`);
+                if (inputEl) inputEl.value = bulkVal;
+            });
+        }
+
+        function resetDefaultTimes() {
+            SoundFX.click();
+            document.getElementById('bulkTimeInput').value = DEFAULT_TIME;
+            quizData.forEach((_, idx) => {
+                const inputEl = document.getElementById(`qTimeInput_${idx}`);
+                if (inputEl) inputEl.value = DEFAULT_TIME;
+            });
+        }
+
+        function saveTeacherSettings() {
+            SoundFX.correct();
+            quizData.forEach((_, idx) => {
+                const inputEl = document.getElementById(`qTimeInput_${idx}`);
+                if (inputEl) {
+                    let val = parseInt(inputEl.value, 10);
+                    if (isNaN(val) || val < 5) val = 5;
+                    if (val > 120) val = 120;
+                    questionTimes[idx] = val;
+                }
+            });
+
+            persistTimes();
+            closeTeacherPanel();
+
+            const quizPlayVisible = !document.getElementById('quizPlayCard').classList.contains('hidden');
+            if (quizPlayVisible && !isAnswered) {
+                startTimer(questionTimes[currentIndex]);
+            }
+        }
+
+        // 초기 앱 실행 시 1단계·2단계 초기화
+        window.onload = function () {
+            initStage1();
+            initStage2();
+        };
+    </script>
+</body>
+</html>
