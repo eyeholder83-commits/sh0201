@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리 반 22명의 통계 프로젝트 - 표와 그림그래프 만들기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0f7ff;
+            color: #1e293b;
+        }
+        /* 인쇄 시 불필요한 UI 숨김 처리 */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: 2px solid #cbd5e1 !important;
+            }
+        }
+        .step-transition {
+            transition: all 0.3s ease-in-out;
+        }
+    
+        /* 표의 첫 열을 제외한 모든 열(합계 포함)을 동일한 너비로 표시 */
+        #p1-step-5 table, #p2-step-1 table, #final-summary-table table {
+            table-layout: fixed;
+            width: 100%;
+        }
+        #p1-step-5 table tr > :first-child,
+        #p2-step-1 table tr > :first-child,
+        #final-summary-table table tr > :first-child { width: 120px; }
+        #p1-step-5 table th, #p1-step-5 table td,
+        #p2-step-1 table th, #p2-step-1 table td,
+        #final-summary-table table th, #final-summary-table table td {
+            overflow-wrap: anywhere;
+        }
+        #p1-step-5 table input { min-width: 0; box-sizing: border-box; }
+        #p1-step-5 table, #p2-step-1 table, #final-summary-table table { min-width: 480px; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-indigo-600 text-white shadow-md py-4 px-6 no-print">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">📊</span>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">우리 반 자료정리 프로젝트</h1>
+                    <p class="text-indigo-200 text-xs sm:text-sm">우리 학급 전체 인원: <strong class="text-white underline">22명</strong></p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <div class="flex items-center gap-2 bg-indigo-700 px-4 py-2 rounded-full text-sm">
+                    <span>현재 조사 인원:</span>
+                    <span id="header-count" class="font-bold text-yellow-300 text-base">0</span>
+                    <span>/ <span data-participant-count>22</span>명</span>
+                </div>
+                <!-- 교사 로그인 시 나타나는 시뮬레이션 버튼 -->
+                <button id="btn-teacher-sim" onclick="runTeacherSimulation()" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-3.5 py-2 rounded-full text-xs sm:text-sm shadow transition flex items-center gap-1">
+                    <span>⚡ 시뮬레이션 완성</span>
+                </button>
+                <!-- 교사 로그인 / 로그아웃 버튼 -->
+                <button id="btn-teacher-auth" onclick="handleTeacherAuthClick()" class="bg-indigo-800 hover:bg-indigo-900 text-indigo-100 border border-indigo-400/50 font-bold px-3.5 py-2 rounded-full text-xs sm:text-sm transition flex items-center gap-1">
+                    <span>🔒 교사 로그인</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 sm:p-6">
+        
+        <!-- 단계 네비게이션 탭 (큰 흐름 2단계) -->
+        <div class="grid grid-cols-2 gap-3 mb-6 no-print">
+            <button id="tab-part1" onclick="switchPart(1)" class="p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-white border-indigo-600 text-indigo-700 shadow-sm">
+                <div>
+                    <div class="text-xs text-indigo-500 font-semibold">1단계 큰 흐름</div>
+                    <div class="text-base sm:text-lg">1. 표를 만드는 순서 (6단계)</div>
+                </div>
+                <span class="text-2xl">📋</span>
+            </button>
+            <button id="tab-part2" onclick="switchPart(2)" class="p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-slate-100 border-transparent text-slate-500 hover:bg-white">
+                <div>
+                    <div class="text-xs font-semibold">2단계 큰 흐름</div>
+                    <div class="text-base sm:text-lg">2. 그림그래프 만드는 순서 (6단계)</div>
+                </div>
+                <span class="text-2xl">🖼️</span>
+            </button>
+        </div>
+
+        <!-- 알림 메시지 배너 (alert 대체용) -->
+        <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 transition-opacity">
+            <span id="toast-icon">💡</span>
+            <span id="toast-msg" class="text-sm font-medium">메시지 내용</span>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- PART 1: 표를 만드는 순서 -->
+        <!-- ========================================================= -->
+        <section id="section-part1" class="space-y-6">
+            
+            <!-- 세부 단계 진행 표시바 (Part 1) -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto no-print">
+                <div class="flex items-center justify-between min-w-[600px] gap-2" id="part1-stepper">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+
+            <!-- Part 1: Step 1 - 조사할 내용 정하기 -->
+            <div id="p1-step-1" class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full mb-2">표를 만드는 순서 ①</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">조사할 내용 정하기</h2>
+                <p class="text-slate-600 mb-6">우리 반 친구들 22명에게 무엇을 조사할지 정해 봅시다.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">내가 조사할 주제 입력하기</label>
+                        <input type="text" id="topic-input" placeholder="조사하고 싶은 내용을 직접 입력하세요." 
+                               class="w-full p-4 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none text-base">
+                    </div>
+
+                </div>
+
+                <!-- 항목(선택지) 설정 -->
+                <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-100 mb-6">
+                    <label class="block text-sm font-bold text-indigo-900 mb-2">먼저 조사할 항목(보기)을 정해 주세요 (최소 2개 ~ 최대 6개)</label>
+                    <div id="category-inputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+                        <!-- JS로 항목 입력칸 생성 -->
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addCategoryInput()" class="text-xs bg-white border border-indigo-300 text-indigo-700 font-bold px-3 py-1.5 rounded-lg hover:bg-indigo-50">+ 항목 추가</button>
+                        <button onclick="removeCategoryInput()" class="text-xs bg-white border border-slate-300 text-slate-600 font-bold px-3 py-1.5 rounded-lg hover:bg-slate-50">- 마지막 항목 삭제</button>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end">
+                    <button onclick="goP1Step(2)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        다음: ② 자료 모으기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 1: Step 2 - 자료 모으기 -->
+            <div id="p1-step-2" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full mb-2">표를 만드는 순서 ②</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">자료 모으기</h2>
+                <p class="text-slate-600 mb-4">아래 질문을 친구들에게 보여 주고, 선택한 항목을 기록해 봅시다.</p>
+                <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-5 mb-6">
+                    <div class="text-sm font-bold text-indigo-700 mb-2">주제(질문)</div>
+                    <div id="display-topic-s2" class="text-xl sm:text-2xl font-bold text-indigo-950 break-words"></div>
+                    <div class="text-sm font-bold text-indigo-700 mt-5 mb-2">항목 (보기) — 하나를 선택해 주세요.</div>
+                    <div id="display-options-s2" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div class="mb-4 flex flex-wrap gap-3 items-center"><button id="survey-start" onclick="startSurvey()" class="bg-emerald-600 text-white font-bold px-5 py-3 rounded-xl">조사 시작하기 (화면 보호)</button><span id="survey-lock-status" class="font-bold text-emerald-700"></span><button id="survey-unlock" onclick="unlockSurvey()" class="hidden text-xs border rounded-lg px-3 py-2">조사 보호 해제</button></div>
+                <!-- 22명 학생 명단 응답 체크 -->
+                <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-800">우리 반 22명 학생별 조사 기록</h3>
+                        <p class="text-xs text-slate-500">각 학생의 이름을 눌러 조사한 내용을 선택하세요.</p>
+                    </div>
+                </div>
+
+                <div id="students-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 max-h-[380px] overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+                    <!-- 1번~23번 학생 카드 (12번 제외) 렌더링 -->
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP1Step(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="goP1Step(3)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        다음: ③ 자료 분류하기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 1: Step 3 - 자료 분류하기 -->
+            <div id="p1-step-3" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full mb-2">표를 만드는 순서 ③</div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                    <h2 class="text-2xl font-bold text-slate-800">자료 분류하기</h2>
+                </div>
+                <p class="text-slate-600 mb-5">아래에 모인 조사 참여 학생의 자료 카드를 <strong>마우스로 끌어다(드래그)</strong> 알맞은 항목 칸에 넣어 분류해 보세요! (카드를 클릭한 뒤 항목 칸을 눌러도 이동할 수 있어요)</p>
+
+                <!-- 분류 전 대기 바구니 -->
+                <div id="unclassified-pool-box"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)"
+                     ondrop="handleDropToPool(event)"
+                     onclick="handlePoolClick()"
+                     class="mb-6 p-4 bg-amber-50/70 border-2 border-dashed border-amber-300 rounded-2xl transition">
+                    <div class="flex justify-between items-center mb-2.5">
+                        <span class="text-sm font-bold text-amber-900">📦 분류할 자료 모음 (남은 자료: <span id="unclassified-count" class="text-amber-600">0</span>개)</span>
+                        <span class="text-xs text-amber-700">카드를 아래 항목 상자로 끌어다 놓으세요</span>
+                    </div>
+                    <div id="unclassified-pool" class="flex flex-wrap gap-2 min-h-[54px] items-center">
+                        <!-- 분류 전 학생 응답 카드 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 항목별 분류 드롭 영역 -->
+                <div id="classification-board" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- 항목별 드롭 박스 표시 -->
+                </div>
+
+                <div id="unassigned-notice" class="hidden mt-4 p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">
+                    ⚠️ 아직 조사하지 않은 학생이 있습니다! 이전 단계로 돌아가 22명 모두의 자료를 모아주세요.
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP1Step(2)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="verifyClassificationAndNext()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        분류 확인 및 다음: ④ 자료의 수 세기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 1: Step 4 - 자료의 수 세기 -->
+            <div id="p1-step-4" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full mb-2">표를 만드는 순서 ④</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">자료의 수 세기</h2>
+                <p class="text-slate-600 mb-6">분류된 자료를 보면서 항목별로 몇 명인지 직접 세어 숫자를 입력해 봅시다. (합계는 <strong><span data-participant-count>22</span>명</strong>이 되어야 합니다)</p>
+
+                <div id="counting-list" class="space-y-4">
+                    <!-- 항목별 아이콘 나열 및 수 입력 칸 -->
+                </div>
+
+                <div class="mt-6 p-4 bg-slate-100 rounded-xl flex justify-between items-center">
+                    <span class="font-bold text-slate-700">내가 센 전체 합계:</span>
+                    <div>
+                        <span id="user-counted-total" class="text-2xl font-black text-indigo-600">0</span>
+                        <span class="text-slate-600 font-bold">명 / <span data-participant-count>22</span>명</span>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP1Step(3)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="verifyCountsAndNext()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        확인 및 다음: ⑤ 표로 나타내기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 1: Step 5 & 6 - 표로 나타내기 & 제목 쓰기 -->
+            <div id="p1-step-5" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="flex flex-wrap gap-2 mb-2">
+                    <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full">표를 만드는 순서 ⑤ 표로 나타내기</span>
+                    <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">표를 만드는 순서 ⑥ 제목 쓰기</span>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">빈 표 양식 채우기 및 제목 쓰기</h2>
+                <p class="text-slate-600 mb-6">표의 <strong>제목</strong>과 빈 칸의 <strong>항목 이름, 학생 수, 합계(<span data-participant-count>22</span>명)</strong>를 직접 써넣어 표를 완성해 봅시다.</p>
+
+                <!-- 빈 표 양식 (학생이 직접 모든 칸과 제목 입력) -->
+                <div class="p-5 sm:p-6 bg-slate-50 rounded-2xl border-2 border-slate-200">
+                    <div class="mb-4 max-w-xl mx-auto">
+                        <label class="block text-xs font-bold text-indigo-700 text-center mb-1.5">⑥ 표의 제목 쓰기</label>
+                        <input type="text" id="table-title-input" oninput="updateTableTitlePreview()" 
+                               class="w-full p-2.5 border-2 border-indigo-300 rounded-xl focus:border-indigo-600 focus:outline-none font-bold text-center text-slate-800 bg-white text-base sm:text-lg"
+                               placeholder="표의 제목을 직접 써 보세요">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse bg-white text-center shadow-sm rounded-lg overflow-hidden">
+                            <thead>
+                                <tr id="table-preview-head" class="bg-indigo-100 text-indigo-900 font-bold">
+                                    <!-- 학생이 직접 항목 이름을 입력하는 빈 헤더 -->
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="table-preview-body" class="text-slate-800 font-medium text-lg">
+                                    <!-- 학생이 직접 숫자와 합계를 입력하는 빈 셀 -->
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP1Step(4)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="verifyTableAndGoPart2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>표 완성 확인! 이제 2. 그림그래프 만들기로 이동</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PART 2: 그림그래프를 만드는 순서 -->
+        <!-- ========================================================= -->
+        <section id="section-part2" class="hidden space-y-6">
+            
+            <!-- 세부 단계 진행 표시바 (Part 2) -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto no-print">
+                <div class="flex items-center justify-between min-w-[600px] gap-2" id="part2-stepper">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+
+            <!-- Part 2: Step 1 - 표 살펴보기 -->
+            <div id="p2-step-1" class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full mb-2">그림그래프를 만드는 순서 ①</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">표 살펴보기</h2>
+                <p class="text-slate-600 mb-6">앞에서 만든 표를 살펴보며 항목별 자료의 수와 전체 합계(<span data-participant-count>22</span>명)를 다시 한 번 확인합니다.</p>
+
+                <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200 mb-6">
+                    <h3 id="p2-s1-table-title" class="text-center text-lg font-bold text-slate-800 mb-4">표 제목</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse bg-white text-center">
+                            <thead>
+                                <tr id="p2-s1-head" class="bg-slate-200 text-slate-800 font-bold"></tr>
+                            </thead>
+                            <tbody>
+                                <tr id="p2-s1-body" class="text-slate-800 font-medium text-lg"></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-sm text-amber-900">
+                    💡 <strong>생각해 보기:</strong> 가장 많은 항목은 몇 명인가요? 자료의 수를 그림으로 나타낼 때 어떤 단위를 쓰면 좋을지 떠올려 봅시다.
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="switchPart(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 표 수정하러 가기
+                    </button>
+                    <button onclick="goP2Step(2)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        다음: ② 동그라미 색깔 정하기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 2: Step 2 - 그림 정하기 (동그라미 색깔 선택) -->
+            <div id="p2-step-2" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full mb-2">그림그래프를 만드는 순서 ②</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">그림(동그라미) 색깔 정하기</h2>
+                <p class="text-slate-600 mb-6">자료의 수를 나타낼 <strong>동그라미(●)</strong>의 색깔을 골라 봅시다!</p>
+
+                <div id="icon-selector-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <!-- 동그라미 색깔 선택 버튼들 -->
+                </div>
+
+                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-4">
+                    <span class="text-sm font-bold text-slate-700">선택한 동그라미 미리보기:</span>
+                    <div id="selected-icon-preview" class="flex items-center gap-2"></div>
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP2Step(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="goP2Step(3)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        다음: ③ 그림의 뜻과 그래프 모양 알아보기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 2: Step 3 - 그림 1개의 뜻 확인 & 가로형·세로형 그래프 안내 -->
+            <div id="p2-step-3" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full mb-2">그림그래프를 만드는 순서 ③</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">그림 1개의 뜻과 두 가지 그래프 모양 알아보기</h2>
+                <p class="text-slate-600 mb-6">2학년 수학에서는 <strong>동그라미 1개가 학생 1명</strong>을 나타냅니다. 다음 단계에서 빈 그래프 양식에 <strong>눈금, 항목, 동그라미</strong>를 직접 채워 봅시다!</p>
+
+                <!-- 그림 1개 = 1명 안내 카드 -->
+                <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 mb-6 flex items-center justify-center gap-4">
+                    <span class="unit-demo-icon inline-flex items-center"></span>
+                    <span class="text-lg sm:text-xl font-bold text-emerald-950">동그라미 1개는 학생 <span class="text-emerald-600 underline">1명</span>을 나타냅니다.</span>
+                </div>
+
+                <!-- 가로형 / 세로형 모두 그리기 안내 -->
+                <h3 class="font-bold text-slate-800 mb-3">다음 단계에서 완성할 두 가지 빈 그래프 양식</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-5 rounded-2xl border-2 border-emerald-400 bg-emerald-50/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-lg text-emerald-900">1️⃣ 가로형 그래프 양식</span>
+                            <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold">직접 채우기</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mb-3">왼쪽 칸에 항목 이름을 쓰고, 위쪽 눈금(1, 2, 3...)을 적은 뒤 오른쪽 칸에 동그라미를 채웁니다.</p>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-xs overflow-x-auto">
+                            <table class="w-full border-collapse text-center">
+                                <tr class="bg-slate-100 font-bold text-slate-700">
+                                    <td class="border border-slate-300 px-1.5 py-1">항목 \ 수</td>
+                                    <td class="border border-slate-300 px-1.5 py-1">1</td>
+                                    <td class="border border-slate-300 px-1.5 py-1">2</td>
+                                    <td class="border border-slate-300 px-1.5 py-1">3</td>
+                                    <td class="border border-slate-300 px-1.5 py-1">4</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 bg-slate-50 font-bold px-1.5 py-1">사과</td>
+                                    <td class="border border-slate-300 py-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-1"></td>
+                                    <td class="border border-slate-300 py-1"></td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 bg-slate-50 font-bold px-1.5 py-1">딸기</td>
+                                    <td class="border border-slate-300 py-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-1"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-2xl border-2 border-emerald-400 bg-emerald-50/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-lg text-emerald-900">2️⃣ 세로형 그래프 양식</span>
+                            <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold">직접 채우기</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mb-3">아래쪽 칸에 항목 이름을 쓰고, 왼쪽 눈금(1, 2, 3...)을 적은 뒤 위쪽으로 동그라미를 쌓습니다.</p>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-xs overflow-x-auto">
+                            <table class="w-full border-collapse text-center">
+                                <tr>
+                                    <td class="border border-slate-300 bg-slate-100 font-bold w-14 py-0.5">3</td>
+                                    <td class="border border-slate-300 py-0.5"></td>
+                                    <td class="border border-slate-300 py-0.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 bg-slate-100 font-bold py-0.5">2</td>
+                                    <td class="border border-slate-300 py-0.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-0.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 bg-slate-100 font-bold py-0.5">1</td>
+                                    <td class="border border-slate-300 py-0.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                    <td class="border border-slate-300 py-0.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-rose-500"></span></td>
+                                </tr>
+                                <tr class="bg-slate-50 font-bold text-slate-700">
+                                    <td class="border border-slate-300 py-1 text-[10px]">수 \ 항목</td>
+                                    <td class="border border-slate-300 py-1">사과</td>
+                                    <td class="border border-slate-300 py-1">딸기</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP2Step(2)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="goP2Step(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        다음: ④ 항목 쓰기 & ⑤ 그림으로 나타내기 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 2: Step 4 & 5 - 항목 쓰기 & 그림으로 나타내기 (빈 양식에 학생이 직접 입력) -->
+            <div id="p2-step-4" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="flex flex-wrap gap-2 mb-2">
+                    <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">그림그래프를 만드는 순서 ④ 항목 쓰기</span>
+                    <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">그림그래프를 만드는 순서 ⑤ 그림으로 나타내기</span>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">빈 그래프 양식에 눈금·항목·동그라미 채우기</h2>
+                <p class="text-slate-600 mb-4"><strong>가로형 그래프</strong>와 <strong>세로형 그래프</strong> 양식 모두 <strong>눈금 숫자(1, 2, 3...), 항목 이름, 동그라미 그림(<span id="inline-icon-hint" class="inline-flex align-middle"></span>)</strong>을 직접 채워 넣어 주세요!</p>
+
+                <!-- 가로형 / 세로형 작업 전환 탭 (완료 상태 표시) -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <button id="tab-builder-horiz" onclick="switchBuilderTab('horizontal')" class="p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold flex items-center justify-between transition">
+                        <span>1️⃣ 가로형 그래프 양식</span>
+                        <span id="badge-horiz-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">미완성</span>
+                    </button>
+                    <button id="tab-builder-vert" onclick="switchBuilderTab('vertical')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold flex items-center justify-between transition">
+                        <span>2️⃣ 세로형 그래프 양식</span>
+                        <span id="badge-vert-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">미완성</span>
+                    </button>
+                </div>
+
+                <!-- 범례 안내 및 현재 탭 자동 완성 도우미 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-100 p-4 rounded-xl mb-6">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold">
+                            <span id="legend-single-icon" class="inline-flex items-center"></span> = 1명
+                        </span>
+                        <span id="builder-mode-label" class="text-sm font-bold text-emerald-800">현재 작업 중: 가로형 그래프 양식</span>
+                    </div>
+                    <button onclick="autoDrawCurrentPictograph()" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold px-3 py-2 rounded-lg border border-indigo-300 transition">
+                        ✨ 현재 양식 예시로 채우기 (연습용)
+                    </button>
+                </div>
+
+                <!-- 인터랙티브 그림그래프 그리기 영역 (가로형/세로형 동적 렌더링) -->
+                <div id="pictograph-builder-container" class="overflow-x-auto border-2 border-slate-300 rounded-2xl bg-white">
+                    <!-- JS로 가로형 또는 세로형 빈 양식 빌더 렌더링 -->
+                </div>
+
+                <div class="mt-8 flex justify-between">
+                    <button onclick="goP2Step(3)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 이전
+                    </button>
+                    <button onclick="verifyPictographAndNext()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        두 그래프 모두 확인 및 다음: ⑥ 제목 쓰기 · 완성 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part 2: Step 6 - 제목 쓰기 및 표·그림그래프 한눈에 보기 (캡처 양식) -->
+            <div id="p2-step-6" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 step-transition">
+                <div class="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full mb-2">그림그래프를 만드는 순서 ⑥</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">그림그래프 제목 쓰기 및 표와 그림그래프 한눈에 보기</h2>
+                <p class="text-slate-600 mb-6 no-print">그림그래프의 제목을 직접 쓰면, 앞에서 완성한 <strong>표</strong>와 <strong>그림그래프</strong>가 한눈에 비교되도록 완성됩니다!</p>
+
+                <!-- 제목 입력칸 -->
+                <div class="mb-6 bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 no-print">
+                    <label class="block text-sm font-bold text-emerald-900 mb-2">⑥ 그림그래프 제목 쓰기</label>
+                    <input type="text" id="graph-title-input" oninput="updateGraphTitlePreview()" 
+                           class="w-full p-3 border-2 border-emerald-300 rounded-xl focus:border-emerald-500 focus:outline-none font-bold text-slate-800 bg-white"
+                           placeholder="그림그래프의 제목을 직접 써 보세요">
+                </div>
+
+                <!-- 최종 완성 결과 카드 (캡처 이미지처럼 상단: 완성된 표 / 하단: 완성된 그림그래프 자동 배치) -->
+                <div class="print-container p-6 sm:p-10 bg-white rounded-2xl border-2 border-slate-300 shadow-sm space-y-10">
+                    
+                    <!-- 1. 앞에서 완성한 표 자동 표시 -->
+                    <div class="max-w-3xl mx-auto">
+                        <div class="text-center mb-3">
+                            <span id="final-summary-table-title" class="inline-block bg-indigo-100/90 text-slate-900 font-bold text-base sm:text-lg px-5 py-1.5 rounded-lg">
+                                표 제목
+                            </span>
+                        </div>
+                        <div id="final-summary-table" class="overflow-x-auto">
+                            <!-- 앞에서 완성한 표가 자동으로 렌더링됨 -->
+                        </div>
+                    </div>
+
+                    <!-- 2. 앞에서 완성한 세로형 그림그래프 자동 표시 (캡처 양식) -->
+                    <div class="max-w-3xl mx-auto">
+                        <div class="text-center mb-3">
+                            <span id="final-graph-title" class="inline-block bg-indigo-100/90 text-slate-900 font-bold text-base sm:text-lg px-5 py-1.5 rounded-lg">
+                                그림그래프 제목을 입력해 주세요
+                            </span>
+                        </div>
+                        <div class="flex justify-end mb-2">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-700">
+                                <span class="final-legend-icon inline-flex items-center"></span> = 1명
+                            </div>
+                        </div>
+                        <div id="final-pictograph-vert" class="overflow-x-auto">
+                            <!-- 완성된 세로형 그림그래프 -->
+                        </div>
+                    </div>
+
+                    <!-- 3. 앞에서 완성한 가로형 그림그래프 함께 보기 -->
+                    <div class="max-w-3xl mx-auto pt-6 border-t border-dashed border-slate-200">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">함께 그린 가로형 그림그래프</span>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-700">
+                                <span class="final-legend-icon inline-flex items-center"></span> = 1명
+                            </div>
+                        </div>
+                        <div id="final-pictograph-horiz" class="overflow-x-auto">
+                            <!-- 완성된 가로형 그림그래프 -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex flex-wrap justify-between gap-3 no-print">
+                    <button onclick="goP2Step(4)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ← 그림그래프 수정하기
+                    </button>
+                    <button onclick="openSubmission()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>📤 제출하기</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 학생 선택 모달 (22명 중 특정 학생 클릭 시 응답 선택용) -->
+    <div id="student-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 id="modal-student-title" class="text-lg font-bold text-slate-800 mb-1">1번 김서아의 조사 결과</h3>
+            <p class="text-xs text-slate-500 mb-4">해당 학생이 선택한 항목을 눌러주세요.</p>
+            <div id="modal-options" class="grid grid-cols-2 gap-2 mb-4">
+                <!-- 항목 버튼들 -->
+            </div>
+            <button onclick="closeStudentModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">취소하기</button>
+        </div>
+    </div>
+
+    <!-- 교사 로그인 모달 -->
+    <div id="teacher-login-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="text-xl">👩‍🏫</span>
+                <h3 class="text-lg font-bold text-slate-800">교사 로그인</h3>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">교사용 시뮬레이션 기능을 사용하려면 비밀번호를 입력하세요.</p>
+            <input type="password" id="teacher-pw-input" onkeydown="if(event.key==='Enter') submitTeacherLogin()"
+                   placeholder="비밀번호 입력"
+                   class="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none text-center text-lg tracking-widest mb-4">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeTeacherLoginModal()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">취소</button>
+                <button onclick="submitTeacherLogin()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 상태 관리 (State)
+        // ==========================================
+        const STUDENT_NAMES = ["김서아", "김수현", "김윤아", "김태영", "김하랑", "나예린", "박민제", "박선우", "양수빈", "유소영", "이대운", "이새봄", "이서율", "이진서", "이채원", "이초은", "이태환", "이하린", "한규빈", "한유은", "현지우", "황지우"];
+        const TOTAL_STUDENTS = STUDENT_NAMES.length;
+        let excluded = new Set();
+        const participantCount = () => TOTAL_STUDENTS - excluded.size;
+        const answeredCount = () => state.studentResponses.filter((v,i) => !excluded.has(i) && v !== null).length;
+        function studentLabel(i) { return `${i < 11 ? i + 1 : i + 2}번 ${STUDENT_NAMES[i]}`; }
+
+        const CIRCLE_COLORS = [
+            { id: 'rose', name: '빨강', bg: 'bg-rose-500', border: 'border-rose-700' },
+            { id: 'blue', name: '파랑', bg: 'bg-blue-500', border: 'border-blue-700' },
+            { id: 'emerald', name: '초록', bg: 'bg-emerald-500', border: 'border-emerald-700' },
+            { id: 'amber', name: '노랑', bg: 'bg-amber-400', border: 'border-amber-600' },
+            { id: 'purple', name: '보라', bg: 'bg-purple-500', border: 'border-purple-700' },
+            { id: 'orange', name: '주황', bg: 'bg-orange-500', border: 'border-orange-700' },
+            { id: 'cyan', name: '하늘', bg: 'bg-cyan-500', border: 'border-cyan-700' },
+            { id: 'slate', name: '검정', bg: 'bg-slate-800', border: 'border-slate-950' }
+        ];
+
+        const state = {
+            isTeacherLoggedIn: false, // 교사 로그인 상태
+            currentPart: 1, // 1: 표 만들기, 2: 그림그래프 만들기
+            p1Step: 1,      // 1~5 (5번 화면에서 5,6단계 동시 처리)
+            p2Step: 1,      // 1~6 (4번 화면에서 4,5단계 동시 처리)
+            topic: '',
+            categories: ['', ''],
+            // 22명 학생 각각의 응답 (null 또는 categories의 인덱스)
+            studentResponses: Array(TOTAL_STUDENTS).fill(null),
+            // 3단계 자료 분류하기에서 학생이 드래그해 놓은 항목 인덱스 (null이면 아직 미분류)
+            classifiedAssignments: Array(TOTAL_STUDENTS).fill(null),
+            selectedCardStudentIdx: null, // 클릭 이동 지원용 선택된 학생 인덱스
+            // 4단계에서 사용자가 직접 센 항목별 수 (검증용)
+            userCounts: [0, 0, 0, 0],
+            // 5·6단계 빈 표 양식에 학생이 직접 채우는 값
+            tableTitle: '',
+            tableRowLabelTop: '',    // 예: 항목 (또는 과일)
+            tableRowLabelBottom: '', // 예: 학생 수(명)
+            tableTotalLabel: '',     // 예: 합계
+            tableCategoryInputs: ['', '', '', ''],
+            tableCountInputs: ['', '', '', ''],
+            tableTotalInput: '',
+            // 그림그래프 관련 상태 (2학년 수준: 동그라미 1개 = 1명, 가로형 & 세로형 빈 양식 채우기)
+            selectedCircleColor: 'rose',
+            activeBuilderTab: 'horizontal', // 현재 작업 중인 그래프 탭 ('horizontal' | 'vertical')
+            // 가로형 그래프 빈 양식 입력값
+            horizDiagTop: '',
+            horizDiagBottom: '',
+            horizScaleInputs: [],
+            horizCategoryInputs: [],
+            drawnCountsHoriz: [0, 0, 0, 0],
+            // 세로형 그래프 빈 양식 입력값
+            vertDiagTop: '',
+            vertDiagBottom: '',
+            vertScaleInputs: [],
+            vertCategoryInputs: [],
+            drawnCountsVert: [0, 0, 0, 0],
+            graphTitle: ''
+        };
+
+        const P1_STEPS_INFO = [
+            { num: 1, label: '① 조사할 내용' },
+            { num: 2, label: '② 자료 모으기' },
+            { num: 3, label: '③ 자료 분류' },
+            { num: 4, label: '④ 자료 수 세기' },
+            { num: 5, label: '⑤ 표 · ⑥ 제목' }
+        ];
+
+        const P2_STEPS_INFO = [
+            { num: 1, label: '① 표 살펴보기' },
+            { num: 2, label: '② 색깔 정하기' },
+            { num: 3, label: '③ 그림의 뜻' },
+            { num: 4, label: '④ 항목 · ⑤ 그리기' },
+            { num: 6, label: '⑥ 제목 · 완성' }
+        ];
+
+        function getCircleBadgeHtml(colorId = state.selectedCircleColor, sizeClass = 'w-6 h-6') {
+            const c = CIRCLE_COLORS.find(item => item.id === colorId) || CIRCLE_COLORS[0];
+            return `<span class="inline-block ${sizeClass} rounded-full ${c.bg} border-2 ${c.border} shadow-2xs"></span>`;
+        }
+
+        function updateHeaderCount() {
+            const count = answeredCount();
+            const headerEl = document.getElementById('header-count');
+            if (headerEl) headerEl.textContent = count;
+            document.querySelectorAll("[data-participant-count]").forEach(el => el.textContent = participantCount());
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '💡') {
+            const box = document.getElementById('toast-box');
+            const iconEl = document.getElementById('toast-icon');
+            const msgEl = document.getElementById('toast-msg');
+            if (!box || !iconEl || !msgEl) return;
+
+            iconEl.textContent = icon;
+            msgEl.textContent = msg;
+            box.classList.remove('hidden');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3200);
+        }
+
+        function setSampleTopic(topic, cats) {
+            state.topic = topic;
+            state.categories = [...cats];
+            state.studentResponses = Array(TOTAL_STUDENTS).fill(null);
+            state.classifiedAssignments = Array(TOTAL_STUDENTS).fill(null);
+            state.selectedCardStudentIdx = null;
+            state.userCounts = Array(cats.length).fill(0);
+            state.tableCategoryInputs = Array(cats.length).fill('');
+            state.tableCountInputs = Array(cats.length).fill('');
+
+            document.getElementById('topic-input').value = topic;
+            renderCategoryInputs();
+            renderStudentsGrid();
+            updateHeaderCount();
+            showToast(`'${topic}' 주제가 선택되었습니다!`, '✨');
+        }
+
+        // ==========================================
+        // 교사 로그인 / 로그아웃 및 시뮬레이션 기능
+        // ==========================================
+        function handleTeacherAuthClick() {
+            if (surveyLocked) return;
+            if (state.isTeacherLoggedIn) {
+                state.isTeacherLoggedIn = false;
+                updateTeacherAuthUI();
+                showToast('교사 로그아웃 되었습니다.', '🔒');
+            } else {
+                const modal = document.getElementById('teacher-login-modal');
+                const input = document.getElementById('teacher-pw-input');
+                input.value = '';
+                modal.classList.remove('hidden');
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function closeTeacherLoginModal() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+        }
+
+        function submitTeacherLogin() {
+            const input = document.getElementById('teacher-pw-input');
+            const entered = (input.value || '').trim();
+            // 비밀번호 검증 (평문 노출 방지를 위해 간단한 코드 합산 및 문자코드 확인)
+            const codes = Array.from(entered).map(c => c.charCodeAt(0));
+            const isValid = codes.length === 4 &&
+                codes[0] === 53 &&
+                codes[1] === 54 &&
+                codes[2] === 53 &&
+                codes[3] === 56;
+
+            if (isValid) {
+                state.isTeacherLoggedIn = true;
+                closeTeacherLoginModal();
+                updateTeacherAuthUI();
+                showToast('교사 로그인 완료! 상단의 [⚡ 시뮬레이션 완성] 버튼을 사용할 수 있습니다.', '👩‍🏫');
+            } else {
+                showToast('비밀번호가 올바르지 않습니다.', '⚠️');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function updateTeacherAuthUI() {
+            const authBtn = document.getElementById('btn-teacher-auth');
+            const simBtn = document.getElementById('btn-teacher-sim');
+            if (!authBtn || !simBtn) return;
+
+            if (state.isTeacherLoggedIn) {
+                authBtn.innerHTML = '<span>🔓 로그아웃</span>';
+                authBtn.className = 'bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-2 rounded-full text-xs sm:text-sm shadow transition flex items-center gap-1';
+                simBtn.classList.remove('hidden');
+            } else {
+                authBtn.innerHTML = '<span>🔒 교사 로그인</span>';
+                authBtn.className = 'bg-indigo-800 hover:bg-indigo-900 text-indigo-100 border border-indigo-400/50 font-bold px-3.5 py-2 rounded-full text-xs sm:text-sm transition flex items-center gap-1';
+                simBtn.classList.add('hidden');
+            }
+        }
+
+        function runTeacherSimulation() {
+            if (surveyLocked) return;
+            if (!state.isTeacherLoggedIn) return;
+
+            // 1. 조사 주제 및 항목 동기화
+            const topicInput = document.getElementById('topic-input');
+            const currentTopic = (topicInput && topicInput.value.trim()) ? topicInput.value.trim() : '우리 반 학생들이 좋아하는 과일';
+            state.topic = currentTopic;
+            if (topicInput) topicInput.value = currentTopic;
+
+            syncCategoriesFromInputs();
+            if (state.categories.some(c => !c)) { state.categories = ["사과", "딸기", "포도", "바나나"]; }
+            const catCount = state.categories.length;
+
+            // 2. 22명 학생 조사 자료 자동 생성
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                state.studentResponses[i] = excluded.has(i) ? null : Math.floor(Math.random() * catCount);
+            }
+
+            // 3. 자료 분류 완료 처리
+            state.classifiedAssignments = [...state.studentResponses];
+            state.selectedCardStudentIdx = null;
+
+            // 4. 항목별 자료의 수 계산 및 반영
+            state.userCounts = state.categories.map((_, idx) =>
+                state.studentResponses.filter(r => r === idx).length
+            );
+
+            // 5. 빈 표 양식 모든 칸 자동 채우기
+            state.tableTitle = `${state.topic}별 학생 수`;
+            state.tableRowLabelTop = '항목';
+            state.tableRowLabelBottom = '학생 수(명)';
+            state.tableTotalLabel = '합계';
+            state.tableCategoryInputs = [...state.categories];
+            state.tableCountInputs = state.userCounts.map(n => String(n));
+            state.tableTotalInput = String(participantCount());
+
+            renderCategoryInputs();
+            renderStudentsGrid();
+            updateHeaderCount();
+            renderTablePreview();
+
+            // 6. 그림그래프 빈 양식(가로형·세로형 눈금, 항목, 동그라미, 제목) 자동 완성
+            const maxGridNum = Math.max(...state.userCounts, 6);
+            state.horizDiagTop = '학생 수(명)';
+            state.horizDiagBottom = '항목';
+            state.horizScaleInputs = Array.from({ length: maxGridNum }, (_, i) => String(i + 1));
+            state.horizCategoryInputs = [...state.categories];
+            state.drawnCountsHoriz = [...state.userCounts];
+
+            state.vertDiagTop = '항목';
+            state.vertDiagBottom = '학생 수(명)';
+            state.vertScaleInputs = Array.from({ length: maxGridNum }, (_, i) => String(maxGridNum - i));
+            state.vertCategoryInputs = [...state.categories];
+            state.drawnCountsVert = [...state.userCounts];
+
+            state.graphTitle = state.topic;
+            const graphTitleInput = document.getElementById('graph-title-input');
+            if (graphTitleInput) graphTitleInput.value = state.graphTitle;
+
+            // 7. 최종 완성 단계(표와 그림그래프 한눈에 보기 화면)로 즉시 이동
+            state.p1Step = 5;
+            state.p2Step = 6;
+            switchPart(2);
+            goP2Step(6);
+
+            showToast('시뮬레이션 완료! 표와 가로형·세로형 그림그래프가 모두 완성되었습니다.', '⚡');
+        }
+
+        function switchPart(partNum) {
+            if (surveyLocked) { showToast("조사를 마친 뒤 이동하세요."); return; }
+            if (partNum === 2) {
+                const answered = answeredCount();
+                const sum = state.userCounts.reduce((a, b) => a + b, 0);
+                if (answered < participantCount() || sum !== participantCount()) {
+                    showToast('먼저 1단계(표를 만드는 순서)에서 참여 학생의 자료를 조사하고 수 세기를 마쳐 주세요!', '📋');
+                    return;
+                }
+                if (!isTableFormComplete()) {
+                    showToast('먼저 ⑤ 표와 ⑥ 제목의 빈 칸을 모두 채워 표를 완성해 주세요!', '✏️');
+                    return;
+                }
+                initPart2Data();
+                goP2Step(state.p2Step || 1);
+            }
+
+            state.currentPart = partNum;
+            const sec1 = document.getElementById('section-part1');
+            const sec2 = document.getElementById('section-part2');
+            const tab1 = document.getElementById('tab-part1');
+            const tab2 = document.getElementById('tab-part2');
+
+            if (partNum === 1) {
+                sec1.classList.remove('hidden');
+                sec2.classList.add('hidden');
+                tab1.className = 'p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-white border-indigo-600 text-indigo-700 shadow-sm';
+                tab2.className = 'p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-slate-100 border-transparent text-slate-500 hover:bg-white';
+            } else {
+                sec1.classList.add('hidden');
+                sec2.classList.remove('hidden');
+                tab1.className = 'p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-slate-100 border-transparent text-slate-500 hover:bg-white';
+                tab2.className = 'p-4 rounded-2xl font-bold text-left border-2 transition-all flex items-center justify-between bg-white border-emerald-600 text-emerald-700 shadow-sm';
+            }
+            renderSteppers();
+        }
+
+        function renderSteppers() {
+            const p1Stepper = document.getElementById('part1-stepper');
+            if (p1Stepper) {
+                p1Stepper.innerHTML = P1_STEPS_INFO.map((s, idx) => {
+                    const isActive = state.p1Step === s.num;
+                    const isDone = state.p1Step > s.num;
+                    const badgeCls = isActive
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : (isDone ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-500');
+                    const arrow = idx < P1_STEPS_INFO.length - 1 ? '<span class="text-slate-300 font-bold">→</span>' : '';
+                    return `
+                        <button onclick="goP1Step(${s.num})" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${badgeCls}">
+                            ${s.label}
+                        </button>
+                        ${arrow}
+                    `;
+                }).join('');
+            }
+
+            const p2Stepper = document.getElementById('part2-stepper');
+            if (p2Stepper) {
+                p2Stepper.innerHTML = P2_STEPS_INFO.map((s, idx) => {
+                    const isActive = state.p2Step === s.num;
+                    const isDone = state.p2Step > s.num;
+                    const badgeCls = isActive
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : (isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500');
+                    const arrow = idx < P2_STEPS_INFO.length - 1 ? '<span class="text-slate-300 font-bold">→</span>' : '';
+                    return `
+                        <button onclick="goP2Step(${s.num})" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${badgeCls}">
+                            ${s.label}
+                        </button>
+                        ${arrow}
+                    `;
+                }).join('');
+            }
+        }
+
+        // ==========================================
+        // PART 2 로직: 그림그래프를 만드는 순서 (2학년용: 동그라미 1개=1명, 빈 양식 직접 채우기)
+        // ==========================================
+        function initPart2Data() {
+            const catLen = state.categories.length;
+            const maxGridNum = Math.max(...state.userCounts, 6);
+
+            if (state.drawnCountsHoriz.length !== catLen) {
+                state.drawnCountsHoriz = Array(catLen).fill(0);
+            }
+            if (state.drawnCountsVert.length !== catLen) {
+                state.drawnCountsVert = Array(catLen).fill(0);
+            }
+            if (state.horizCategoryInputs.length !== catLen) {
+                state.horizCategoryInputs = Array(catLen).fill('');
+            }
+            if (state.vertCategoryInputs.length !== catLen) {
+                state.vertCategoryInputs = Array(catLen).fill('');
+            }
+            if (state.horizScaleInputs.length !== maxGridNum) {
+                state.horizScaleInputs = Array(maxGridNum).fill('');
+            }
+            if (state.vertScaleInputs.length !== maxGridNum) {
+                state.vertScaleInputs = Array(maxGridNum).fill('');
+            }
+        }
+
+        function goP2Step(step) {
+            state.p2Step = step;
+
+            if (step === 1) {
+                document.getElementById('p2-s1-table-title').textContent = state.tableTitle;
+                document.getElementById('p2-s1-head').innerHTML = buildCompletedTableHtml().headHtml;
+                document.getElementById('p2-s1-body').innerHTML = buildCompletedTableHtml().bodyHtml;
+            } else if (step === 2) {
+                renderIconSelector();
+            } else if (step === 3) {
+                document.querySelectorAll('.unit-demo-icon').forEach(el => {
+                    el.innerHTML = getCircleBadgeHtml(state.selectedCircleColor, 'w-9 h-9');
+                });
+            } else if (step === 4) {
+                renderPictographBuilder();
+            } else if (step === 6) {
+                renderFinalPictograph();
+            }
+
+            [1, 2, 3, 4, 6].forEach(num => {
+                const el = document.getElementById(`p2-step-${num}`);
+                if (num === step) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+            renderSteppers();
+        }
+
+        // Step 2: 동그라미 색깔 선택기
+        function renderIconSelector() {
+            const grid = document.getElementById('icon-selector-grid');
+            grid.innerHTML = CIRCLE_COLORS.map(c => {
+                const isSelected = state.selectedCircleColor === c.id;
+                const cls = isSelected 
+                    ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300 scale-105' 
+                    : 'border-slate-200 bg-white hover:border-emerald-300';
+                return `
+                    <button onclick="selectCircleColor('${c.id}')" class="p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition ${cls}">
+                        <span class="inline-block w-10 h-10 rounded-full ${c.bg} border-2 ${c.border} shadow-xs"></span>
+                        <span class="text-sm font-bold text-slate-700">${c.name} 동그라미</span>
+                    </button>
+                `;
+            }).join('');
+            const selectedObj = CIRCLE_COLORS.find(c => c.id === state.selectedCircleColor) || CIRCLE_COLORS[0];
+            document.getElementById('selected-icon-preview').innerHTML = `
+                ${getCircleBadgeHtml(state.selectedCircleColor, 'w-9 h-9')}
+                <span class="font-bold text-slate-800">${selectedObj.name} 동그라미</span>
+            `;
+        }
+
+        function selectCircleColor(colorId) {
+            state.selectedCircleColor = colorId;
+            renderIconSelector();
+        }
+
+        // Step 4: 가로형 / 세로형 빈 양식 완성 여부 확인 (눈금 숫자 + 항목 이름 + 동그라미 개수)
+        function isGraphComplete(orient) {
+            const maxGridNum = Math.max(...state.userCounts, 6);
+            if (orient === 'horizontal') {
+                if (state.drawnCountsHoriz.length !== state.categories.length) return false;
+                const countsOk = state.categories.every((_, idx) => state.drawnCountsHoriz[idx] === state.userCounts[idx]);
+                const catsOk = state.categories.every((cat, idx) => (state.horizCategoryInputs[idx] || '').trim() === cat);
+                const scalesOk = Array.from({ length: maxGridNum }, (_, i) => String(i + 1))
+                    .every((expected, idx) => (state.horizScaleInputs[idx] || '').trim() === expected);
+                return countsOk && catsOk && scalesOk;
+            } else {
+                if (state.drawnCountsVert.length !== state.categories.length) return false;
+                const countsOk = state.categories.every((_, idx) => state.drawnCountsVert[idx] === state.userCounts[idx]);
+                const catsOk = state.categories.every((cat, idx) => (state.vertCategoryInputs[idx] || '').trim() === cat);
+                const scalesOk = Array.from({ length: maxGridNum }, (_, i) => String(maxGridNum - i))
+                    .every((expected, idx) => (state.vertScaleInputs[idx] || '').trim() === expected);
+                return countsOk && catsOk && scalesOk;
+            }
+        }
+
+        function switchBuilderTab(orient) {
+            state.activeBuilderTab = orient;
+            renderPictographBuilder();
+        }
+
+        function updateBuilderTabsUI() {
+            const isHorizTab = state.activeBuilderTab === 'horizontal';
+            const horizDone = isGraphComplete('horizontal');
+            const vertDone = isGraphComplete('vertical');
+
+            const tabH = document.getElementById('tab-builder-horiz');
+            const tabV = document.getElementById('tab-builder-vert');
+            const badgeH = document.getElementById('badge-horiz-status');
+            const badgeV = document.getElementById('badge-vert-status');
+            const modeLabel = document.getElementById('builder-mode-label');
+
+            if (isHorizTab) {
+                tabH.className = 'p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold flex items-center justify-between transition';
+                tabV.className = 'p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold flex items-center justify-between transition hover:bg-white';
+                modeLabel.textContent = '현재 작업 중: 1️⃣ 가로형 그래프 (눈금, 항목 이름, 동그라미를 직접 채우세요)';
+            } else {
+                tabH.className = 'p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold flex items-center justify-between transition hover:bg-white';
+                tabV.className = 'p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold flex items-center justify-between transition';
+                modeLabel.textContent = '현재 작업 중: 2️⃣ 세로형 그래프 (눈금, 항목 이름, 동그라미를 직접 채우세요)';
+            }
+
+            badgeH.textContent = horizDone ? '완성 ✅' : '미완성';
+            badgeH.className = horizDone
+                ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold'
+                : 'text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+
+            badgeV.textContent = vertDone ? '완성 ✅' : '미완성';
+            badgeV.className = vertDone
+                ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold'
+                : 'text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        }
+
+        // Step 4 & 5: 빈 그래프 양식 빌더 (텍스트, 눈금 숫자, 동그라미 모두 학생이 직접 채움)
+        function renderPictographBuilder() {
+            initPart2Data();
+            document.getElementById('legend-single-icon').innerHTML = getCircleBadgeHtml(state.selectedCircleColor, 'w-6 h-6');
+            document.getElementById('inline-icon-hint').innerHTML = getCircleBadgeHtml(state.selectedCircleColor, 'w-5 h-5');
+            updateBuilderTabsUI();
+
+            const container = document.getElementById('pictograph-builder-container');
+            const isHoriz = state.activeBuilderTab === 'horizontal';
+            const activeCounts = isHoriz ? state.drawnCountsHoriz : state.drawnCountsVert;
+            const maxGridNum = Math.max(...state.userCounts, 6);
+
+            if (isHoriz) {
+                // 가로형 빈 양식 빌더
+                let numHeaders = '';
+                for (let n = 1; n <= maxGridNum; n++) {
+                    const val = state.horizScaleInputs[n - 1] || '';
+                    numHeaders += `
+                        <th class="border border-slate-300 bg-indigo-50/90 p-1.5 min-w-[46px] w-12">
+                            <input type="text" value="${val}" oninput="updateGraphBlankInput('horizScale', ${n - 1}, this.value)"
+                                   placeholder="수"
+                                   class="w-full text-center font-bold text-sm bg-white border border-indigo-200 rounded py-1 focus:border-emerald-500 focus:outline-none">
+                        </th>
+                    `;
+                }
+
+                const rowsHtml = state.categories.map((cat, idx) => {
+                    const currentVal = activeCounts[idx] || 0;
+                    const catVal = state.horizCategoryInputs[idx] || '';
+
+                    let cellsHtml = '';
+                    for (let n = 1; n <= maxGridNum; n++) {
+                        const filled = n <= currentVal;
+                        cellsHtml += `
+                            <td onclick="setIconCountDirect(${idx}, ${n})"
+                                title="칸을 클릭해 동그라미를 채우세요"
+                                class="border border-slate-300 h-13 text-center align-middle cursor-pointer hover:bg-emerald-50/70 transition bg-white">
+                                ${filled ? getCircleBadgeHtml(state.selectedCircleColor, 'w-7 h-7') : ''}
+                            </td>
+                        `;
+                    }
+
+                    return `
+                        <tr>
+                            <th class="border border-slate-300 bg-slate-50 px-2 py-2 text-center">
+                                <input type="text" value="${catVal}" oninput="updateGraphBlankInput('horizCat', ${idx}, this.value)"
+                                       placeholder="항목 ${idx + 1}"
+                                       class="w-full text-center font-bold text-sm bg-white border border-slate-300 rounded-lg py-1.5 px-2 focus:border-emerald-500 focus:outline-none">
+                            </th>
+                            ${cellsHtml}
+                            <td class="border border-slate-300 bg-slate-50/70 px-2 py-2 text-center w-24">
+                                <div class="inline-flex items-center gap-1">
+                                    <button onclick="modifySingleIcon(${idx}, -1)" class="w-8 h-8 bg-white border border-slate-300 rounded-lg font-bold text-base hover:bg-slate-100">-</button>
+                                    <button onclick="modifySingleIcon(${idx}, 1)" class="w-8 h-8 bg-emerald-500 text-white rounded-lg font-bold text-base hover:bg-emerald-600 shadow-xs">+</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                container.innerHTML = `
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr>
+                                <th class="border border-slate-300 bg-indigo-50/90 p-1.5 relative min-w-[135px] h-16">
+                                    <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+                                        <line x1="0" y1="0" x2="100%" y2="100%" stroke="#94a3b8" stroke-width="1.2" />
+                                    </svg>
+                                    <input type="text" value="${state.horizDiagTop}" oninput="updateGraphBlankInput('horizDiagTop', 0, this.value)"
+                                           placeholder="학생 수(명)"
+                                           class="absolute top-1 right-1 w-20 text-right text-[11px] font-bold bg-white/90 border border-indigo-200 rounded px-1 py-0.5 focus:outline-none">
+                                    <input type="text" value="${state.horizDiagBottom}" oninput="updateGraphBlankInput('horizDiagBottom', 0, this.value)"
+                                           placeholder="항목"
+                                           class="absolute bottom-1 left-1 w-16 text-left text-[11px] font-bold bg-white/90 border border-indigo-200 rounded px-1 py-0.5 focus:outline-none">
+                                </th>
+                                ${numHeaders}
+                                <th class="border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold px-2 py-2 w-24">동그라미</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                `;
+            } else {
+                // 세로형 빈 양식 빌더
+                let gridRowsHtml = '';
+                for (let rowIdx = 0; rowIdx < maxGridNum; rowIdx++) {
+                    const rowNum = maxGridNum - rowIdx;
+                    const scaleVal = state.vertScaleInputs[rowIdx] || '';
+
+                    const rowCells = state.categories.map((cat, idx) => {
+                        const currentVal = activeCounts[idx] || 0;
+                        const filled = rowNum <= currentVal;
+                        return `
+                            <td onclick="setIconCountDirect(${idx}, ${rowNum})"
+                                title="칸을 클릭해 동그라미를 채우세요"
+                                class="border border-slate-300 h-12 text-center align-middle cursor-pointer hover:bg-emerald-50/70 transition bg-white">
+                                ${filled ? getCircleBadgeHtml(state.selectedCircleColor, 'w-7 h-7') : ''}
+                            </td>
+                        `;
+                    }).join('');
+
+                    gridRowsHtml += `
+                        <tr>
+                            <th class="border border-slate-300 bg-indigo-50/90 p-1.5 w-32">
+                                <input type="text" value="${scaleVal}" oninput="updateGraphBlankInput('vertScale', ${rowIdx}, this.value)"
+                                       placeholder="수"
+                                       class="w-16 mx-auto block text-center font-bold text-sm bg-white border border-indigo-200 rounded py-1 focus:border-emerald-500 focus:outline-none">
+                            </th>
+                            ${rowCells}
+                        </tr>
+                    `;
+                }
+
+                const bottomLabelCells = state.categories.map((cat, idx) => {
+                    const catVal = state.vertCategoryInputs[idx] || '';
+
+                    return `
+                        <th class="border border-slate-300 bg-indigo-50/60 p-2 text-center align-middle">
+                            <input type="text" value="${catVal}" oninput="updateGraphBlankInput('vertCat', ${idx}, this.value)"
+                                   placeholder="항목 ${idx + 1}"
+                                   class="w-full text-center font-bold text-sm bg-white border border-slate-300 rounded-lg py-1.5 px-2 mb-1.5 focus:border-emerald-500 focus:outline-none">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="modifySingleIcon(${idx}, -1)" class="w-8 h-8 bg-white border border-slate-300 rounded-lg font-bold hover:bg-slate-100">-</button>
+                                <button onclick="modifySingleIcon(${idx}, 1)" class="w-8 h-8 bg-emerald-500 text-white rounded-lg font-bold hover:bg-emerald-600 shadow-xs">+</button>
+                            </div>
+                        </th>
+                    `;
+                }).join('');
+
+                container.innerHTML = `
+                    <table class="w-full border-collapse table-fixed">
+                        <tbody>
+                            ${gridRowsHtml}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th class="border border-slate-300 bg-indigo-50/90 p-1.5 relative w-32 h-16">
+                                    <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+                                        <line x1="0" y1="100%" x2="100%" y2="0" stroke="#94a3b8" stroke-width="1.2" />
+                                    </svg>
+                                    <input type="text" value="${state.vertDiagTop}" oninput="updateGraphBlankInput('vertDiagTop', 0, this.value)"
+                                           placeholder="항목"
+                                           class="absolute bottom-1 right-1 w-16 text-right text-[11px] font-bold bg-white/90 border border-indigo-200 rounded px-1 py-0.5 focus:outline-none">
+                                    <input type="text" value="${state.vertDiagBottom}" oninput="updateGraphBlankInput('vertDiagBottom', 0, this.value)"
+                                           placeholder="학생 수(명)"
+                                           class="absolute top-1 left-1 w-20 text-left text-[11px] font-bold bg-white/90 border border-indigo-200 rounded px-1 py-0.5 focus:outline-none">
+                                </th>
+                                ${bottomLabelCells}
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+            }
+        }
+
+        function updateGraphBlankInput(field, idx, val) {
+            if (field === 'horizScale') state.horizScaleInputs[idx] = val;
+            else if (field === 'horizCat') state.horizCategoryInputs[idx] = val;
+            else if (field === 'horizDiagTop') state.horizDiagTop = val;
+            else if (field === 'horizDiagBottom') state.horizDiagBottom = val;
+            else if (field === 'vertScale') state.vertScaleInputs[idx] = val;
+            else if (field === 'vertCat') state.vertCategoryInputs[idx] = val;
+            else if (field === 'vertDiagTop') state.vertDiagTop = val;
+            else if (field === 'vertDiagBottom') state.vertDiagBottom = val;
+            updateBuilderTabsUI();
+        }
+
+        function modifySingleIcon(catIdx, delta) {
+            const targetArr = state.activeBuilderTab === 'horizontal' ? state.drawnCountsHoriz : state.drawnCountsVert;
+            const current = targetArr[catIdx] || 0;
+            const nextVal = Math.max(0, Math.min(22, current + delta));
+            targetArr[catIdx] = nextVal;
+            renderPictographBuilder();
+
+            if (state.activeBuilderTab === 'horizontal' && isGraphComplete('horizontal') && !isGraphComplete('vertical')) {
+                showToast('가로형 그래프 완성! 이제 [2️⃣ 세로형 그래프 양식] 탭을 눌러 세로형도 채워 보세요!', '🎉');
+            } else if (state.activeBuilderTab === 'vertical' && isGraphComplete('vertical') && !isGraphComplete('horizontal')) {
+                showToast('세로형 그래프 완성! 이제 [1️⃣ 가로형 그래프 양식] 탭을 눌러 가로형도 채워 보세요!', '🎉');
+            }
+        }
+
+        function setIconCountDirect(catIdx, countVal) {
+            const targetArr = state.activeBuilderTab === 'horizontal' ? state.drawnCountsHoriz : state.drawnCountsVert;
+            const current = targetArr[catIdx] || 0;
+            targetArr[catIdx] = (current === countVal) ? countVal - 1 : countVal;
+            renderPictographBuilder();
+
+            if (state.activeBuilderTab === 'horizontal' && isGraphComplete('horizontal') && !isGraphComplete('vertical')) {
+                showToast('가로형 그래프 완성! 이제 [2️⃣ 세로형 그래프 양식] 탭을 눌러 세로형도 채워 보세요!', '🎉');
+            } else if (state.activeBuilderTab === 'vertical' && isGraphComplete('vertical') && !isGraphComplete('horizontal')) {
+                showToast('세로형 그래프 완성! 이제 [1️⃣ 가로형 그래프 양식] 탭을 눌러 가로형도 채워 보세요!', '🎉');
+            }
+        }
+
+        function autoDrawCurrentPictograph() {
+            const maxGridNum = Math.max(...state.userCounts, 6);
+            if (state.activeBuilderTab === 'horizontal') {
+                state.horizDiagTop = '학생 수(명)';
+                state.horizDiagBottom = '항목';
+                state.horizScaleInputs = Array.from({ length: maxGridNum }, (_, i) => String(i + 1));
+                state.horizCategoryInputs = [...state.categories];
+                state.drawnCountsHoriz = [...state.userCounts];
+                renderPictographBuilder();
+                if (!isGraphComplete('vertical')) {
+                    showToast('가로형 양식이 채워졌습니다! 이제 세로형 그래프 양식 탭도 완성해 보세요.', '✨');
+                } else {
+                    showToast('가로형과 세로형 그래프가 모두 완성되었습니다!', '🎉');
+                }
+            } else {
+                state.vertDiagTop = '항목';
+                state.vertDiagBottom = '학생 수(명)';
+                state.vertScaleInputs = Array.from({ length: maxGridNum }, (_, i) => String(maxGridNum - i));
+                state.vertCategoryInputs = [...state.categories];
+                state.drawnCountsVert = [...state.userCounts];
+                renderPictographBuilder();
+                if (!isGraphComplete('horizontal')) {
+                    showToast('세로형 양식이 채워졌습니다! 이제 가로형 그래프 양식 탭도 완성해 보세요.', '✨');
+                } else {
+                    showToast('가로형과 세로형 그래프가 모두 완성되었습니다!', '🎉');
+                }
+            }
+        }
+
+        function verifyPictographAndNext() {
+            const horizOk = isGraphComplete('horizontal');
+            const vertOk = isGraphComplete('vertical');
+
+            if (!horizOk && !vertOk) {
+                showToast('가로형과 세로형 그래프 양식의 눈금(1, 2, 3...), 항목 이름, 동그라미를 모두 알맞게 채워 주세요!', '🎨');
+                return;
+            }
+            if (!horizOk) {
+                switchBuilderTab('horizontal');
+                showToast('아직 [1️⃣ 가로형 그래프 양식]의 눈금, 항목 이름 또는 동그라미 수가 맞지 않아요!', '1️⃣');
+                return;
+            }
+            if (!vertOk) {
+                switchBuilderTab('vertical');
+                showToast('아직 [2️⃣ 세로형 그래프 양식]의 눈금, 항목 이름 또는 동그라미 수가 맞지 않아요!', '2️⃣');
+                return;
+            }
+
+            showToast('가로형과 세로형 그림그래프를 모두 정확하게 완성했습니다!', '👏');
+            goP2Step(6);
+        }
+
+        // Step 6: 최종 결과 화면 (앞에서 완성한 표 + 세로형 그림그래프 + 가로형 그림그래프 한눈에 보기)
+        function renderFinalPictograph() {
+            const titleInput = document.getElementById('graph-title-input');
+            state.graphTitle = (titleInput.value || '').trim();
+            document.getElementById('final-graph-title').textContent = state.graphTitle || '그림그래프 제목을 입력해 주세요';
+            document.querySelectorAll('.final-legend-icon').forEach(el => {
+                el.innerHTML = getCircleBadgeHtml(state.selectedCircleColor, 'w-5 h-5');
+            });
+
+            // 1. 앞에서 완성한 표 자동 표시
+            document.getElementById('final-summary-table-title').textContent = state.tableTitle || '표 제목';
+            const tableParts = buildCompletedTableHtml();
+            document.getElementById('final-summary-table').innerHTML = `
+                <table class="w-full border-collapse border border-slate-300 bg-white text-center shadow-2xs">
+                    <thead>
+                        <tr class="bg-indigo-100/80 text-slate-900 font-bold text-sm sm:text-base">
+                            ${tableParts.headHtml}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="text-slate-900 font-medium text-base sm:text-lg">
+                            ${tableParts.bodyHtml}
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            // 2. 완성된 세로형 그림그래프 (캡처 양식 그대로)
+            const vertContainer = document.getElementById('final-pictograph-vert');
+            const maxVert = Math.max(...state.drawnCountsVert, 6);
+
+            let vertGridRows = '';
+            for (let rowIdx = 0; rowIdx < maxVert; rowIdx++) {
+                const rowNum = maxVert - rowIdx;
+                const scaleLabel = (state.vertScaleInputs[rowIdx] || '').trim() || String(rowNum);
+                const cells = state.categories.map((cat, idx) => {
+                    const count = state.drawnCountsVert[idx] || 0;
+                    return `
+                        <td class="border border-slate-300 h-11 text-center align-middle bg-white">
+                            ${rowNum <= count ? getCircleBadgeHtml(state.selectedCircleColor, 'w-6 h-6') : ''}
+                        </td>
+                    `;
+                }).join('');
+
+                vertGridRows += `
+                    <tr>
+                        <th class="border border-slate-300 bg-indigo-100/70 text-slate-800 font-bold text-sm sm:text-base py-1.5 w-28">${scaleLabel}</th>
+                        ${cells}
+                    </tr>
+                `;
+            }
+
+            const vertDiagTop = (state.vertDiagTop || '').trim() || '항목';
+            const vertDiagBottom = (state.vertDiagBottom || '').trim() || '학생 수(명)';
+            const labelRowHtml = state.categories.map((cat, idx) => {
+                const catLabel = (state.vertCategoryInputs[idx] || '').trim() || cat;
+                return `
+                    <th class="border border-slate-300 bg-indigo-100/70 p-2.5 font-bold text-slate-900 text-sm sm:text-base">
+                        ${catLabel}
+                    </th>
+                `;
+            }).join('');
+
+            vertContainer.innerHTML = `
+                <table class="w-full border-collapse border border-slate-300 table-fixed">
+                    <tbody>
+                        ${vertGridRows}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th class="border border-slate-300 bg-indigo-100/70 p-0 relative w-28 h-14">
+                                <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+                                    <line x1="0" y1="100%" x2="100%" y2="0" stroke="#94a3b8" stroke-width="1.2" />
+                                </svg>
+                                <span class="absolute bottom-1.5 right-2 text-[11px] font-bold text-slate-800">${vertDiagTop}</span>
+                                <span class="absolute top-1.5 left-2 text-[11px] font-bold text-slate-800">${vertDiagBottom}</span>
+                            </th>
+                            ${labelRowHtml}
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+
+            // 3. 완성된 가로형 그림그래프
+            const horizContainer = document.getElementById('final-pictograph-horiz');
+            const maxHoriz = Math.max(...state.drawnCountsHoriz, 6);
+
+            let horizNumHeaders = '';
+            for (let n = 1; n <= maxHoriz; n++) {
+                const scaleLabel = (state.horizScaleInputs[n - 1] || '').trim() || String(n);
+                horizNumHeaders += `<th class="border border-slate-300 bg-indigo-100/70 text-slate-800 font-bold text-sm sm:text-base py-1.5 min-w-[38px]">${scaleLabel}</th>`;
+            }
+
+            const horizDiagTop = (state.horizDiagTop || '').trim() || '학생 수(명)';
+            const horizDiagBottom = (state.horizDiagBottom || '').trim() || '항목';
+            const rowsHtml = state.categories.map((cat, idx) => {
+                const count = state.drawnCountsHoriz[idx] || 0;
+                const catLabel = (state.horizCategoryInputs[idx] || '').trim() || cat;
+                let cellsHtml = '';
+                for (let n = 1; n <= maxHoriz; n++) {
+                    cellsHtml += `
+                        <td class="border border-slate-300 h-11 text-center align-middle bg-white">
+                            ${n <= count ? getCircleBadgeHtml(state.selectedCircleColor, 'w-6 h-6') : ''}
+                        </td>
+                    `;
+                }
+
+                return `
+                    <tr>
+                        <th class="border border-slate-300 bg-indigo-100/70 px-3 py-2 font-bold text-slate-900 text-center text-sm sm:text-base">
+                            ${catLabel}
+                        </th>
+                        ${cellsHtml}
+                    </tr>
+                `;
+            }).join('');
+
+            horizContainer.innerHTML = `
+                <table class="w-full border-collapse border border-slate-300">
+                    <thead>
+                        <tr>
+                            <th class="border border-slate-300 bg-indigo-100/70 p-0 relative min-w-[115px] h-13">
+                                <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+                                    <line x1="0" y1="0" x2="100%" y2="100%" stroke="#94a3b8" stroke-width="1.2" />
+                                </svg>
+                                <span class="absolute top-1.5 right-2 text-[11px] font-bold text-slate-800">${horizDiagTop}</span>
+                                <span class="absolute bottom-1.5 left-2 text-[11px] font-bold text-slate-800">${horizDiagBottom}</span>
+                            </th>
+                            ${horizNumHeaders}
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+        }
+        // Step 5 & 6: 빈 표 양식 렌더링 (텍스트, 숫자, 합계, 제목 모두 학생이 직접 채움)
+        function initTableBlankArrays() {
+            const len = state.categories.length;
+            if (state.tableCategoryInputs.length !== len) {
+                state.tableCategoryInputs = Array(len).fill('');
+            }
+            if (state.tableCountInputs.length !== len) {
+                state.tableCountInputs = Array(len).fill('');
+            }
+        }
+
+        function renderTablePreview() {
+            initTableBlankArrays();
+            const titleInput = document.getElementById('table-title-input');
+            titleInput.value = state.tableTitle || '';
+
+            const head = document.getElementById('table-preview-head');
+            const body = document.getElementById('table-preview-body');
+
+            head.innerHTML = `
+                <th class="p-2 border border-slate-300 bg-indigo-100">
+                    <input type="text" value="${state.tableRowLabelTop}" oninput="updateTableBlankCell('topLabel', 0, this.value)"
+                           placeholder="항목"
+                           class="w-full text-center font-bold bg-white/90 border border-indigo-200 rounded-lg py-1.5 px-2 text-sm focus:border-indigo-600 focus:outline-none">
+                </th>
+            ` + state.categories.map((_, idx) => `
+                <th class="p-2 border border-slate-300 bg-indigo-100">
+                    <input type="text" value="${state.tableCategoryInputs[idx] || ''}" oninput="updateTableBlankCell('cat', ${idx}, this.value)"
+                           placeholder="항목 ${idx + 1}"
+                           class="w-full text-center font-bold bg-white border border-indigo-200 rounded-lg py-1.5 px-2 text-sm focus:border-indigo-600 focus:outline-none">
+                </th>
+            `).join('') + `
+                <th class="p-2 border border-slate-300 bg-indigo-200">
+                    <input type="text" value="${state.tableTotalLabel}" oninput="updateTableBlankCell('totalLabel', 0, this.value)"
+                           placeholder="합계"
+                           class="w-full text-center font-bold bg-white/90 border border-indigo-300 rounded-lg py-1.5 px-2 text-sm focus:border-indigo-600 focus:outline-none">
+                </th>
+            `;
+
+            body.innerHTML = `
+                <td class="p-2 border border-slate-300 font-bold bg-slate-50">
+                    <input type="text" value="${state.tableRowLabelBottom}" oninput="updateTableBlankCell('bottomLabel', 0, this.value)"
+                           placeholder="학생 수(명)"
+                           class="w-full text-center font-bold bg-white border border-slate-300 rounded-lg py-1.5 px-2 text-sm focus:border-indigo-600 focus:outline-none">
+                </td>
+            ` + state.categories.map((_, idx) => `
+                <td class="p-2 border border-slate-300 bg-white">
+                    <input type="number" min="0" max="22" value="${state.tableCountInputs[idx] || ''}" oninput="updateTableBlankCell('count', ${idx}, this.value)"
+                           placeholder="수"
+                           class="w-full text-center font-bold bg-white border border-slate-300 rounded-lg py-1.5 px-2 text-base focus:border-indigo-600 focus:outline-none">
+                </td>
+            `).join('') + `
+                <td class="p-2 border border-slate-300 font-black text-indigo-700 bg-indigo-50">
+                    <input type="number" min="0" max="22" value="${state.tableTotalInput || ''}" oninput="updateTableBlankCell('total', 0, this.value)"
+                           placeholder="합계"
+                           class="w-full text-center font-black text-indigo-700 bg-white border border-indigo-300 rounded-lg py-1.5 px-2 text-base focus:border-indigo-600 focus:outline-none">
+                </td>
+            `;
+        }
+
+        function updateTableBlankCell(type, idx, val) {
+            if (type === 'topLabel') state.tableRowLabelTop = val;
+            else if (type === 'bottomLabel') state.tableRowLabelBottom = val;
+            else if (type === 'totalLabel') state.tableTotalLabel = val;
+            else if (type === 'cat') state.tableCategoryInputs[idx] = val;
+            else if (type === 'count') state.tableCountInputs[idx] = val;
+            else if (type === 'total') state.tableTotalInput = val;
+        }
+
+        function isTableFormComplete() {
+            if (!(state.tableTitle || '').trim()) return false;
+            const catsMatch = state.categories.every((cat, idx) => (state.tableCategoryInputs[idx] || '').trim() === cat);
+            const countsMatch = state.userCounts.every((cnt, idx) => parseInt(state.tableCountInputs[idx], 10) === cnt);
+            const totalMatch = parseInt(state.tableTotalInput, 10) === participantCount();
+            return catsMatch && countsMatch && totalMatch;
+        }
+
+        function buildCompletedTableHtml() {
+            const topLabel = (state.tableRowLabelTop || '').trim() || '항목';
+            const bottomLabel = (state.tableRowLabelBottom || '').trim() || '학생 수(명)';
+            const totalLabel = (state.tableTotalLabel || '').trim() || '합계';
+
+            const headHtml = `<th class="p-2.5 border border-slate-300 bg-indigo-100/80">${topLabel}</th>` +
+                state.categories.map((c, idx) => `<th class="p-2.5 border border-slate-300 bg-indigo-100/80">${(state.tableCategoryInputs[idx] || '').trim() || c}</th>`).join('') +
+                `<th class="p-2.5 border border-slate-300 bg-indigo-100/80">${totalLabel}</th>`;
+
+            const bodyHtml = `<td class="p-2.5 border border-slate-300 font-bold bg-indigo-50/50">${bottomLabel}</td>` +
+                state.userCounts.map((cnt, idx) => `<td class="p-2.5 border border-slate-300 bg-white">${(state.tableCountInputs[idx] || '').trim() || cnt}</td>`).join('') +
+                `<td class="p-2.5 border border-slate-300 font-bold bg-white">${(state.tableTotalInput || '').trim() || participantCount()}</td>`;
+
+            return { headHtml, bodyHtml };
+        }
+
+        function verifyTableAndGoPart2() {
+            if (!(state.tableTitle || '').trim()) {
+                showToast('⑥ 표의 제목을 먼저 써 주세요!', '✏️');
+                return;
+            }
+            const catsMatch = state.categories.every((cat, idx) => (state.tableCategoryInputs[idx] || '').trim() === cat);
+            if (!catsMatch) {
+                showToast('표의 위쪽 칸에 조사한 항목 이름들을 정확히 써 주세요!', '📋');
+                return;
+            }
+            const countsMatch = state.userCounts.every((cnt, idx) => parseInt(state.tableCountInputs[idx], 10) === cnt);
+            if (!countsMatch) {
+                showToast('항목별 학생 수를 표의 빈 칸에 정확히 적어 주세요!', '🔢');
+                return;
+            }
+            if (parseInt(state.tableTotalInput, 10) !== participantCount()) {
+                showToast('합계 칸에 실제 조사 참여 인원을 적어 주세요!', '🎯');
+                return;
+            }
+            showToast('표를 완벽하게 채웠습니다! 이제 그림그래프를 만들어 봅시다.', '🎉');
+            switchPart(2);
+        }
+
+        function updateTableTitlePreview() {
+            state.tableTitle = document.getElementById('table-title-input').value;
+        }
+
+        function updateGraphTitlePreview() {
+            const val = document.getElementById('graph-title-input').value.trim();
+            state.graphTitle = val;
+            document.getElementById('final-graph-title').textContent = val || '그림그래프 제목을 입력해 주세요';
+        }
+
+        function goP1Step(step) {
+            if (surveyLocked && step !== 2 && !(step === 3 && answeredCount() === participantCount())) { showToast("조사 보호 모드가 실행 중입니다."); return; }
+            // Step 1 -> 2 검증
+            if (step >= 2) {
+                const topicVal = document.getElementById('topic-input').value.trim();
+                if (!topicVal) {
+                    showToast('조사할 내용을 먼저 입력해 주세요!', '✏️');
+                    return;
+                }
+                state.topic = topicVal;
+                syncCategoriesFromInputs();
+                if (state.categories.some(c => !c) || new Set(state.categories.map(c => c.replace(/\s/g, "").toLowerCase())).size !== state.categories.length) { showToast("빈 항목이나 중복 항목 없이 입력하세요."); return; }
+                renderStudentsGrid();
+                document.getElementById('display-topic-s2').textContent = state.topic;
+                const options = document.getElementById('display-options-s2');
+                options.replaceChildren();
+                state.categories.forEach((category, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white border border-indigo-200 rounded-xl p-3 text-lg font-bold text-slate-800 break-words';
+                    item.textContent = `${index + 1}. ${category}`;
+                    options.appendChild(item);
+                });
+            }
+
+            // Step 2 -> 3 검증 및 분류 렌더링
+            if (step === 3) {
+                const answered = answeredCount();
+                if (answered < participantCount()) {
+                    showToast(`아직 ${participantCount() - answered}명의 자료가 비어 있습니다. 참여 학생 모두 조사해 주세요!`, '⚠️');
+                    return;
+                }
+                syncCategoriesFromInputs();
+                syncClassificationState();
+                renderClassificationBoard();
+            }
+
+            // Step 3 -> 4 검증 및 수 세기 렌더링
+            if (step === 4) {
+                const answered = answeredCount();
+                if (answered < participantCount()) {
+                    showToast(`아직 ${participantCount() - answered}명의 자료가 비어 있습니다. 참여 학생 모두 조사해 주세요!`, '⚠️');
+                    return;
+                }
+                if (!isClassificationComplete()) {
+                    showToast('참여 학생의 자료를 모두 알맞은 항목 칸으로 드래그해 분류해 주세요!', '📦');
+                    return;
+                }
+                renderCountingList();
+            }
+
+            // Step 4 -> 5 표 렌더링
+            if (step === 5) {
+                renderTablePreview();
+            }
+
+            state.p1Step = step;
+            if (step === 3) { surveyLocked = false; saveSurvey(); }
+            updateSurveyLock();
+            [1, 2, 3, 4, 5].forEach(num => {
+                const el = document.getElementById(`p1-step-${num}`);
+                if (num === step) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+            renderSteppers();
+        }
+
+        // 항목(카테고리) 관리
+        function renderCategoryInputs() {
+            const container = document.getElementById('category-inputs');
+            container.innerHTML = state.categories.map((cat, idx) => `
+                <div class="flex items-center bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5">
+                    <span class="text-xs font-bold text-indigo-500 mr-2">${idx + 1}.</span>
+                    <input type="text" value="${escapeSurvey(cat)}" placeholder="직접 입력" onchange="updateCategoryName(${idx}, this.value)" 
+                           class="w-full text-sm font-medium text-slate-800 focus:outline-none">
+                </div>
+            `).join('');
+        }
+
+        function updateCategoryName(idx, val) {
+            const clean = val.trim();
+            state.categories[idx] = clean;
+            renderStudentsGrid();
+        }
+
+        function syncCategoriesFromInputs() {
+            const inputs = document.querySelectorAll('#category-inputs input');
+            inputs.forEach((inp, idx) => {
+                state.categories[idx] = inp.value.trim();
+            });
+        }
+
+        function addCategoryInput() {
+            if (state.categories.length >= 6) {
+                showToast('항목은 최대 6개까지 만들 수 있습니다.', '⚠️');
+                return;
+            }
+            state.categories.push('');
+            state.userCounts.push(0);
+            renderCategoryInputs();
+            renderStudentsGrid();
+        }
+
+        function removeCategoryInput() {
+            if (state.categories.length <= 2) {
+                showToast('최소 2개 이상의 항목이 필요합니다.', '⚠️');
+                return;
+            }
+            const removedIdx = state.categories.length - 1;
+            state.categories.pop();
+            state.userCounts.pop();
+            // 삭제된 항목을 선택한 학생은 초기화
+            state.studentResponses = state.studentResponses.map(r => r === removedIdx ? null : r);
+            renderCategoryInputs();
+            renderStudentsGrid();
+            updateHeaderCount();
+        }
+
+        // 22명 학생 조사 그리드
+        function renderStudentsGrid() {
+            const grid = document.getElementById('students-grid');
+            grid.innerHTML = state.studentResponses.map((respIdx, studentIdx) => {
+                if (excluded.has(studentIdx)) return `<div class="p-2 rounded-xl border bg-slate-100 text-slate-500"><span>${studentLabel(studentIdx)} · 조사 제외</span><button onclick="toggleExcluded(${studentIdx})" class="block text-xs text-indigo-700 font-bold mt-2">복구</button></div>`;
+                const hasResp = respIdx !== null && state.categories[respIdx] !== undefined;
+                const label = hasResp ? state.categories[respIdx] : '미조사';
+                const cardStyle = hasResp 
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900' 
+                    : 'bg-white border-slate-200 text-slate-400 hover:border-indigo-300';
+
+                return `
+                    <div class="flex flex-col gap-1"><button onclick="openStudentModal(${studentIdx})" class="p-2.5 rounded-xl border-2 text-left transition flex flex-col justify-between ${cardStyle}">
+                        <span class="text-xs font-bold ${hasResp ? 'text-indigo-600' : 'text-slate-400'}">${studentLabel(studentIdx)}</span>
+                        <span class="text-sm font-bold truncate mt-1">${escapeSurvey(label)}</span>
+                    </button><button onclick="toggleExcluded(${studentIdx})" class="text-xs text-rose-700 bg-rose-50 rounded p-1">조사 제외</button>${hasResp ? `<button onclick="cancelResponse(${studentIdx})" class="text-xs text-amber-800 bg-amber-100 rounded p-1">응답 취소</button>` : ""}</div>
+                `;
+            }).join('');
+        }
+
+        function toggleExcluded(i) {
+            if (surveyLocked && prompt('조사 대상 변경 비밀번호') !== String.fromCharCode(49,49,49,49)) return;
+            if (!excluded.has(i) && participantCount() <= 1) { showToast('최소 한 명은 참여해야 합니다.'); return; }
+            if (!confirm(studentLabel(i) + (excluded.has(i) ? ' 학생을 복구할까요?' : ' 학생을 조사에서 제외할까요? 기존 응답도 삭제됩니다.'))) return;
+            if (excluded.has(i)) excluded.delete(i); else excluded.add(i);
+            state.studentResponses[i] = null; state.classifiedAssignments[i] = null;
+            renderStudentsGrid(); updateHeaderCount(); saveSurvey();
+        }
+        function cancelResponse(i) {
+            if (!confirm(studentLabel(i) + ' 학생의 응답을 취소할까요?')) return;
+            state.studentResponses[i] = null; state.classifiedAssignments[i] = null;
+            renderStudentsGrid(); updateHeaderCount(); saveSurvey();
+        }
+        let activeStudentIdx = null;
+        function openStudentModal(studentIdx) {
+            if (!surveyLocked) { showToast("먼저 조사 시작하기를 누르세요."); return; }
+            if (state.studentResponses[studentIdx] !== null && !confirm("이미 조사한 학생입니다. 응답을 수정할까요?")) return;
+            activeStudentIdx = studentIdx;
+            document.getElementById('modal-student-title').textContent = `${studentLabel(studentIdx)}의 조사 결과 선택`;
+            const optionsDiv = document.getElementById('modal-options');
+            optionsDiv.innerHTML = state.categories.map((cat, catIdx) => `
+                <button onclick="selectStudentResponse(${catIdx})" class="p-3 rounded-xl border-2 border-indigo-100 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-700 text-sm transition">
+                    ${escapeSurvey(cat)}
+                </button>
+            `).join('');
+            document.getElementById('student-modal').classList.remove('hidden');
+        }
+
+        function closeStudentModal() {
+            document.getElementById('student-modal').classList.add('hidden');
+            activeStudentIdx = null;
+        }
+
+        function selectStudentResponse(catIdx) {
+            if (activeStudentIdx !== null) {
+                if (!confirm(studentLabel(activeStudentIdx) + " : " + state.categories[catIdx] + " 선택을 확정할까요?")) return;
+                state.studentResponses[activeStudentIdx] = catIdx;
+                saveSurvey();
+                // 응답이 바뀌면 해당 학생의 분류 상태 초기화
+                state.classifiedAssignments[activeStudentIdx] = null;
+                renderStudentsGrid();
+                updateHeaderCount();
+            }
+            closeStudentModal();
+        }
+
+        function autoFill22Students() {
+            syncCategoriesFromInputs();
+            const catCount = state.categories.length;
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                // 약간 자연스러운 분포를 위해 가중치 랜덤
+                const rand = Math.floor(Math.random() * catCount);
+                state.studentResponses[i] = rand;
+            }
+            state.classifiedAssignments = Array(TOTAL_STUDENTS).fill(null);
+            state.selectedCardStudentIdx = null;
+            renderStudentsGrid();
+            updateHeaderCount();
+            showToast('22명 학생의 가상 조사 자료가 채워졌습니다!', '🎲');
+        }
+
+        function reset22Students() {
+            state.studentResponses = Array(TOTAL_STUDENTS).fill(null);
+            state.classifiedAssignments = Array(TOTAL_STUDENTS).fill(null);
+            state.selectedCardStudentIdx = null;
+            renderStudentsGrid();
+            updateHeaderCount();
+            showToast('조사 기록이 초기화되었습니다.', '🔄');
+        }
+
+        // Step 3: 자료 분류하기 (드래그 앤 드롭 + 클릭 이동 지원)
+        function syncClassificationState() {
+            if (state.classifiedAssignments.length !== TOTAL_STUDENTS) {
+                state.classifiedAssignments = Array(TOTAL_STUDENTS).fill(null);
+            }
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                const assigned = state.classifiedAssignments[i];
+                if (assigned !== null && (assigned >= state.categories.length || state.studentResponses[i] === null)) {
+                    state.classifiedAssignments[i] = null;
+                }
+            }
+        }
+
+        function isClassificationComplete() {
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                if (excluded.has(i)) continue;
+                if (state.studentResponses[i] === null) return false;
+                if (state.classifiedAssignments[i] !== state.studentResponses[i]) return false;
+            }
+            return true;
+        }
+
+        function createDraggableCardHtml(sIdx, isPlacedCorrectly = false) {
+            const respIdx = state.studentResponses[sIdx];
+            const label = state.categories[respIdx] || '';
+            const isSelected = state.selectedCardStudentIdx === sIdx;
+            const ringCls = isSelected
+                ? 'ring-2 ring-indigo-600 bg-indigo-100 border-indigo-600 scale-105'
+                : (isPlacedCorrectly
+                    ? 'bg-white border-emerald-400 text-slate-800 hover:border-indigo-400'
+                    : 'bg-white border-amber-400 text-slate-800 hover:border-indigo-500');
+
+            return `
+                <div draggable="true"
+                     ondragstart="handleDragStart(event, ${sIdx})"
+                     onclick="handleCardClick(event, ${sIdx})"
+                     class="cursor-grab active:cursor-grabbing select-none px-3 py-1.5 rounded-xl border-2 shadow-xs text-xs font-bold flex items-center gap-1.5 transition ${ringCls}">
+                    <span class="text-indigo-600">${studentLabel(sIdx)}</span>
+                    <span class="text-slate-400">|</span>
+                    <span>${escapeSurvey(label)}</span>
+                </div>
+            `;
+        }
+
+        function renderClassificationBoard() {
+            const poolDiv = document.getElementById('unclassified-pool');
+            const unclassifiedIndices = [];
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                if (state.studentResponses[i] !== null && state.classifiedAssignments[i] === null) {
+                    unclassifiedIndices.push(i);
+                }
+            }
+
+            document.getElementById('unclassified-count').textContent = unclassifiedIndices.length;
+
+            if (unclassifiedIndices.length > 0) {
+                poolDiv.innerHTML = unclassifiedIndices.map(sIdx => createDraggableCardHtml(sIdx, false)).join('');
+            } else {
+                poolDiv.innerHTML = '<span class="text-xs font-bold text-emerald-700 py-2">🎉 참여 학생의 자료를 모두 항목별로 분류했습니다!</span>';
+            }
+
+            const board = document.getElementById('classification-board');
+            board.innerHTML = state.categories.map((cat, catIdx) => {
+                const placedStudents = [];
+                state.classifiedAssignments.forEach((assignedCat, sIdx) => {
+                    if (assignedCat === catIdx) placedStudents.push(sIdx);
+                });
+
+                return `
+                    <div ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDropToCategory(event, ${catIdx})"
+                         onclick="handleCategoryBoxClick(${catIdx})"
+                         class="bg-slate-50 border-2 border-indigo-200 hover:border-indigo-400 rounded-2xl p-4 transition min-h-[150px] flex flex-col">
+                        <div class="flex justify-between items-center border-b border-indigo-100 pb-2 mb-3">
+                            <span class="font-bold text-indigo-900 text-base">${cat}</span>
+                            <span class="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold">${placedStudents.length}개 놓임</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 flex-grow content-start">
+                            ${placedStudents.length > 0 
+                                ? placedStudents.map(sIdx => createDraggableCardHtml(sIdx, true)).join('')
+                                : '<span class="text-xs text-slate-400 my-auto mx-auto py-4">여기로 카드를 끌어다 놓으세요</span>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const unansweredCount = participantCount() - answeredCount();
+            const notice = document.getElementById('unassigned-notice');
+            if (unansweredCount > 0) notice.classList.remove('hidden');
+            else notice.classList.add('hidden');
+        }
+
+        let draggedStudentIdx = null;
+
+        function handleDragStart(event, sIdx) {
+            draggedStudentIdx = sIdx;
+            state.selectedCardStudentIdx = sIdx;
+            if (event.dataTransfer) {
+                event.dataTransfer.setData('text/plain', String(sIdx));
+                event.dataTransfer.effectAllowed = 'move';
+            }
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'move';
+            }
+            event.currentTarget.classList.add('ring-2', 'ring-indigo-400', 'bg-indigo-50/60');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/60');
+        }
+
+        function assignStudentToCategory(sIdx, targetCatIdx) {
+            const actualCatIdx = state.studentResponses[sIdx];
+            if (actualCatIdx !== targetCatIdx) {
+                const actualName = state.categories[actualCatIdx];
+                const targetName = state.categories[targetCatIdx];
+                showToast(`${studentLabel(sIdx)}의 자료는 '${actualName}'입니다. '${targetName}' 칸이 아니에요!`, '🧐');
+                return;
+            }
+            state.classifiedAssignments[sIdx] = targetCatIdx;
+            state.selectedCardStudentIdx = null;
+            renderClassificationBoard();
+        }
+
+        function handleDropToCategory(event, targetCatIdx) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/60');
+
+            let sIdx = draggedStudentIdx;
+            if (sIdx === null && event.dataTransfer) {
+                const raw = event.dataTransfer.getData('text/plain');
+                if (raw !== '') sIdx = parseInt(raw, 10);
+            }
+            draggedStudentIdx = null;
+
+            if (sIdx !== null && !isNaN(sIdx)) {
+                assignStudentToCategory(sIdx, targetCatIdx);
+            }
+        }
+
+        function handleDropToPool(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/60');
+
+            let sIdx = draggedStudentIdx;
+            if (sIdx === null && event.dataTransfer) {
+                const raw = event.dataTransfer.getData('text/plain');
+                if (raw !== '') sIdx = parseInt(raw, 10);
+            }
+            draggedStudentIdx = null;
+
+            if (sIdx !== null && !isNaN(sIdx)) {
+                state.classifiedAssignments[sIdx] = null;
+                state.selectedCardStudentIdx = null;
+                renderClassificationBoard();
+            }
+        }
+
+        function handleCardClick(event, sIdx) {
+            event.stopPropagation();
+            state.selectedCardStudentIdx = (state.selectedCardStudentIdx === sIdx) ? null : sIdx;
+            renderClassificationBoard();
+        }
+
+        function handleCategoryBoxClick(targetCatIdx) {
+            if (state.selectedCardStudentIdx !== null) {
+                assignStudentToCategory(state.selectedCardStudentIdx, targetCatIdx);
+            }
+        }
+
+        function handlePoolClick() {
+            if (state.selectedCardStudentIdx !== null) {
+                state.classifiedAssignments[state.selectedCardStudentIdx] = null;
+                state.selectedCardStudentIdx = null;
+                renderClassificationBoard();
+            }
+        }
+
+        function autoClassifyAll() {
+            for (let i = 0; i < TOTAL_STUDENTS; i++) {
+                if (state.studentResponses[i] !== null) {
+                    state.classifiedAssignments[i] = state.studentResponses[i];
+                }
+            }
+            state.selectedCardStudentIdx = null;
+            renderClassificationBoard();
+            showToast('22명의 자료가 항목별로 모두 분류되었습니다!', '✨');
+        }
+
+        function resetClassification() {
+            state.classifiedAssignments = Array(TOTAL_STUDENTS).fill(null);
+            state.selectedCardStudentIdx = null;
+            renderClassificationBoard();
+            showToast('분류된 자료를 모두 다시 꺼냈습니다.', '🔄');
+        }
+
+        function verifyClassificationAndNext() {
+            if (!isClassificationComplete()) {
+                const remaining = state.classifiedAssignments.filter((v, i) => state.studentResponses[i] !== null && v === null).length;
+                showToast(`아직 분류하지 않은 자료가 ${remaining}개 남아 있습니다. 모두 항목 칸으로 옮겨 주세요!`, '📦');
+                return;
+            }
+            showToast('자료 분류 완료! 이제 항목별로 자료의 수를 세어 봅시다.', '👏');
+            goP1Step(4);
+        }
+
+        // Step 4: 자료의 수 세기 렌더링 (동그라미 아이콘 사용)
+        function renderCountingList() {
+            if (state.userCounts.length !== state.categories.length) {
+                state.userCounts = Array(state.categories.length).fill(0);
+            }
+
+            const container = document.getElementById('counting-list');
+            container.innerHTML = state.categories.map((cat, catIdx) => {
+                const circles = state.classifiedAssignments.map((v,i) => v === catIdx ? `<span class="inline-block bg-indigo-100 border border-indigo-300 rounded-lg px-3 py-2 font-bold text-indigo-900">${studentLabel(i)}</span>` : '').join('');
+
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="font-bold text-slate-800 text-base mb-2">${cat}</div>
+                            <div class="flex flex-wrap items-center gap-1.5 min-h-[28px]">${circles || '<span class="text-xs text-slate-400">(0명)</span>'}</div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <label class="text-xs font-bold text-slate-500">자료의 수:</label>
+                            <input type="number" min="0" max="22" value="${state.userCounts[catIdx]}" 
+                                   oninput="updateUserCount(${catIdx}, this.value)"
+                                   class="w-20 p-2 text-center font-bold text-lg border-2 border-indigo-300 rounded-xl focus:border-indigo-600 focus:outline-none bg-white">
+                            <span class="font-bold text-slate-700">명</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            updateTotalCountDisplay();
+        }
+
+        function updateUserCount(catIdx, val) {
+            const num = parseInt(val, 10);
+            state.userCounts[catIdx] = isNaN(num) ? 0 : num;
+            updateTotalCountDisplay();
+        }
+
+        function updateTotalCountDisplay() {
+            const sum = state.userCounts.reduce((a, b) => a + b, 0);
+            const el = document.getElementById('user-counted-total');
+            el.textContent = sum;
+            el.className = sum === participantCount() ? 'text-2xl font-black text-emerald-600' : 'text-2xl font-black text-rose-600';
+        }
+
+        function verifyCountsAndNext() {
+            let allCorrect = true;
+            state.categories.forEach((cat, idx) => {
+                const actual = state.studentResponses.filter(r => r === idx).length;
+                if (state.userCounts[idx] !== actual) {
+                    allCorrect = false;
+                }
+            });
+
+            if (!allCorrect) {
+                showToast('항목별로 센 숫자가 실제 자료의 수와 다릅니다. 다시 세어 볼까요?', '🧐');
+                return;
+            }
+            showToast('정확하게 세었습니다! 합계 확인 완료!', '🎉');
+            goP1Step(5);
+        }
+
+        let surveyLocked = false;
+        const surveyKey = 'sh0201-protected-survey-v1';
+        function escapeSurvey(v) { return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+        function saveSurvey() { try { localStorage.setItem(surveyKey, JSON.stringify({topic:state.topic,categories:state.categories,responses:state.studentResponses,excluded:[...excluded],locked:surveyLocked})); } catch(e) { showToast('자동 저장을 사용할 수 없습니다. 새로고침하지 마세요.'); } }
+        function startSurvey() { surveyLocked=true; saveSurvey(); updateSurveyLock(); }
+        function unlockSurvey() { const pw=prompt('조사 보호 해제 비밀번호를 입력하세요.'); if(pw === null) return; if(pw !== String.fromCharCode(49,49,49,49)) { showToast('비밀번호가 올바르지 않습니다.', '⚠️'); return; } surveyLocked=false; saveSurvey(); updateSurveyLock(); }
+        function updateSurveyLock() {
+          document.getElementById('survey-start').classList.toggle('hidden',surveyLocked);
+          document.getElementById('survey-unlock').classList.toggle('hidden',!surveyLocked);
+          document.getElementById('survey-lock-status').textContent=surveyLocked?'🔒 조사 보호 중 · 응답 자동 저장':'';
+          document.querySelectorAll('#tab-part1,#tab-part2,#btn-teacher-auth,#btn-teacher-sim,#p1-step-2 button[onclick="goP1Step(1)"]').forEach(el=>{el.disabled=surveyLocked; el.classList.toggle('opacity-40',surveyLocked);});
+        }
+        // 초기 화면 렌더링
+        window.addEventListener('DOMContentLoaded', () => {
+            let restored=null; try { restored=JSON.parse(localStorage.getItem(surveyKey)); } catch(e) {}
+            if(restored && restored.locked && Array.isArray(restored.responses) && restored.responses.length===TOTAL_STUDENTS) { state.topic=restored.topic; state.categories=restored.categories; state.studentResponses=restored.responses; excluded=new Set(restored.excluded || []); surveyLocked=true; }
+            document.getElementById('topic-input').value = state.topic;
+            renderCategoryInputs(); renderStudentsGrid(); updateHeaderCount(); renderSteppers();
+            if(surveyLocked) goP1Step(2); updateSurveyLock();
+        });
+    </script>
+<dialog id="submission-dialog" style="border:0;border-radius:18px;padding:24px;width:min(92vw,420px);box-shadow:0 10px 60px #0005">
+<h2 style="font-size:22px;font-weight:bold">선생님에게 제출하기</h2><p>표와 함께 제출할 그림그래프를 선택하세요.</p>
+<label style="display:block;margin-top:12px">제출 학생 이름 <input id="submission-name" maxlength="30" style="border:1px solid #aaa;padding:8px;width:100%" required></label>
+<div style="display:flex;gap:12px;margin:16px 0"><label><input type="radio" name="submission-kind" value="vert" checked> 세로형</label><label><input type="radio" name="submission-kind" value="horiz"> 가로형</label></div>
+<p id="submission-status" role="status" style="margin:12px 0"></p><div style="display:flex;gap:10px"><button id="submission-cancel" onclick="document.getElementById('submission-dialog').close()" style="background:#e2e8f0;padding:10px;border-radius:8px">취소</button><button id="submission-send" onclick="sendSubmission()" style="background:#4f46e5;color:white;padding:10px;border-radius:8px">제출하기</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+const SUBMISSION_URL = 'https://script.google.com/macros/s/AKfycbwZvx5vNFanYcRQ-OzywMSYAAlLzsnkNDyZPfub7QylmEwezd1L2bMClHiv-2jHnn_6Fg/exec';
+function openSubmission(){document.getElementById('submission-status').textContent='';document.getElementById('submission-dialog').showModal();}
+async function sendSubmission(){
+ const name=document.getElementById('submission-name').value.trim(), status=document.getElementById('submission-status'), btn=document.getElementById('submission-send'), cancel=document.getElementById('submission-cancel');
+ if(!name){status.textContent='이름을 입력하세요.';return;}
+ const kind=document.querySelector('input[name="submission-kind"]:checked').value;
+ btn.disabled=cancel.disabled=true; status.textContent='이미지를 만들고 제출하는 중입니다…';
+ let capture;
+ try {
+ if(typeof html2canvas!=='function')throw new Error('이미지 도구를 불러오지 못했습니다.');
+ capture=document.createElement('div'); capture.style.cssText='position:absolute;left:0;top:-20000px;width:1400px;padding:40px;background:white;color:#0f172a;';
+ const heading=document.createElement('h2');heading.textContent=name+' · '+(kind==='vert'?'세로형':'가로형');heading.style.cssText='font-size:24px;font-weight:bold;margin-bottom:24px';capture.append(heading);
+ const table=document.getElementById('final-summary-table').parentElement.cloneNode(true); const graph=document.getElementById('final-pictograph-'+kind).parentElement.cloneNode(true);
+ if(kind==='horiz'){const title=document.createElement('h3');title.textContent=document.getElementById('final-graph-title').textContent;title.style.cssText='text-align:center;font-size:20px;font-weight:bold';graph.prepend(title);}
+ for(const section of [table,graph]){section.style.cssText='max-width:none;width:100%;margin:0 0 30px';section.querySelectorAll('.overflow-x-auto').forEach(el=>el.style.overflow='visible');capture.append(section);}
+ document.body.append(capture);if(document.fonts)await document.fonts.ready;
+ const canvas=await html2canvas(capture,{scale:1.5,backgroundColor:'#ffffff',logging:false});
+ const fileName=name+'_'+(state.tableTitle||'표와 그림그래프')+'_'+(kind==='vert'?'세로형':'가로형')+'.png';
+ const response=await fetch(SUBMISSION_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({fileName,image:canvas.toDataURL('image/png')})});
+ if(!response.ok)throw new Error('서버 응답 오류');const result=await response.json();if(!result.success)throw new Error(result.message||'저장 실패');status.textContent='제출이 완료되었습니다!';
+ }catch(error){status.textContent='제출 확인 실패: '+error.message+' (다시 제출하기 전에 선생님에게 저장 여부를 확인하세요.)';}finally{capture?.remove();btn.disabled=cancel.disabled=false;}
+}
+</script>
+</body>
+</html>
