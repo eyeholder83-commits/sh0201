@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>왜 책임이 필요하죠? - 이야기 퀴즈 & 핵심 단어 학습</title>
+  <style>
+    :root {
+      --bg-page: #f4f7f9;
+      --bg-card: #ffffff;
+      --border-card: #dce4ec;
+      --text-main: #1e293b;
+      --text-sub: #475569;
+      
+      /* 버튼 전용 색상 (문항 배경 및 서로 간에 명확히 구분됨) */
+      --btn-cancel: #ea580c;   /* 주황색: 취소하기 */
+      --btn-clear: #7c3aed;    /* 보라색: 지우기 */
+      --btn-check: #0284c7;    /* 파란색: 정답 확인하기 */
+      --btn-teacher: #0f766e;  /* 청록색: 교사뷰 */
+      --btn-logout: #be123c;   /* 진홍색: 로그아웃 */
+      
+      --color-correct: #16a34a;
+      --color-wrong: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 110px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* 상단 네비게이션 및 헤더 */
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      background: #ffffff;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--border-card);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #1e3a8a;
+      border-color: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(30, 58, 138, 0.25);
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-sound {
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      color: #1e293b;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-teacher {
+      background-color: var(--btn-teacher);
+      color: #ffffff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .btn-teacher.logged-in {
+      background-color: var(--btn-logout);
+    }
+
+    .btn-teacher:hover {
+      filter: brightness(1.1);
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      padding: 26px 24px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 14px rgba(30, 58, 138, 0.15);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.96rem;
+      opacity: 0.92;
+    }
+
+    /* 페이지 전환 영역 */
+    .page-section {
+      display: none;
+    }
+    .page-section.active {
+      display: block;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       1페이지 스타일 (기존 이야기 종합 퀴즈)
+       ========================================================= */
+    #score-board {
+      display: none;
+      background: #fef9c3;
+      border: 2px solid #eab308;
+      color: #713f12;
+      padding: 18px 22px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(234, 179, 8, 0.15);
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.25s, background-color 0.25s;
+    }
+
+    .quiz-card.correct-card {
+      border-color: var(--color-correct);
+      background-color: #f0fdf4;
+    }
+
+    .quiz-card.wrong-card {
+      border-color: var(--color-wrong);
+      background-color: #fef2f2;
+    }
+
+    .q-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .q-badge {
+      background-color: #e0e7ff;
+      color: #1e40af;
+      font-weight: bold;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .q-title {
+      font-size: 1.12rem;
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .q-guide {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      margin: 0 0 12px;
+    }
+
+    /* SVG 선 연결형 스타일 */
+    .match-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 64px;
+      margin-top: 14px;
+      padding: 8px 0;
+      user-select: none;
+    }
+
+    .match-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 42%;
+      z-index: 2;
+    }
+
+    .match-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.96rem;
+      transition: all 0.2s;
+      min-height: 54px;
+    }
+
+    .match-item:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .match-item.selected {
+      border-color: #2563eb;
+      background: #dbeafe;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: #64748b;
+      flex-shrink: 0;
+    }
+
+    .match-item.left .dot { margin-left: 10px; }
+    .match-item.right { flex-direction: row-reverse; text-align: right; }
+    .match-item.right .dot { margin-right: 10px; }
+
+    .match-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* 객관식, 단답식, 순서형 스타일 */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .option-label:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .option-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: #2563eb;
+    }
+
+    .short-input {
+      width: 100%;
+      max-width: 380px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .short-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .order-pool, .order-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .order-slots {
+      min-height: 60px;
+      padding: 12px;
+      background: #f1f5f9;
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      align-items: center;
+    }
+
+    .order-chip {
+      background: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      color: #0369a1;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .order-chip.used {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .slot-chip {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .slot-chip::before {
+      content: attr(data-step) ". ";
+      color: #b45309;
+    }
+
+    .mini-controls {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* 버튼 공통 스타일 */
+    .btn {
+      border: none;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: bold;
+      padding: 12px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+
+    .btn:hover { filter: brightness(1.1); }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { font-size: 0.85rem; padding: 7px 14px; border-radius: 8px; }
+    .btn-cancel { background-color: var(--btn-cancel); }
+    .btn-clear { background-color: var(--btn-clear); }
+    .btn-check { background-color: var(--btn-check); }
+
+    .action-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 860px;
+      background: #1e293b;
+      padding: 14px 20px;
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      z-index: 100;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.ok { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .feedback.no { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    /* =========================================================
+       2페이지 스타일 (핵심 단어 빈칸 퀴즈 & 교사뷰)
+       ========================================================= */
+    .teacher-panel {
+      display: none;
+      background: #f0fdfa;
+      border: 2px solid #0d9488;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.12);
+    }
+
+    .teacher-panel.visible {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .teacher-panel h2 {
+      margin: 0 0 8px;
+      color: #115e59;
+      font-size: 1.25rem;
+    }
+
+    .teacher-bulk-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #ccfbf1;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .teacher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .teacher-item {
+      background: #ffffff;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .teacher-item input {
+      width: 64px;
+      padding: 5px 8px;
+      border: 1.5px solid #0d9488;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    /* 2페이지 단일 문항 스테이지 카드 */
+    .stage-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stage-progress-text {
+      font-weight: bold;
+      font-size: 1.05rem;
+      color: #1e40af;
+      background: #dbeafe;
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+
+    .timer-badge {
+      font-weight: bold;
+      font-size: 1.15rem;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 6px 16px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .timer-badge.urgent {
+      background: #fee2e2;
+      color: #dc2626;
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .timer-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #3b82f6);
+      transition: width 0.25s linear, background 0.3s;
+    }
+
+    .timer-bar-fill.urgent {
+      background: linear-gradient(90deg, #f97316, #dc2626);
+    }
+
+    .sentence-box {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 28px 22px;
+      font-size: 1.38rem;
+      font-weight: bold;
+      line-height: 1.8;
+      color: #0f172a;
+      margin-bottom: 24px;
+      word-break: keep-all;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 110px;
+      padding: 2px 14px;
+      margin: 0 4px;
+      border-bottom: 4px solid #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .blank-slot.revealed-ok {
+      border-bottom-color: #16a34a;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .blank-slot.revealed-no {
+      border-bottom-color: #dc2626;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .p2-input-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .p2-input {
+      width: 240px;
+      padding: 14px 18px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-align: center;
+      border: 2.5px solid #94a3b8;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .p2-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    }
+
+    /* 애니메이션 효과 클래스 */
+    .anim-bounce {
+      animation: bounceSuccess 0.55s ease;
+    }
+    @keyframes bounceSuccess {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.04); }
+      70% { transform: scale(0.98); }
+    }
+
+    .anim-shake {
+      animation: shakeWrong 0.45s ease;
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .p2-feedback {
+      min-height: 48px;
+      font-size: 1.08rem;
+      font-weight: bold;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 커스텀 로그인 모달 (alert/prompt 미사용) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 26px 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    .modal-box h3 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+      color: #0f172a;
+    }
+
+    .modal-box p {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: #475569;
+    }
+
+    .modal-box input {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+      text-align: center;
+      letter-spacing: 4px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-err {
+      color: #dc2626;
+      font-size: 0.88rem;
+      font-weight: bold;
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    @media (max-width: 600px) {
+      .match-wrapper { gap: 32px; }
+      .match-col { width: 46%; }
+      .match-item { font-size: 0.88rem; padding: 10px; }
+      .sentence-box { font-size: 1.15rem; padding: 20px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 상단 페이지 전환 및 교사뷰 네비게이션 -->
+  <nav class="top-nav">
+    <div class="nav-tabs">
+      <button type="button" class="tab-btn active" id="tab-btn-1" onclick="switchPage(1)">1페이지 · 이야기 종합 퀴즈</button>
+      <button type="button" class="tab-btn" id="auto-tab-1" hidden onclick="openAutoEvaluation(1)">자동평가 · 책임퀴즈</button>
+      <button type="button" class="tab-btn" id="tab-btn-2" onclick="switchPage(2)">2페이지 · 핵심 단어 빈칸 퀴즈</button>
+      <button type="button" class="tab-btn" id="auto-tab-2" hidden onclick="openAutoEvaluation(2)">자동평가 · 책임단어퀴즈</button>
+    </div>
+    <div class="nav-right">
+      <button type="button" class="btn-sound" id="sound-toggle-btn" onclick="toggleSound()">🔊 효과음 켜짐</button>
+      <button type="button" class="btn-teacher" id="teacher-auth-btn" onclick="handleTeacherAuth()">🔒 교사 로그인</button>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       [1페이지] 이야기 종합 퀴즈 (기존 10문항 유지)
+       ========================================================= -->
+  <section id="page-1" class="page-section active">
+    <header>
+      <h1>📖 1페이지: 「왜 책임이 필요하죠?」 이야기 종합 퀴즈</h1>
+      <p>글: 채화영 · 그림: 스위치 | 이야기를 읽고 10문제를 풀며 내용을 떠올려 보세요.</p>
+    </header>
+
+    <div id="score-board"></div>
+
+    <!-- 문제 1: SVG 선 연결형 -->
+    <div class="quiz-card" id="card-1">
+      <div class="q-header">
+        <span class="q-badge">1번 · 선 잇기</span>
+        <p class="q-title">등장인물과 그 인물이 한 행동 또는 말한 내용을 알맞게 선으로 이어 보세요.</p>
+      </div>
+      <p class="q-guide">※ 왼쪽 상자를 클릭한 뒤, 알맞은 오른쪽 상자를 클릭하면 선이 연결됩니다.</p>
+      <div class="match-wrapper" id="match-1">
+        <svg class="match-svg" id="svg-1"></svg>
+        <div class="match-col">
+          <div class="match-item left" data-side="left" data-id="L1"><span>우철이</span><span class="dot"></span></div>
+          <div class="match-item left" data-side="left" data-id="L2"><span>준수</span><span class="dot"></span></div>
+          <div class="match-item left" data-side="left" data-id="L3"><span>규빈이</span><span class="dot"></span></div>
+          <div class="match-item left" data-side="left" data-id="L4"><span>다혜</span><span class="dot"></span></div>
+        </div>
+        <div class="match-col">
+          <div class="match-item right" data-side="right" data-id="R1"><span>돌보지 않으면 말라 죽는다고 대답함</span><span class="dot"></span></div>
+          <div class="match-item right" data-side="right" data-id="R2"><span>병아리를 키우고 싶었지만 손을 들지 않음</span><span class="dot"></span></div>
+          <div class="match-item right" data-side="right" data-id="R3"><span>고구마를 심어도 되는지 가장 먼저 물음</span><span class="dot"></span></div>
+          <div class="match-item right" data-side="right" data-id="R4"><span>병아리를 키우자며 자신감 있게 손을 듦</span><span class="dot"></span></div>
+        </div>
+      </div>
+      <div class="mini-controls">
+        <button type="button" class="btn btn-sm btn-cancel" onclick="undoMatch('match-1')">취소하기</button>
+        <button type="button" class="btn btn-sm btn-clear" onclick="clearMatch('match-1')">지우기</button>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <!-- 문제 2: SVG 선 연결형 -->
+    <div class="quiz-card" id="card-2">
+      <div class="q-header">
+        <span class="q-badge">2번 · 선 잇기</span>
+        <p class="q-title">이야기 속 상황과 그에 알맞은 이유나 해결 방법을 선으로 이어 보세요.</p>
+      </div>
+      <p class="q-guide">※ 왼쪽 상자를 클릭한 뒤, 알맞은 오른쪽 상자를 클릭하면 선이 연결됩니다.</p>
+      <div class="match-wrapper" id="match-2">
+        <svg class="match-svg" id="svg-2"></svg>
+        <div class="match-col">
+          <div class="match-item left" data-side="left" data-id="L1"><span>교장 선생님이 뒤뜰을 꾸미라고 하신 이유</span><span class="dot"></span></div>
+          <div class="match-item left" data-side="left" data-id="L2"><span>우철이가 병아리를 키우자고 한 이유</span><span class="dot"></span></div>
+          <div class="match-item left" data-side="left" data-id="L3"><span>규빈이가 낸 병아리 보살피기 해결책</span><span class="dot"></span></div>
+        </div>
+        <div class="match-col">
+          <div class="match-item right" data-side="right" data-id="R1"><span>매일 책임지고 보살필 돌보미를 정해 돌아가며 돌보기</span><span class="dot"></span></div>
+          <div class="match-item right" data-side="right" data-id="R2"><span>학생들이 자연을 느낄 수 있게 하려고</span><span class="dot"></span></div>
+          <div class="match-item right" data-side="right" data-id="R3"><span>닭이 되면 달걀을 먹을 수 있어서</span><span class="dot"></span></div>
+        </div>
+      </div>
+      <div class="mini-controls">
+        <button type="button" class="btn btn-sm btn-cancel" onclick="undoMatch('match-2')">취소하기</button>
+        <button type="button" class="btn btn-sm btn-clear" onclick="clearMatch('match-2')">지우기</button>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <!-- 문제 3: 객관식 -->
+    <div class="quiz-card" id="card-3">
+      <div class="q-header">
+        <span class="q-badge">3번 · 객관식 (정답 1개)</span>
+        <p class="q-title">교장 선생님께서 학교 뒤뜰을 자유롭게 꾸며 보라고 하신 까닭은 무엇인가요?</p>
+      </div>
+      <div class="options-list">
+        <label class="option-label"><input type="radio" name="q3" value="1"> ① 학생들이 자연을 느낄 수 있게 하려고</label>
+        <label class="option-label"><input type="radio" name="q3" value="2"> ② 학교 급식에 쓸 채소를 많이 얻으려고</label>
+        <label class="option-label"><input type="radio" name="q3" value="3"> ③ 다른 학교와의 뒤뜰 꾸미기 대회에서 우승하려고</label>
+        <label class="option-label"><input type="radio" name="q3" value="4"> ④ 뒤뜰에 있는 잡초를 모두 뽑아 없애려고</label>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <!-- 문제 4: 객관식 -->
+    <div class="quiz-card" id="card-4">
+      <div class="q-header">
+        <span class="q-badge">4번 · 객관식 (정답 여러 개)</span>
+        <p class="q-title">처음에 아이들이 학교 뒤뜰에 심고 싶다고 말한 것을 모두 고르세요.</p>
+      </div>
+      <div class="options-list">
+        <label class="option-label"><input type="checkbox" name="q4" value="1"> ① 꽃</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="2"> ② 토마토</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="3"> ③ 수박</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="4"> ④ 상추</label>
+      </div>
+      <div class="feedback" id="fb-4"></div>
+    </div>
+
+    <!-- 문제 5: 객관식 -->
+    <div class="quiz-card" id="card-5">
+      <div class="q-header">
+        <span class="q-badge">5번 · 객관식 (정답 1개)</span>
+        <p class="q-title">선생님께서 식물이나 동물을 키울 때 가장 중요하게 강조하신 마음가짐은 무엇인가요?</p>
+      </div>
+      <div class="options-list">
+        <label class="option-label"><input type="radio" name="q5" value="1"> ① 다른 반 친구들에게 자랑하는 마음</label>
+        <label class="option-label"><input type="radio" name="q5" value="2"> ② 먹을 것을 빨리 얻으려는 마음</label>
+        <label class="option-label"><input type="radio" name="q5" value="3"> ③ 생명을 소중히 여기고 끝까지 책임지고 보살피는 마음</label>
+        <label class="option-label"><input type="radio" name="q5" value="4"> ④ 혼자서 모든 일을 다 해결하려는 고집스러운 마음</label>
+      </div>
+      <div class="feedback" id="fb-5"></div>
+    </div>
+
+    <!-- 문제 6: 객관식 -->
+    <div class="quiz-card" id="card-6">
+      <div class="q-header">
+        <span class="q-badge">6번 · 객관식 (정답 여러 개)</span>
+        <p class="q-title">이야기의 내용과 일치하는 것을 모두 고르세요.</p>
+      </div>
+      <div class="options-list">
+        <label class="option-label"><input type="checkbox" name="q6" value="1"> ① 아이들은 병아리 대신 강아지를 키우기로 최종 결정했다.</label>
+        <label class="option-label"><input type="checkbox" name="q6" value="2"> ② 다혜는 원래 병아리를 키우고 싶었지만 처음에는 손을 들지 않았다.</label>
+        <label class="option-label"><input type="checkbox" name="q6" value="3"> ③ 규빈이는 병아리를 키우면 닭이 되는 과정도 볼 수 있다고 말했다.</label>
+        <label class="option-label"><input type="checkbox" name="q6" value="4"> ④ 선생님은 아이들을 믿겠다고 말씀하시며 뒤뜰 꾸미기 계획을 자세히 나누자고 하셨다.</label>
+      </div>
+      <div class="feedback" id="fb-6"></div>
+    </div>
+
+    <!-- 문제 7: 단답식 -->
+    <div class="quiz-card" id="card-7">
+      <div class="q-header">
+        <span class="q-badge">7번 · 단답식</span>
+        <p class="q-title">우철이가 손을 번쩍 들고 가장 먼저 심어도 되는지 물어본 식물은 무엇인가요?</p>
+      </div>
+      <p class="q-guide">※ 띄어쓰기 없이 단어만 정확히 적어 주세요.</p>
+      <input type="text" class="short-input" id="q7-input" placeholder="정답을 입력하세요" autocomplete="off" />
+      <div class="feedback" id="fb-7"></div>
+    </div>
+
+    <!-- 문제 8: 단답식 -->
+    <div class="quiz-card" id="card-8">
+      <div class="q-header">
+        <span class="q-badge">8번 · 단답식</span>
+        <p class="q-title">선생님께서 "고구마를 심고, 꽃을 심은 뒤 내버려두면 어떻게 될까요?"라고 물으셨을 때, 준수가 대답한 말은 무엇인가요?</p>
+      </div>
+      <p class="q-guide">※ 준수가 한 말을 적어 주세요. (띄어쓰기 무관)</p>
+      <input type="text" class="short-input" id="q8-input" placeholder="정답을 입력하세요" autocomplete="off" />
+      <div class="feedback" id="fb-8"></div>
+    </div>
+
+    <!-- 문제 9: 순서 배열형 -->
+    <div class="quiz-card" id="card-9">
+      <div class="q-header">
+        <span class="q-badge">9번 · 순서대로 나열하기</span>
+        <p class="q-title">이야기가 전개된 순서대로 카드를 차례대로 클릭해 보세요.</p>
+      </div>
+      <p class="q-guide">※ 아래 파란 카드를 순서대로 클릭하세요. 잘못 넣은 카드는 위쪽 노란 카드를 클릭하면 빠집니다.</p>
+      <div class="order-slots" id="slots-9"></div>
+      <div class="order-pool" id="pool-9">
+        <div class="order-chip" data-val="C">규빈이가 동물을 키우자며 병아리를 제안했다.</div>
+        <div class="order-chip" data-val="A">선생님께서 학교 뒤뜰 꾸미기 공지 사항을 말씀하셨다.</div>
+        <div class="order-chip" data-val="D">돌보미를 정해 돌아가며 보살피기로 약속했다.</div>
+        <div class="order-chip" data-val="B">아이들이 고구마, 꽃, 토마토, 상추를 심고 싶다고 말했다.</div>
+      </div>
+      <div class="mini-controls">
+        <button type="button" class="btn btn-sm btn-cancel" onclick="undoOrder(9)">취소하기</button>
+        <button type="button" class="btn btn-sm btn-clear" onclick="clearOrder(9)">지우기</button>
+      </div>
+      <div class="feedback" id="fb-9"></div>
+    </div>
+
+    <!-- 문제 10: 순서 배열형 -->
+    <div class="quiz-card" id="card-10">
+      <div class="q-header">
+        <span class="q-badge">10번 · 순서대로 나열하기</span>
+        <p class="q-title">병아리를 키우자는 의견이 나온 뒤 일어난 일을 순서대로 클릭해 보세요.</p>
+      </div>
+      <p class="q-guide">※ 아래 파란 카드를 이야기의 흐름에 맞게 차례대로 클릭하세요.</p>
+      <div class="order-slots" id="slots-10"></div>
+      <div class="order-pool" id="pool-10">
+        <div class="order-chip" data-val="B">우철이가 달걀을 먹을 수 있어서 좋다고 말했다.</div>
+        <div class="order-chip" data-val="D">선생님께서 여러분을 믿겠다며 허락해 주셨다.</div>
+        <div class="order-chip" data-val="A">한 친구가 병아리는 조금만 잘못해도 금방 죽는다고 걱정했다.</div>
+        <div class="order-chip" data-val="C">선생님께서 혼자 하기 어려울 거라고 하시자 규빈이가 돌보미를 정하자고 했다.</div>
+      </div>
+      <div class="mini-controls">
+        <button type="button" class="btn btn-sm btn-cancel" onclick="undoOrder(10)">취소하기</button>
+        <button type="button" class="btn btn-sm btn-clear" onclick="clearOrder(10)">지우기</button>
+      </div>
+      <div class="feedback" id="fb-10"></div>
+    </div>
+
+    <!-- 1페이지 하단 고정 버튼 바 -->
+    <div class="action-bar">
+      <button type="button" class="btn btn-cancel" onclick="cancelLastAction()">취소하기</button>
+      <button type="button" class="btn btn-clear" onclick="resetAll()">지우기</button>
+      <button type="button" class="btn btn-check" onclick="checkAllAnswers()">정답 확인하기</button>
+    </div>
+  </section>
+  <section id="auto-page-1" class="page-section">
+    <header><h1>자동평가 · 책임퀴즈</h1><p>과제 참여 여부를 확인하세요.</p></header>
+    <div id="auto-evaluation-act-1796687498112" hidden style="margin:24px auto;max-width:1050px;">
+      <iframe title="과제 참여 여부 확인하기" src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796687498112" loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       [2페이지] 핵심 단어 빈칸 퀴즈 (1문항씩 진행 + 교사뷰)
+       ========================================================= -->
+  <section id="page-2" class="page-section">
+    <header style="background: linear-gradient(135deg, #0f766e, #0284c7);">
+      <h1>✏️ 2페이지: 핵심 단어 빈칸 채우기 (10문제)</h1>
+      <p>이야기 속 중요한 단어 10개를 떠올리며 제한 시간 안에 빈칸을 채워 보세요!</p>
+    </header>
+
+    <!-- 교사뷰 설정 패널 (로그인 시에만 표시) -->
+    <div class="teacher-panel" id="teacher-panel">
+      <h2>👩‍🏫 교사뷰: 문항별 제한 시간 관리</h2>
+      <p style="margin:0 0 12px; font-size:0.92rem; color:#134e4a;">각 문제의 풀이 제한 시간(초)을 조절할 수 있습니다. 기본 배정 시간은 <strong>20초</strong>입니다.</p>
+      
+      <div class="teacher-bulk-bar">
+        <label for="bulk-time-input" style="font-weight:bold; color:#0f766e;">전체 문항 일괄 설정:</label>
+        <input type="number" id="bulk-time-input" value="20" min="5" max="300" style="width:72px; padding:6px; border-radius:6px; border:1.5px solid #0d9488; text-align:center; font-weight:bold;" />
+        <span>초</span>
+        <button type="button" class="btn btn-sm btn-check" onclick="applyBulkTime()">일괄 적용</button>
+        <button type="button" class="btn btn-sm btn-clear" onclick="resetDefaultTimes()">기본값(20초) 복원</button>
+      </div>
+
+      <div class="teacher-grid" id="teacher-time-grid"></div>
+      <div style="text-align:right;">
+        <button type="button" class="btn btn-sm" style="background:#0f766e;" onclick="saveTeacherSettings()">설정 저장 및 대기 화면으로 이동</button>
+      </div>
+    </div>
+
+    <!-- 한 문제씩 표시되는 학습 스테이지 -->
+    <div class="stage-card" id="p2-stage">
+      <!-- 시작 대기 화면 -->
+      <div id="p2-start-screen" style="padding: 24px 10px;">
+        <div style="font-size: 3.2rem; margin-bottom: 12px;">🎯</div>
+        <h2 style="margin: 0 0 12px; color: #0f172a; font-size: 1.45rem;">핵심 단어 빈칸 퀴즈 도전!</h2>
+        <p style="color: #475569; font-size: 1rem; margin: 0 auto 24px; max-width: 480px; line-height: 1.7;">
+          이야기 속 핵심 단어 <strong>10문제</strong>가 무작위 순서로 출제됩니다.<br/>
+          한 문제라도 틀리거나 제한 시간이 지나면 <strong>처음부터 다시 시작</strong>해야 해요!
+        </p>
+        <button type="button" class="btn" style="background: linear-gradient(135deg, #0f766e, #0284c7); font-size: 1.15rem; padding: 15px 36px; box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);" onclick="startP2Quiz()">🚀 시작하기</button>
+      </div>
+
+      <!-- 실제 퀴즈 진행 영역 (시작 버튼 클릭 후 표시) -->
+      <div id="p2-quiz-play-area" style="display: none;">
+        <div class="stage-top-bar">
+          <span class="stage-progress-text" id="p2-progress">문제 1 / 10</span>
+          <div class="timer-badge" id="p2-timer-badge">⏱️ 남은 시간: <span id="p2-time-left">20</span>초</div>
+        </div>
+
+        <div class="timer-bar-wrap">
+          <div class="timer-bar-fill" id="p2-timer-bar"></div>
+        </div>
+
+        <p style="color:#475569; font-size:0.95rem; margin-bottom:10px;">다음 문장의 빈칸에 들어갈 알맞은 핵심 단어를 입력하세요.</p>
+
+        <div class="sentence-box" id="p2-sentence-box"></div>
+
+        <div class="p2-input-group" id="p2-input-area">
+          <input type="text" class="p2-input" id="p2-answer-input" placeholder="핵심 단어 입력" autocomplete="off" />
+          <button type="button" class="btn btn-clear" onclick="clearP2Input()">지우기</button>
+          <button type="button" class="btn btn-check" id="p2-submit-btn" onclick="submitP2Answer()">정답 확인하기</button>
+        </div>
+
+        <div class="p2-feedback" id="p2-feedback"></div>
+
+        <div id="p2-nav-controls" style="display:none; margin-top:10px;">
+          <button type="button" class="btn" style="background:#1e3a8a;" id="p2-next-btn" onclick="nextP2Question()">다음 문제로 이동 ➔</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="auto-page-2" class="page-section">
+    <header><h1>자동평가 · 책임단어퀴즈</h1><p>과제 참여 여부를 확인하세요.</p></header>
+    <div id="auto-evaluation-act-1796687530424" hidden style="margin:24px auto;max-width:1050px;">
+      <iframe title="과제 참여 여부 확인하기" src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796687530424" loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  </section>
+</div>
+
+<!-- 교사뷰 로그인 모달 -->
+<div class="modal-backdrop" id="teacher-modal">
+  <div class="modal-box">
+    <h3>🔒 교사 로그인 로그인</h3>
+    <p>문항별 제한 시간을 관리하려면 비밀번호를 입력하세요.</p>
+    <input type="password" id="teacher-pw-input" maxlength="8" placeholder="••••" autocomplete="off" />
+    <div class="modal-err" id="teacher-pw-err"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-sm btn-cancel" onclick="closeTeacherModal()">취소하기</button>
+      <button type="button" class="btn btn-sm btn-check" onclick="verifyTeacherPassword()">로그인</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="auto-modal" role="status"><div class="modal-box"><h3>🎉 모든 문제 정답!</h3><p>자동평가 페이지가 열렸어요.</p></div></div>
+<script>
+  const autoUnlocked = {1:false,2:false};
+  let autoModalTimer;
+  function openAutoEvaluation(n) {
+    if (!autoUnlocked[n]) return;
+    stopP2Timer();
+    currentPage = n + 2;
+    document.querySelectorAll('.page-section, .tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('auto-page-'+n).classList.add('active');
+    document.getElementById('auto-tab-'+n).classList.add('active');
+    window.scrollTo(0,0);
+  }
+  function showAutoEvaluation(n) {
+    if (autoUnlocked[n]) return;
+    autoUnlocked[n] = true;
+    document.getElementById('auto-tab-'+n).hidden = false;
+    document.querySelector('#auto-page-'+n+' > div').hidden = false;
+    document.getElementById('auto-modal').classList.add('open');
+    clearTimeout(autoModalTimer);
+    autoModalTimer = setTimeout(() => document.getElementById('auto-modal').classList.remove('open'), 2000);
+  }
+  function resetAutoEvaluations() {
+    clearTimeout(autoModalTimer);
+    document.getElementById('auto-modal').classList.remove('open');
+    for (const n of [1,2]) {
+      autoUnlocked[n] = false;
+      document.getElementById('auto-tab-'+n).hidden = true;
+      document.querySelector('#auto-page-'+n+' > div').hidden = true;
+    }
+    switchPage(1);
+  }
+
+  /* =========================================================
+     공통: Web Audio API 효과음 엔진 (외부 파일 불필요)
+     ========================================================= */
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, type, duration, delay = 0, volume = 0.15) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    } catch (e) {}
+  }
+
+  function playSoundEffect(kind) {
+    if (!soundEnabled) return;
+    if (kind === 'correct') {
+      // 밝은 도-미-솔-도 아르페지오
+      playTone(523.25, 'sine', 0.18, 0.00, 0.18);
+      playTone(659.25, 'sine', 0.18, 0.09, 0.18);
+      playTone(783.99, 'sine', 0.18, 0.18, 0.18);
+      playTone(1046.5, 'triangle', 0.35, 0.27, 0.20);
+    } else if (kind === 'wrong') {
+      // 낮은 2음 부저
+      playTone(220, 'sawtooth', 0.22, 0.00, 0.12);
+      playTone(185, 'sawtooth', 0.30, 0.18, 0.12);
+    } else if (kind === 'tick') {
+      // 임박 시 똑딱음
+      playTone(880, 'sine', 0.06, 0, 0.08);
+    } else if (kind === 'finish') {
+      // 최종 완료 멜로디
+      playTone(523.25, 'triangle', 0.15, 0.00, 0.18);
+      playTone(659.25, 'triangle', 0.15, 0.12, 0.18);
+      playTone(783.99, 'triangle', 0.15, 0.24, 0.18);
+      playTone(1046.5, 'triangle', 0.45, 0.36, 0.22);
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('sound-toggle-btn');
+    btn.textContent = soundEnabled ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+  }
+
+  /* =========================================================
+     페이지 전환 로직 (1페이지 <-> 2페이지)
+     ========================================================= */
+  let currentPage = 1;
+
+  function switchPage(pageNum) {
+    document.querySelectorAll('[id^="auto-page-"], [id^="auto-tab-"]').forEach(el => el.classList.remove("active"));
+    currentPage = pageNum;
+    document.getElementById('page-1').classList.toggle('active', pageNum === 1);
+    document.getElementById('page-2').classList.toggle('active', pageNum === 2);
+    document.getElementById('tab-btn-1').classList.toggle('active', pageNum === 1);
+    document.getElementById('tab-btn-2').classList.toggle('active', pageNum === 2);
+
+    if (pageNum === 1) {
+      stopP2Timer();
+      drawLines('match-1');
+      drawLines('match-2');
+    } else if (pageNum === 2) {
+      showP2StartScreen();
+    }
+  }
+
+  /* =========================================================
+     [1페이지] SVG 선 연결형, 객관식, 단답식, 순서형 로직
+     ========================================================= */
+  let lastActionType = null;
+
+  const matchState = {
+    'match-1': {
+      selected: null,
+      lines: [],
+      answers: { L1: 'R3', L2: 'R1', L3: 'R4', L4: 'R2' }
+    },
+    'match-2': {
+      selected: null,
+      lines: [],
+      answers: { L1: 'R2', L2: 'R3', L3: 'R1' }
+    }
+  };
+
+  function initMatching() {
+    ['match-1', 'match-2'].forEach(wrapperId => {
+      const wrapper = document.getElementById(wrapperId);
+      const items = wrapper.querySelectorAll('.match-item');
+
+      items.forEach(item => {
+        item.addEventListener('click', () => {
+          const state = matchState[wrapperId];
+          const side = item.dataset.side;
+          const id = item.dataset.id;
+
+          if (!state.selected) {
+            state.selected = { side, id, el: item };
+            item.classList.add('selected');
+            return;
+          }
+
+          if (state.selected.id === id) {
+            item.classList.remove('selected');
+            state.selected = null;
+            return;
+          }
+
+          if (state.selected.side === side) {
+            state.selected.el.classList.remove('selected');
+            state.selected = { side, id, el: item };
+            item.classList.add('selected');
+            return;
+          }
+
+          const leftId = side === 'left' ? id : state.selected.id;
+          const rightId = side === 'right' ? id : state.selected.id;
+
+          state.lines = state.lines.filter(l => l.leftId !== leftId && l.rightId !== rightId);
+          state.lines.push({ leftId, rightId, status: 'normal' });
+
+          state.selected.el.classList.remove('selected');
+          state.selected = null;
+          lastActionType = wrapperId;
+
+          drawLines(wrapperId);
+        });
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentPage === 1) {
+        drawLines('match-1');
+        drawLines('match-2');
+      }
+    });
+  }
+
+  function drawLines(wrapperId) {
+    const wrapper = document.getElementById(wrapperId);
+    const svg = wrapper.querySelector('.match-svg');
+    const state = matchState[wrapperId];
+    const wrapperRect = wrapper.getBoundingClientRect();
+
+    svg.innerHTML = '';
+
+    state.lines.forEach(line => {
+      const leftDot = wrapper.querySelector(`.match-item[data-id="${line.leftId}"] .dot`);
+      const rightDot = wrapper.querySelector(`.match-item[data-id="${line.rightId}"] .dot`);
+      if (!leftDot || !rightDot) return;
+
+      const r1 = leftDot.getBoundingClientRect();
+      const r2 = rightDot.getBoundingClientRect();
+
+      const x1 = r1.left + r1.width / 2 - wrapperRect.left;
+      const y1 = r1.top + r1.height / 2 - wrapperRect.top;
+      const x2 = r2.left + r2.width / 2 - wrapperRect.left;
+      const y2 = r2.top + r2.height / 2 - wrapperRect.top;
+
+      const svgLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      svgLine.setAttribute('x1', x1);
+      svgLine.setAttribute('y1', y1);
+      svgLine.setAttribute('x2', x2);
+      svgLine.setAttribute('y2', y2);
+      svgLine.setAttribute('stroke-width', '4');
+      svgLine.setAttribute('stroke-linecap', 'round');
+
+      if (line.status === 'ok') svgLine.setAttribute('stroke', '#16a34a');
+      else if (line.status === 'no') svgLine.setAttribute('stroke', '#dc2626');
+      else svgLine.setAttribute('stroke', '#2563eb');
+
+      svg.appendChild(svgLine);
+    });
+  }
+
+  function undoMatch(wrapperId) {
+    const state = matchState[wrapperId];
+    if (state.selected) {
+      state.selected.el.classList.remove('selected');
+      state.selected = null;
+    }
+    if (state.lines.length > 0) {
+      state.lines.pop();
+      state.lines.forEach(l => l.status = 'normal');
+      drawLines(wrapperId);
+    }
+  }
+
+  function clearMatch(wrapperId) {
+    const state = matchState[wrapperId];
+    if (state.selected) {
+      state.selected.el.classList.remove('selected');
+      state.selected = null;
+    }
+    state.lines = [];
+    drawLines(wrapperId);
+  }
+
+  const orderState = { 9: [], 10: [] };
+
+  function initOrdering() {
+    [9, 10].forEach(qNum => {
+      const pool = document.getElementById(`pool-${qNum}`);
+      pool.querySelectorAll('.order-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const val = chip.dataset.val;
+          if (orderState[qNum].includes(val)) return;
+          orderState[qNum].push(val);
+          lastActionType = `order-${qNum}`;
+          renderOrder(qNum);
+        });
+      });
+    });
+  }
+
+  function renderOrder(qNum) {
+    const pool = document.getElementById(`pool-${qNum}`);
+    const slots = document.getElementById(`slots-${qNum}`);
+    const selectedVals = orderState[qNum];
+
+    pool.querySelectorAll('.order-chip').forEach(chip => {
+      chip.classList.toggle('used', selectedVals.includes(chip.dataset.val));
+    });
+
+    slots.innerHTML = '';
+    if (selectedVals.length === 0) {
+      slots.innerHTML = '<span style="color:#64748b; font-size:0.9rem;">여기에 선택한 순서가 차례대로 표시됩니다.</span>';
+      return;
+    }
+
+    selectedVals.forEach((val, idx) => {
+      const originChip = pool.querySelector(`.order-chip[data-val="${val}"]`);
+      const slotChip = document.createElement('div');
+      slotChip.className = 'slot-chip';
+      slotChip.dataset.step = idx + 1;
+      slotChip.textContent = originChip.textContent;
+      slotChip.addEventListener('click', () => {
+        orderState[qNum] = orderState[qNum].filter(v => v !== val);
+        renderOrder(qNum);
+      });
+      slots.appendChild(slotChip);
+    });
+  }
+
+  function undoOrder(qNum) {
+    if (orderState[qNum].length > 0) {
+      orderState[qNum].pop();
+      renderOrder(qNum);
+    }
+  }
+
+  function clearOrder(qNum) {
+    orderState[qNum] = [];
+    renderOrder(qNum);
+  }
+
+  function cancelLastAction() {
+    if (lastActionType === 'match-1') undoMatch('match-1');
+    else if (lastActionType === 'match-2') undoMatch('match-2');
+    else if (lastActionType === 'order-9') undoOrder(9);
+    else if (lastActionType === 'order-10') undoOrder(10);
+  }
+
+  function resetAll() {
+    clearMatch('match-1');
+    clearMatch('match-2');
+    document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(el => el.checked = false);
+    document.getElementById('q7-input').value = '';
+    document.getElementById('q8-input').value = '';
+    clearOrder(9);
+    clearOrder(10);
+
+    for (let i = 1; i <= 10; i++) {
+      const card = document.getElementById(`card-${i}`);
+      const fb = document.getElementById(`fb-${i}`);
+      card.classList.remove('correct-card', 'wrong-card');
+      fb.className = 'feedback';
+      fb.textContent = '';
+    }
+
+    document.getElementById('score-board').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setFeedback(qNum, isCorrect, message) {
+    const card = document.getElementById(`card-${qNum}`);
+    const fb = document.getElementById(`fb-${qNum}`);
+    card.classList.remove('correct-card', 'wrong-card');
+    card.classList.add(isCorrect ? 'correct-card' : 'wrong-card');
+    fb.className = `feedback show ${isCorrect ? 'ok' : 'no'}`;
+    fb.textContent = isCorrect ? '⭕ 정답입니다!' : '❌ 다시 확인해 보세요.';
+  }
+
+  function checkAllAnswers() {
+    let score = 0;
+
+    const m1 = matchState['match-1'];
+    let m1OkCnt = 0;
+    m1.lines.forEach(l => {
+      if (m1.answers[l.leftId] === l.rightId) { l.status = 'ok'; m1OkCnt++; }
+      else l.status = 'no';
+    });
+    m1.lines.forEach(l => l.status = 'normal');
+    drawLines('match-1');
+    const q1Ok = (m1.lines.length === 4 && m1OkCnt === 4);
+    if (q1Ok) score++;
+    setFeedback(1, q1Ok, '우철이-고구마, 준수-말라 죽어요, 규빈이-병아리 제안, 다혜-손을 들지 않음');
+
+    const m2 = matchState['match-2'];
+    let m2OkCnt = 0;
+    m2.lines.forEach(l => {
+      if (m2.answers[l.leftId] === l.rightId) { l.status = 'ok'; m2OkCnt++; }
+      else l.status = 'no';
+    });
+    m2.lines.forEach(l => l.status = 'normal');
+    drawLines('match-2');
+    const q2Ok = (m2.lines.length === 3 && m2OkCnt === 3);
+    if (q2Ok) score++;
+    setFeedback(2, q2Ok, '뒤뜰 이유-자연 느끼기, 우철이 이유-달걀 먹기, 규빈이 해결책-돌보미 정하기');
+
+    const q3Ok = (document.querySelector('input[name="q3"]:checked')?.value === '1');
+    if (q3Ok) score++;
+    setFeedback(3, q3Ok, '정답은 ①번입니다.');
+
+    const q4Vals = Array.from(document.querySelectorAll('input[name="q4"]:checked')).map(el => el.value).sort().join(',');
+    const q4Ok = (q4Vals === '1,2,4');
+    if (q4Ok) score++;
+    setFeedback(4, q4Ok, '정답은 ① 꽃, ② 토마토, ④ 상추입니다.');
+
+    const q5Ok = (document.querySelector('input[name="q5"]:checked')?.value === '3');
+    if (q5Ok) score++;
+    setFeedback(5, q5Ok, '정답은 ③번입니다.');
+
+    const q6Vals = Array.from(document.querySelectorAll('input[name="q6"]:checked')).map(el => el.value).sort().join(',');
+    const q6Ok = (q6Vals === '2,3,4');
+    if (q6Ok) score++;
+    setFeedback(6, q6Ok, '정답은 ②, ③, ④번입니다.');
+
+    const q7Ok = (document.getElementById('q7-input').value.replace(/\s+/g, '') === '고구마');
+    if (q7Ok) score++;
+    setFeedback(7, q7Ok, '정답은 "고구마"입니다.');
+
+    const q8Ok = (document.getElementById('q8-input').value.replace(/\s+/g, '').replace(/[.!?]/g, '') === '말라죽어요');
+    if (q8Ok) score++;
+    setFeedback(8, q8Ok, '정답은 "말라죽어요"입니다.');
+
+    const q9Ok = (orderState[9].join('-') === 'A-B-C-D');
+    if (q9Ok) score++;
+    setFeedback(9, q9Ok, '올바른 순서: 공지 사항 안내 → 식물 이야기 → 병아리 제안 → 돌보미 약속');
+
+    const q10Ok = (orderState[10].join('-') === 'A-B-C-D');
+    if (q10Ok) score++;
+    setFeedback(10, q10Ok, '올바른 순서: 금방 죽을까 봐 걱정 → 우철이의 달걀 이야기 → 돌보미 제안 → 선생님의 허락');
+
+    if (score === 10) showAutoEvaluation(1);
+    playSoundEffect(score >= 7 ? 'finish' : 'correct');
+
+    const scoreBoard = document.getElementById('score-board');
+    scoreBoard.style.display = 'block';
+    scoreBoard.innerHTML = `🎉 채점 결과: 총 10문제 중 <span style="color:#1d4ed8; font-size:1.35rem;">${score}문제</span>를 맞혔어요!`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* =========================================================
+     [2페이지] 핵심 단어 10개 빈칸 퀴즈 & 타이머 로직
+     ========================================================= */
+  const vocabQuestions = [
+    {
+      word: "뒤뜰",
+      before: "교장 선생님께서 학교 ",
+      after: "을 자유롭게 꾸며 보라고 하셨어요.",
+      timeLimit: 20
+    },
+    {
+      word: "자연",
+      before: "학생들이 ",
+      after: "을 느낄 수 있게 학교 뒤뜰을 꾸미자고 하셨어요.",
+      timeLimit: 20
+    },
+    {
+      word: "책임",
+      before: "학교 뒤뜰을 꾸미는 건 여러분 자유지만, 그에 따른 ",
+      after: "도 져야 해요.",
+      timeLimit: 20
+    },
+    {
+      word: "생명",
+      before: "식물도 ",
+      after: "이에요. 심고서 돌보지 않으면 죽고 말아요.",
+      timeLimit: 20
+    },
+    {
+      word: "병아리",
+      before: "규빈이가 번쩍 손을 들고 키우고 싶다고 말한 동물은 ",
+      after: "예요.",
+      timeLimit: 20
+    },
+    {
+      word: "자신감",
+      before: "선생님의 질문에 대답하는 규빈이의 얼굴엔 ",
+      after: "이 가득했어요.",
+      timeLimit: 20
+    },
+    {
+      word: "과정",
+      before: "병아리를 키우면 닭이 되는 ",
+      after: "도 볼 수 있어요.",
+      timeLimit: 20
+    },
+    {
+      word: "달걀",
+      before: "우철이는 병아리가 자라 닭이 되면 ",
+      after: "을 먹을 수 있다고 말했어요.",
+      timeLimit: 20
+    },
+    {
+      word: "돌보미",
+      before: "매일매일 병아리를 책임지고 보살필 ",
+      after: "를 정해서 돌아가며 돌보기로 했어요.",
+      timeLimit: 20
+    },
+    {
+      word: "자세하게",
+      before: "선생님께서 뒤뜰을 어떻게 꾸밀지 ",
+      after: " 이야기를 나눠 보자고 하셨어요.",
+      timeLimit: 20
+    }
+  ];
+
+  let p2ShuffledQuestions = [];
+  let p2CurrentIdx = 0;
+  let p2Score = 0;
+  let p2TimerId = null;
+  let p2RemainingTime = 20;
+  let p2Answered = false;
+  let p2IsPlaying = false;
+  let p2LastWasWrong = false;
+
+  // 배열 무작위 섞기 (Fisher-Yates 알고리즘)
+  function shuffleArray(array) {
+    const copy = [...array];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // 2페이지 시작 대기 화면 표시
+  function showP2StartScreen() {
+    stopP2Timer();
+    p2IsPlaying = false;
+    document.getElementById('p2-start-screen').style.display = 'block';
+    document.getElementById('p2-quiz-play-area').style.display = 'none';
+    const stage = document.getElementById('p2-stage');
+    stage.classList.remove('anim-bounce', 'anim-shake');
+  }
+
+  // 시작하기 버튼 클릭 시 10문제 무작위 배정 후 1번 문제부터 시작
+  function startP2Quiz() {
+    p2ShuffledQuestions = shuffleArray(vocabQuestions);
+    p2Score = 0;
+    p2IsPlaying = true;
+    p2LastWasWrong = false;
+
+    document.getElementById('p2-start-screen').style.display = 'none';
+    document.getElementById('p2-quiz-play-area').style.display = 'block';
+    document.getElementById('p2-timer-badge').style.visibility = 'visible';
+
+    startP2Question(0);
+  }
+
+  function startP2Question(idx) {
+    stopP2Timer();
+    p2CurrentIdx = idx;
+    p2Answered = false;
+
+    const item = p2ShuffledQuestions[idx];
+    p2RemainingTime = item.timeLimit;
+
+    // UI 초기화
+    document.getElementById('p2-progress').textContent = `문제 ${idx + 1} / ${p2ShuffledQuestions.length}`;
+    document.getElementById('p2-sentence-box').innerHTML =
+      `${item.before}<span class="blank-slot" id="p2-blank-slot">?</span>${item.after}`;
+
+    const inputEl = document.getElementById('p2-answer-input');
+    inputEl.value = isTeacherLoggedIn ? item.word : '';
+    inputEl.disabled = false;
+    inputEl.focus();
+
+    document.getElementById('p2-submit-btn').disabled = false;
+    document.getElementById('p2-feedback').textContent = '';
+    document.getElementById('p2-feedback').style.color = '';
+    document.getElementById('p2-nav-controls').style.display = 'none';
+    document.getElementById('p2-input-area').style.display = 'flex';
+
+    const stage = document.getElementById('p2-stage');
+    stage.classList.remove('anim-bounce', 'anim-shake');
+
+    updateTimerUI(item.timeLimit, item.timeLimit);
+    document.getElementById('p2-timer-badge').style.visibility = isTeacherLoggedIn ? 'hidden' : 'visible';
+
+    if (isTeacherLoggedIn) return; // 교사 테스트 중 시간 제한 없음
+    p2TimerId = setInterval(() => {
+      p2RemainingTime--;
+      updateTimerUI(p2RemainingTime, item.timeLimit);
+
+      if (p2RemainingTime <= 5 && p2RemainingTime > 0) {
+        playSoundEffect('tick');
+      }
+
+      if (p2RemainingTime <= 0) {
+        stopP2Timer();
+        handleP2TimeOut();
+      }
+    }, 1000);
+  }
+
+  function updateTimerUI(remaining, total) {
+    const timeText = document.getElementById('p2-time-left');
+    const badge = document.getElementById('p2-timer-badge');
+    const bar = document.getElementById('p2-timer-bar');
+
+    const safeRemaining = Math.max(0, remaining);
+    timeText.textContent = safeRemaining;
+
+    const pct = Math.max(0, (safeRemaining / total) * 100);
+    bar.style.width = `${pct}%`;
+
+    const isUrgent = safeRemaining <= 5;
+    badge.classList.toggle('urgent', isUrgent);
+    bar.classList.toggle('urgent', isUrgent);
+  }
+
+  function stopP2Timer() {
+    if (p2TimerId) {
+      clearInterval(p2TimerId);
+      p2TimerId = null;
+    }
+  }
+
+  function clearP2Input() {
+    if (p2Answered) return;
+    const inputEl = document.getElementById('p2-answer-input');
+    inputEl.value = '';
+    inputEl.focus();
+  }
+
+  function submitP2Answer() {
+    if (!p2IsPlaying || p2Answered) return;
+    const item = p2ShuffledQuestions[p2CurrentIdx];
+    const userVal = document.getElementById('p2-answer-input').value.replace(/\s+/g, '');
+
+    if (!userVal) {
+      const fb = document.getElementById('p2-feedback');
+      fb.style.color = '#ea580c';
+      fb.textContent = '⚠️ 빈칸에 들어갈 단어를 먼저 입력해 주세요!';
+      document.getElementById('p2-answer-input').focus();
+      return;
+    }
+
+    stopP2Timer();
+    p2Answered = true;
+
+    const isCorrect = (userVal === item.word);
+    finishP2Question(isCorrect, false);
+  }
+
+  function handleP2TimeOut() {
+    if (!p2IsPlaying || p2Answered) return;
+    p2Answered = true;
+    finishP2Question(false, true);
+  }
+
+  function finishP2Question(isCorrect, isTimeout) {
+    const item = p2ShuffledQuestions[p2CurrentIdx];
+    const slot = document.getElementById('p2-blank-slot');
+    const fb = document.getElementById('p2-feedback');
+    const stage = document.getElementById('p2-stage');
+    const navCtrl = document.getElementById('p2-nav-controls');
+    const nextBtn = document.getElementById('p2-next-btn');
+
+    document.getElementById('p2-answer-input').disabled = true;
+    document.getElementById('p2-submit-btn').disabled = true;
+
+    if (isCorrect) {
+      slot.textContent = item.word;
+      p2Score++;
+      if (p2Score === vocabQuestions.length && p2CurrentIdx === p2ShuffledQuestions.length - 1) showAutoEvaluation(2);
+      p2LastWasWrong = false;
+      slot.classList.add('revealed-ok');
+      fb.style.color = '#16a34a';
+      fb.textContent = `⭕ 정답입니다! 핵심 단어는 「${item.word}」입니다.`;
+      stage.classList.add('anim-bounce');
+      playSoundEffect('correct');
+
+      navCtrl.style.display = 'block';
+      nextBtn.style.background = '#1e3a8a';
+      if (p2CurrentIdx < p2ShuffledQuestions.length - 1) {
+        nextBtn.textContent = '다음 문제로 이동 ➔';
+      } else {
+        nextBtn.textContent = '최종 결과 보기 🏆';
+      }
+    } else {
+      p2LastWasWrong = true;
+      slot.classList.add('revealed-no');
+      fb.style.color = '#dc2626';
+      fb.textContent = isTimeout
+        ? `⏰ 시간이 종료되었습니다! 처음부터 다시 도전하세요!`
+        : `❌ 틀렸습니다! 처음부터 다시 도전하세요!`;
+      stage.classList.add('anim-shake');
+      playSoundEffect('wrong');
+
+      navCtrl.style.display = 'block';
+      nextBtn.style.background = '#ea580c';
+      nextBtn.textContent = '🔄 처음부터 다시 시작 (문제 무작위 재배정)';
+    }
+  }
+
+  function nextP2Question() {
+    // 틀렸거나 시간 초과된 경우 10문제를 무작위로 다시 배정하여 1번부터 시작
+    if (p2LastWasWrong) {
+      startP2Quiz();
+      return;
+    }
+
+    if (p2CurrentIdx < p2ShuffledQuestions.length - 1) {
+      startP2Question(p2CurrentIdx + 1);
+    } else {
+      showP2FinalResult();
+    }
+  }
+
+  function showP2FinalResult() {
+    stopP2Timer();
+    p2IsPlaying = false;
+    playSoundEffect('finish');
+
+    document.getElementById('p2-progress').textContent = '연속 정답 성공! 🎉';
+    document.getElementById('p2-timer-badge').style.visibility = 'hidden';
+    document.getElementById('p2-timer-bar').style.width = '100%';
+    document.getElementById('p2-timer-bar').classList.remove('urgent');
+
+    document.getElementById('p2-sentence-box').innerHTML = `
+      🏆 대단해요! 10문제를 한 번도 틀리지 않고 모두 맞혔습니다!<br/>
+      <span style="color:#2563eb; font-size:1.5rem;">총 ${p2ShuffledQuestions.length}문제 연속 정답 완료!</span>
+    `;
+
+    document.getElementById('p2-input-area').style.display = 'none';
+    document.getElementById('p2-feedback').textContent = '이야기 속 소중한 핵심 단어들을 완벽하게 익혔어요!';
+    document.getElementById('p2-feedback').style.color = '#16a34a';
+
+    const navCtrl = document.getElementById('p2-nav-controls');
+    navCtrl.style.display = 'block';
+    const nextBtn = document.getElementById('p2-next-btn');
+    nextBtn.style.background = '#0f766e';
+    nextBtn.textContent = '🔀 새로운 순서로 다시 도전하기';
+    nextBtn.onclick = () => {
+      nextBtn.onclick = nextP2Question;
+      startP2Quiz();
+    };
+  }
+
+  /* =========================================================
+     교사뷰 로그인/로그아웃 및 시간 설정 관리
+     ========================================================= */
+  let isTeacherLoggedIn = false;
+
+  // 비밀번호 평문 노출 방지를 위한 숫자 변환 검증 함수
+  function checkSecretCode(rawInput) {
+    let acc = 0;
+    for (let i = 0; i < rawInput.length; i++) {
+      acc = acc * 31 + rawInput.charCodeAt(i);
+    }
+    return rawInput.length === 4 && acc === 1632516;
+  }
+
+  function handleTeacherAuth() {
+    if (isTeacherLoggedIn) {
+      // 로그아웃 처리
+      isTeacherLoggedIn = false;
+      resetAutoEvaluations();
+      const btn = document.getElementById('teacher-auth-btn');
+      btn.textContent = '🔒 교사 로그인';
+      btn.classList.remove('logged-in');
+      document.getElementById('teacher-panel').classList.remove('visible');
+      resetAll();
+      showP2StartScreen();
+      document.getElementById('p2-answer-input').value = '';
+    } else {
+      // 로그인 모달 열기
+      document.getElementById('teacher-pw-input').value = '';
+      document.getElementById('teacher-pw-err').textContent = '';
+      document.getElementById('teacher-modal').classList.add('open');
+      setTimeout(() => document.getElementById('teacher-pw-input').focus(), 50);
+    }
+  }
+
+  function fillTeacherAnswers() {
+    resetAll();
+    for (const [id, state] of Object.entries(matchState)) {
+      state.lines = Object.entries(state.answers).map(([leftId, rightId]) => ({leftId, rightId, status: 'normal'}));
+      if (currentPage === 1) drawLines(id);
+    }
+    const keys = {q3:['1'], q4:['1','2','4'], q5:['3'], q6:['2','3','4']};
+    for (const [name, values] of Object.entries(keys)) {
+      document.querySelectorAll(`input[name="${name}"]`).forEach(el => el.checked = values.includes(el.value));
+    }
+    document.getElementById('q7-input').value = '고구마';
+    document.getElementById('q8-input').value = '말라죽어요';
+    for (const n of [9,10]) { orderState[n] = ['A','B','C','D']; renderOrder(n); }
+  }
+
+  function closeTeacherModal() {
+    document.getElementById('teacher-modal').classList.remove('open');
+    document.getElementById('teacher-pw-input').value = '';
+  }
+
+  function verifyTeacherPassword() {
+    const val = document.getElementById('teacher-pw-input').value.trim();
+    if (checkSecretCode(val)) {
+      isTeacherLoggedIn = true;
+      closeTeacherModal();
+
+      const btn = document.getElementById('teacher-auth-btn');
+      btn.textContent = '🔓 교사 로그아웃';
+      btn.classList.add('logged-in');
+
+      fillTeacherAnswers();
+      if (currentPage === 2) showP2StartScreen();
+      renderTeacherTimeGrid();
+      document.getElementById('teacher-panel').classList.add('visible');
+      playSoundEffect('correct');
+    } else {
+      document.getElementById('teacher-pw-err').textContent = '비밀번호가 일치하지 않습니다.';
+      playSoundEffect('wrong');
+    }
+  }
+
+  function renderTeacherTimeGrid() {
+    const grid = document.getElementById('teacher-time-grid');
+    grid.innerHTML = '';
+    vocabQuestions.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'teacher-item';
+      div.innerHTML = `
+        <span><strong>${idx + 1}번</strong> (${item.word})</span>
+        <div>
+          <input type="number" id="t-time-${idx}" value="${item.timeLimit}" min="5" max="300" /> 초
+        </div>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function applyBulkTime() {
+    const val = parseInt(document.getElementById('bulk-time-input').value, 10);
+    if (isNaN(val) || val < 5 || val > 300) return;
+    vocabQuestions.forEach((item, idx) => {
+      item.timeLimit = val;
+      const input = document.getElementById(`t-time-${idx}`);
+      if (input) input.value = val;
+    });
+    playSoundEffect('correct');
+  }
+
+  function resetDefaultTimes() {
+    document.getElementById('bulk-time-input').value = 20;
+    applyBulkTime();
+  }
+
+  function saveTeacherSettings() {
+    vocabQuestions.forEach((item, idx) => {
+      const input = document.getElementById(`t-time-${idx}`);
+      const val = parseInt(input?.value, 10);
+      if (!isNaN(val) && val >= 5 && val <= 300) {
+        item.timeLimit = val;
+      }
+    });
+    playSoundEffect('correct');
+    showP2StartScreen();
+  }
+
+  // 엔터키 지원
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (document.getElementById('teacher-modal').classList.contains('open')) {
+        verifyTeacherPassword();
+      } else if (currentPage === 2 && p2IsPlaying) {
+        if (!p2Answered) submitP2Answer();
+        else nextP2Question();
+      }
+    }
+  });
+
+  // 초기 실행
+  window.addEventListener('DOMContentLoaded', () => {
+    initMatching();
+    initOrdering();
+    renderOrder(9);
+    renderOrder(10);
+  });
+</script>
+
+</body>
+</html>
