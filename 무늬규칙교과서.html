@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수학 활동지 - 무늬에서 규칙 찾기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            user-select: none;
+        }
+        /* 숫자 스피너 제거 */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* 커스텀 타일 패턴 (2번 문제용) */
+        .pattern-flower {
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pattern-dots {
+            background-color: #ffffff;
+            background-image: 
+                radial-gradient(#56985b 3px, transparent 3px),
+                radial-gradient(#eeb546 2.5px, transparent 2.5px),
+                radial-gradient(#3b3175 2px, transparent 2px),
+                radial-gradient(#8bc34a 2px, transparent 2px);
+            background-size: 28px 28px;
+            background-position: 4px 4px, 18px 6px, 20px 20px, 8px 18px;
+        }
+        .pattern-grid {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(to right, #a8d5e5 2px, transparent 2px),
+                linear-gradient(to bottom, #a8d5e5 2px, transparent 2px);
+            background-size: 6px 6px;
+        }
+        /* 오답 테두리 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .wrong-highlight {
+            border: 3px solid #ef4444 !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.3);
+            animation: shake 0.3s ease-in-out;
+        }
+        .correct-highlight {
+            border: 3px solid #22c55e !important;
+        }
+    </style>
+<style>.teacher-sim{background:#7c3aed;color:white;padding:8px 14px;border-radius:10px;font-weight:bold;margin:6px 0}.teacher-sim[hidden]{display:none!important}</style></head>
+<body class="min-h-screen flex flex-col items-center py-6 px-4 text-gray-800">
+
+    <!-- 상단 헤더 및 페이지 네비게이션 -->
+    <header class="w-full max-w-3xl bg-white rounded-2xl shadow-sm p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 border border-gray-200">
+        <div class="flex items-center gap-3">
+            <span class="bg-blue-500 text-white font-bold px-3 py-1 rounded-lg text-sm">수학 활동지</span>
+            <h1 class="text-lg sm:text-xl font-bold text-gray-800">무늬에서 규칙을 찾아봅시다</h1>
+        </div>
+        
+        <!-- 페이지 탭 버튼 -->
+        <nav class="flex flex-wrap items-center gap-2" aria-label="페이지 이동">
+            <button onclick="goToPage(1)" id="tab-1" class="px-4 py-2 rounded-xl font-bold text-sm transition-all bg-blue-500 text-white shadow-sm">
+                1쪽 (문제 1)
+            </button>
+            <button onclick="goToPage(2)" id="tab-2" class="px-4 py-2 rounded-xl font-bold text-sm transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                2쪽 (문제 2)
+            </button>
+            <button onclick="goToPage(3)" id="tab-3" class="px-4 py-2 rounded-xl font-bold text-sm transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                3쪽 (문제 3)
+            </button>
+        </nav>
+    </header>
+
+    <!-- 알림 메시지 박스 (alert 대신 사용) -->
+    <div id="toast-box" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 hidden transition-all duration-300">
+        <div id="toast-content" class="px-6 py-3 rounded-2xl shadow-lg font-bold text-white text-sm sm:text-base flex items-center gap-2">
+        </div>
+    </div>
+
+    <!-- 메인 활동지 컨테이너 -->
+    <main class="w-full max-w-3xl bg-white rounded-3xl shadow-md p-6 sm:p-10 border border-gray-200 relative">
+
+        <!-- ==================== 1페이지: 문제 1 ==================== -->
+        <section id="page-1" class="page-section block">
+            <!-- 문제 제목 -->
+            <div class="flex items-start gap-3 mb-6">
+                <div class="w-9 h-9 rounded-full rounded-br-none bg-[#5599d3] text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-sm">
+                    1
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-900 pt-0.5">벽의 무늬를 보고 규칙을 찾아봅시다.</h2>
+            </div>
+
+            <!-- 팔레트 선택 도구 (색칠하기용) -->
+            <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-sm font-bold text-blue-900">🎨 색칠할 색깔을 선택한 뒤 흰색 빈칸을 클릭하세요:</span>
+                <div class="flex items-center gap-3" id="p1-palette">
+                    <button type="button" onclick="selectP1Color('red')" data-color="red" class="p1-color-btn w-10 h-10 rounded-xl bg-[#d95338] border-4 border-gray-900 shadow-sm transition-transform scale-110" title="빨간색"></button>
+                    <button type="button" onclick="selectP1Color('yellow')" data-color="yellow" class="p1-color-btn w-10 h-10 rounded-xl bg-[#f7e052] border-2 border-gray-300 shadow-sm transition-transform hover:scale-105" title="노란색"></button>
+                    <button type="button" onclick="selectP1Color('blue')" data-color="blue" class="p1-color-btn w-10 h-10 rounded-xl bg-[#4b7bb8] border-2 border-gray-300 shadow-sm transition-transform hover:scale-105" title="파란색"></button>
+                    <button type="button" onclick="selectP1Color('white')" data-color="white" class="p1-color-btn px-3 h-10 rounded-xl bg-white border-2 border-gray-300 text-xs font-bold text-gray-600 shadow-sm hover:bg-gray-50" title="지우기">지우기</button>
+                </div>
+            </div>
+
+            <!-- 4x7 벽 무늬 그리드 -->
+            <div class="flex justify-center my-8 overflow-x-auto">
+                <div id="p1-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2 p-2 bg-gray-50 rounded-2xl border border-gray-200">
+                    <!-- JS로 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 활동 지시문 (원본 유지) -->
+            <div class="space-y-4 mt-8 text-base sm:text-lg text-gray-800">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <div class="w-full space-y-3">
+                        <p class="font-medium">규칙을 찾아 이야기해 보세요. <span class="text-sm text-blue-600 font-normal">(알맞은 말을 골라 문장을 완성해 보세요)</span></p>
+                        
+                        <!-- 규칙 문장 1: 빨간색, 노란색, 파란색이 반복됩니다. -->
+                        <div id="p1-rule-box-1" class="p-3.5 bg-amber-50/80 border-2 border-amber-200 rounded-2xl flex flex-wrap items-center gap-1.5 leading-relaxed">
+                            <select id="p1-sel-1" onchange="clearRuleHighlight('p1-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="red">빨간색</option>
+                                <option value="yellow">노란색</option>
+                                <option value="blue">파란색</option>
+                            </select>
+                            <span>,</span>
+                            <select id="p1-sel-2" onchange="clearRuleHighlight('p1-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="red">빨간색</option>
+                                <option value="yellow">노란색</option>
+                                <option value="blue">파란색</option>
+                            </select>
+                            <span>,</span>
+                            <select id="p1-sel-3" onchange="clearRuleHighlight('p1-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="red">빨간색</option>
+                                <option value="yellow">노란색</option>
+                                <option value="blue">파란색</option>
+                            </select>
+                            <span class="font-medium">이 반복됩니다.</span>
+                        </div>
+
+                        <!-- 규칙 문장 2: ↙ 방향으로 같은 색이 반복됩니다. -->
+                        <div id="p1-rule-box-2" class="p-3.5 bg-amber-50/80 border-2 border-amber-200 rounded-2xl flex flex-wrap items-center gap-2 leading-relaxed">
+                            <select id="p1-sel-dir" onchange="clearRuleHighlight('p1-rule-box-2')" class="px-3 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-lg text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">방향 선택</option>
+                                <option value="down-right">↘</option>
+                                <option value="down-left">↙</option>
+                                <option value="down">↓</option>
+                            </select>
+                            <span class="font-medium">방향으로</span>
+                            <select id="p1-sel-same" onchange="clearRuleHighlight('p1-rule-box-2')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="same">같은 색</option>
+                                <option value="diff">다른 색</option>
+                            </select>
+                            <span class="font-medium">이 반복됩니다.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <p class="font-medium">규칙에 따라 빈칸에 알맞게 색칠해 보세요. <span class="text-sm text-blue-600 font-normal">(위 그림의 흰색 칸 9개를 채워주세요)</span></p>
+                </div>
+            </div>
+
+            <!-- 하단 제출 및 이동 버튼 -->
+            <div class="mt-10 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                <button type="button" onclick="resetPage1()" class="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+                    다시 하기
+                </button>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="checkPage1()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md transition">
+                        1쪽 제출 및 채점하기
+                    </button>
+                    <button type="button" onclick="goToPage(2)" class="px-5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-900 text-white font-bold text-sm transition">
+                        다음 쪽 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2페이지: 문제 2 ==================== -->
+        <section id="page-2" class="page-section hidden">
+            <!-- 문제 제목 -->
+            <div class="flex items-start gap-3 mb-6">
+                <div class="w-9 h-9 rounded-full rounded-br-none bg-[#5599d3] text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-sm">
+                    2
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-900 pt-0.5">받침대의 무늬에서 규칙을 찾아봅시다.</h2>
+            </div>
+
+            <!-- 나무 받침대 무늬 그림 -->
+            <div class="flex justify-center my-6">
+                <div class="p-4 sm:p-5 bg-[#efd1b0] rounded-xl shadow-md border-b-4 border-r-4 border-[#d1ae88]">
+                    <div id="p2-pattern-display" class="grid grid-cols-5 border-2 border-gray-800 bg-white">
+                        <!-- JS로 5x5 타일 무늬 렌더링 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 활동 지시문 (원본 유지) -->
+            <div class="space-y-6 mt-6 text-base sm:text-lg text-gray-800">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <div class="w-full space-y-3">
+                        <p class="font-medium">규칙을 찾아 이야기해 보세요. <span class="text-sm text-blue-600 font-normal">(알맞은 방향을 고르고 반복되는 무늬 4칸을 완성하세요)</span></p>
+                        
+                        <!-- 규칙 문장 1: ↙ 방향으로 같은 그림이 있습니다. -->
+                        <div id="p2-rule-box-1" class="p-3.5 bg-slate-100 border-2 border-slate-200 rounded-2xl flex flex-wrap items-center gap-2">
+                            <select id="p2-sel-dir" onchange="clearRuleHighlight('p2-rule-box-1')" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white font-bold text-lg text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">방향 선택</option>
+                                <option value="down-right">↘</option>
+                                <option value="down-left">↙</option>
+                                <option value="right">→</option>
+                            </select>
+                            <span class="font-medium">방향으로</span>
+                            <select id="p2-sel-same" onchange="clearRuleHighlight('p2-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-slate-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="same">같은 그림</option>
+                                <option value="diff">다른 그림</option>
+                            </select>
+                            <span class="font-medium">이 있습니다.</span>
+                        </div>
+
+                        <!-- 규칙 문장 2: [꽃][점][격자][점] 가 반복됩니다. -->
+                        <button id="sim-repeat" class="teacher-sim" type="button" hidden>시뮬레이션</button>
+<div id="p2-rule-box-2" class="p-3.5 bg-slate-100 border-2 border-slate-200 rounded-2xl flex flex-wrap items-center gap-3">
+                            <div class="flex border-2 border-gray-800 bg-white rounded-md overflow-hidden shadow-xs" id="p2-repeat-slots">
+                                <!-- JS로 클릭 가능한 4개 무늬 슬롯 생성 -->
+                            </div>
+                            <span class="font-medium">가 반복됩니다.</span>
+                            <span class="text-xs text-blue-600 font-normal">(칸을 클릭하면 무늬가 바뀝니다)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <div class="w-full">
+                        <p class="font-medium mb-2">무늬를 숫자로 바꾸어 나타내 보세요.</p><button id="sim-number" class="teacher-sim" type="button" hidden>시뮬레이션</button>
+                        <p class="text-sm text-gray-600 mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                            💡 세 가지 무늬(꽃 무늬, 점 무늬, 격자 무늬)를 각각 서로 다른 한 자리 숫자(0~9)로 나타내 보세요. 같은 무늬에는 같은 숫자를 써야 합니다.
+                        </p>
+
+                        <!-- 5x5 숫자 입력 그리드 -->
+                        <div class="flex justify-center">
+                            <div id="p2-number-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2 p-3 bg-gray-50 rounded-2xl border border-gray-200">
+                                <!-- JS로 25개 숫자 입력칸 생성 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 제출 및 이동 버튼 -->
+            <div class="mt-10 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="goToPage(1)" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+                        ← 이전 쪽
+                    </button>
+                    <button type="button" onclick="resetPage2()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+                        다시 하기
+                    </button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="checkPage2()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md transition">
+                        2쪽 제출 및 채점하기
+                    </button>
+                    <button type="button" onclick="goToPage(3)" class="px-5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-900 text-white font-bold text-sm transition">
+                        다음 쪽 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3페이지: 문제 3 ==================== -->
+        <section id="page-3" class="page-section hidden">
+            <!-- 문제 제목 -->
+            <div class="flex items-start gap-3 mb-6">
+                <div class="w-9 h-9 rounded-full rounded-br-none bg-[#5599d3] text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-sm">
+                    3
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-900 pt-0.5">바닥의 무늬를 보고 규칙을 찾아봅시다.</h2>
+            </div>
+
+            <!-- 도형 및 색상 팔레트 선택기 -->
+            <div class="bg-lime-50/80 border border-lime-200 rounded-2xl p-4 mb-6 space-y-3">
+                <div class="text-sm font-bold text-lime-900">🔷 모양과 색깔을 고른 뒤 빈칸을 클릭하여 채우세요:</div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <!-- 모양 선택 -->
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200">
+                        <span class="text-xs font-bold text-gray-500 mr-1">모양:</span>
+                        <button type="button" onclick="selectP3Shape('triangle')" data-shape="triangle" class="p3-shape-btn w-9 h-9 rounded-lg bg-blue-100 border-2 border-blue-500 flex items-center justify-center font-bold text-gray-800">▲</button>
+                        <button type="button" onclick="selectP3Shape('square')" data-shape="square" class="p3-shape-btn w-9 h-9 rounded-lg bg-gray-50 border border-gray-300 flex items-center justify-center font-bold text-gray-800">■</button>
+                        <button type="button" onclick="selectP3Shape('circle')" data-shape="circle" class="p3-shape-btn w-9 h-9 rounded-lg bg-gray-50 border border-gray-300 flex items-center justify-center font-bold text-gray-800">●</button>
+                    </div>
+                    <!-- 색깔 선택 -->
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200">
+                        <span class="text-xs font-bold text-gray-500 mr-1">색깔:</span>
+                        <button type="button" onclick="selectP3Color('teal')" data-color="teal" class="p3-color-btn w-8 h-8 rounded-full bg-[#7ec4cf] border-4 border-gray-900" title="하늘색"></button>
+                        <button type="button" onclick="selectP3Color('green')" data-color="green" class="p3-color-btn w-8 h-8 rounded-full bg-[#a8cc59] border-2 border-gray-300" title="연두색"></button>
+                    </div>
+                    <!-- 지우개 -->
+                    <button type="button" onclick="selectP3Shape('none')" data-shape="none" class="p3-shape-btn px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-bold text-gray-600 hover:bg-gray-50">
+                        지우기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 상단 3x7 바닥 무늬 그리드 -->
+            <div class="flex justify-center my-6 overflow-x-auto">
+                <div id="p3-top-grid" class="grid grid-cols-7 border-2 border-[#b7d18a] bg-white">
+                    <!-- JS로 3x7 그리드 생성 (마지막 3칸은 빈칸) -->
+                </div>
+            </div>
+
+            <!-- 활동 지시문 (원본 유지) -->
+            <div class="space-y-5 mt-6 text-base sm:text-lg text-gray-800">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <div class="w-full space-y-3">
+                        <p class="font-medium">규칙을 찾아 이야기해 보세요. <span class="text-sm text-blue-600 font-normal">(알맞은 말을 골라 문장을 완성해 보세요)</span></p>
+                        
+                        <!-- 규칙 문장 1: 삼각형, 사각형, 원이 반복됩니다. -->
+                        <div id="p3-rule-box-1" class="p-3.5 bg-amber-50/80 border-2 border-amber-200 rounded-2xl flex flex-wrap items-center gap-1.5 leading-relaxed">
+                            <select id="p3-sel-shape-1" onchange="clearRuleHighlight('p3-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="triangle">삼각형</option>
+                                <option value="square">사각형</option>
+                                <option value="circle">원</option>
+                            </select>
+                            <span>,</span>
+                            <select id="p3-sel-shape-2" onchange="clearRuleHighlight('p3-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="triangle">삼각형</option>
+                                <option value="square">사각형</option>
+                                <option value="circle">원</option>
+                            </select>
+                            <span>,</span>
+                            <select id="p3-sel-shape-3" onchange="clearRuleHighlight('p3-rule-box-1')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="triangle">삼각형</option>
+                                <option value="square">사각형</option>
+                                <option value="circle">원</option>
+                            </select>
+                            <span class="font-medium">이 반복됩니다.</span>
+                        </div>
+
+                        <!-- 규칙 문장 2: → 방향으로 하늘색, 연두색이 반복됩니다. -->
+                        <div id="p3-rule-box-2" class="p-3.5 bg-amber-50/80 border-2 border-amber-200 rounded-2xl flex flex-wrap items-center gap-1.5 leading-relaxed">
+                            <span class="font-bold text-xl px-1">→</span>
+                            <span class="font-medium">방향으로</span>
+                            <select id="p3-sel-color-1" onchange="clearRuleHighlight('p3-rule-box-2')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="teal">하늘색</option>
+                                <option value="green">연두색</option>
+                            </select>
+                            <span>,</span>
+                            <select id="p3-sel-color-2" onchange="clearRuleHighlight('p3-rule-box-2')" class="px-2.5 py-1.5 rounded-lg border-2 border-amber-300 bg-white font-bold text-gray-800 focus:outline-none focus:border-blue-500">
+                                <option value="">선택</option>
+                                <option value="teal">하늘색</option>
+                                <option value="green">연두색</option>
+                            </select>
+                            <span class="font-medium">이 반복됩니다.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <p class="font-medium">규칙에 따라 빈칸에 알맞은 모양을 그리고 색칠해 보세요. <span class="text-sm text-blue-600 font-normal">(위 무늬의 마지막 3칸을 채워주세요)</span></p>
+                </div>
+
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#5599d3] font-bold mt-1">•</span>
+                    <div class="w-full">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <p class="font-medium">규칙을 정해 아래 빈칸에 무늬를 그려 보세요.</p><button id="sim-bottom" class="teacher-sim" type="button" hidden>시뮬레이션</button>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full border border-gray-200">
+                                △, □, ○ 모양과 2가지 색을 이용해 꾸며 봐.
+                            </span>
+                        </div>
+            <!-- 도형 및 색상 팔레트 선택기 -->
+            <div class="bg-lime-50/80 border border-lime-200 rounded-2xl p-4 mb-6 space-y-3">
+                <div class="text-sm font-bold text-lime-900">🔷 모양과 색깔을 고른 뒤 빈칸을 클릭하여 채우세요:</div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <!-- 모양 선택 -->
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200">
+                        <span class="text-xs font-bold text-gray-500 mr-1">모양:</span>
+                        <button type="button" onclick="selectP3Shape('triangle')" data-shape="triangle" class="p3-shape-btn w-9 h-9 rounded-lg bg-blue-100 border-2 border-blue-500 flex items-center justify-center font-bold text-gray-800">▲</button>
+                        <button type="button" onclick="selectP3Shape('square')" data-shape="square" class="p3-shape-btn w-9 h-9 rounded-lg bg-gray-50 border border-gray-300 flex items-center justify-center font-bold text-gray-800">■</button>
+                        <button type="button" onclick="selectP3Shape('circle')" data-shape="circle" class="p3-shape-btn w-9 h-9 rounded-lg bg-gray-50 border border-gray-300 flex items-center justify-center font-bold text-gray-800">●</button>
+                    </div>
+                    <!-- 색깔 선택 -->
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200">
+                        <span class="text-xs font-bold text-gray-500 mr-1">색깔:</span>
+                        <button type="button" onclick="selectP3Color('teal')" data-color="teal" class="p3-color-btn w-8 h-8 rounded-full bg-[#7ec4cf] border-4 border-gray-900" title="하늘색"></button>
+                        <button type="button" onclick="selectP3Color('green')" data-color="green" class="p3-color-btn w-8 h-8 rounded-full bg-[#a8cc59] border-2 border-gray-300" title="연두색"></button>
+                    </div>
+                    <!-- 지우개 -->
+                    <button type="button" onclick="selectP3Shape('none')" data-shape="none" class="p3-shape-btn px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-bold text-gray-600 hover:bg-gray-50">
+                        지우기
+                    </button>
+                </div>
+            </div>
+
+                        <!-- 하단 3x7 나만의 무늬 만들기 그리드 -->
+                        <div class="flex justify-center overflow-x-auto">
+                            <div id="p3-bottom-grid" class="grid grid-cols-7 border-2 border-[#b7d18a] bg-white">
+                                <!-- JS로 3x7 빈 그리드 생성 -->
+                            </div>
+                        </div>
+<button id="pattern-approve" type="button" hidden style="background:#7c3aed;color:white;padding:10px 16px;border-radius:12px;margin-top:12px;font-weight:bold">학생 무늬 직접 확인 및 정답 인정</button>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 제출 및 이동 버튼 -->
+            <div class="mt-10 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="goToPage(2)" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+                        ← 이전 쪽
+                    </button>
+                    <button type="button" onclick="resetPage3()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+                        다시 하기
+                    </button>
+                </div>
+                <button type="button" onclick="checkPage3()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md transition">
+                    3쪽 제출 및 채점하기
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* =========================================================
+           공통 상태 및 UI 유틸리티
+           ========================================================= */
+        let currentPage = 1;
+
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const content = document.getElementById('toast-content');
+            
+            content.textContent = message;
+            content.className = 'px-6 py-3.5 rounded-2xl shadow-xl font-bold text-white text-sm sm:text-base flex items-center gap-2 ';
+            
+            if (type === 'success') {
+                content.className += 'bg-green-600';
+            } else if (type === 'error') {
+                content.className += 'bg-red-500';
+            } else {
+                content.className += 'bg-gray-800';
+            }
+
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3500);
+        }
+
+        function goToPage(pageNum) {
+            if(pageNum===4 && !pageDone.every(Boolean)) return;
+            currentPage = pageNum;
+            document.querySelectorAll('.page-section').forEach((sec, idx) => {
+                if (idx + 1 === pageNum) {
+                    sec.classList.remove('hidden');
+                    sec.classList.add('block');
+                } else {
+                    sec.classList.add('hidden');
+                    sec.classList.remove('block');
+                }
+            });
+
+            // 탭 스타일 업데이트
+            for (let i = 1; i <= 4; i++) {
+                const tab = document.getElementById(`tab-${i}`);
+                if (!tab) continue;
+                if (i === pageNum) {
+                    tab.className = 'px-4 py-2 rounded-xl font-bold text-sm transition-all bg-blue-500 text-white shadow-sm';
+                } else {
+                    tab.className = 'px-4 py-2 rounded-xl font-bold text-sm transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearRuleHighlight(boxId) {
+            const box = document.getElementById(boxId);
+            if (box) {
+                box.classList.remove('wrong-highlight', 'correct-highlight');
+            }
+        }
+
+        /* =========================================================
+           1페이지: 벽의 무늬 (4행 7열)
+           규칙: 각 행은 [빨, 노, 파] 순서로 반복되며, 아래 행으로 갈수록 왼쪽으로 한 칸씩 밀림
+           ========================================================= */
+        const p1InitialGrid = [
+            ['red', 'yellow', 'blue', 'red', 'yellow', 'blue', 'red'],
+            ['yellow', 'blue', 'red', 'yellow', 'white', 'white', 'white'],
+            ['blue', 'red', 'yellow', 'blue', 'white', 'white', 'white'],
+            ['red', 'yellow', 'blue', 'red', 'white', 'white', 'white']
+        ];
+
+        // 정답 배열 (빈칸 9개 위치: 행 1~3, 열 4~6)
+        const p1Answers = {
+            '1-4': 'blue',   '1-5': 'red',    '1-6': 'yellow',
+            '2-4': 'red',    '2-5': 'yellow', '2-6': 'blue',
+            '3-4': 'yellow', '3-5': 'blue',   '3-6': 'red'
+        };
+
+        const p1ColorMap = {
+            'red': '#d95338',
+            'yellow': '#f7e052',
+            'blue': '#4b7bb8',
+            'white': '#ffffff'
+        };
+
+        let selectedP1Color = 'red';
+        let p1UserGrid = JSON.parse(JSON.stringify(p1InitialGrid));
+
+        function selectP1Color(color) {
+            selectedP1Color = color;
+            document.querySelectorAll('.p1-color-btn').forEach(btn => {
+                if (btn.dataset.color === color) {
+                    btn.classList.add('border-gray-900', 'scale-110', 'border-4');
+                    btn.classList.remove('border-gray-300', 'border-2');
+                } else {
+                    btn.classList.remove('border-gray-900', 'scale-110', 'border-4');
+                    btn.classList.add('border-gray-300', 'border-2');
+                }
+            });
+        }
+
+        function renderP1Grid() {
+            const container = document.getElementById('p1-grid');
+            container.innerHTML = '';
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const isEditable = (r >= 1 && c >= 4);
+                    const cellColor = p1UserGrid[r][c];
+                    const cell = document.createElement('div');
+                    cell.id = `p1-cell-${r}-${c}`;
+                    cell.style.backgroundColor = p1ColorMap[cellColor];
+                    
+                    let baseClass = 'w-10 h-10 sm:w-14 sm:h-14 rounded-md transition-all ';
+                    if (isEditable) {
+                        baseClass += 'border-2 border-gray-500 cursor-pointer hover:opacity-90 shadow-inner';
+                        cell.onclick = () => {
+                            p1UserGrid[r][c] = selectedP1Color;
+                            cell.style.backgroundColor = p1ColorMap[selectedP1Color];
+                            cell.classList.remove('wrong-highlight', 'correct-highlight');
+                        };
+                    } else {
+                        baseClass += 'border border-black/10';
+                    }
+                    cell.className = baseClass;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function resetPage1() {
+            p1UserGrid = JSON.parse(JSON.stringify(p1InitialGrid));
+            ['p1-sel-1', 'p1-sel-2', 'p1-sel-3', 'p1-sel-dir', 'p1-sel-same'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            ['p1-rule-box-1', 'p1-rule-box-2'].forEach(id => clearRuleHighlight(id));
+            renderP1Grid();
+            showToast('1쪽 입력 내용을 초기화했습니다.', 'info');
+        }
+
+        function checkPage1() {
+            
+            // 1. 규칙 빈칸 문장 채점
+            const box1 = document.getElementById('p1-rule-box-1');
+            const box2 = document.getElementById('p1-rule-box-2');
+            clearRuleHighlight('p1-rule-box-1');
+            clearRuleHighlight('p1-rule-box-2');
+
+            const s1 = document.getElementById('p1-sel-1').value;
+            const s2 = document.getElementById('p1-sel-2').value;
+            const s3 = document.getElementById('p1-sel-3').value;
+            const dir = document.getElementById('p1-sel-dir').value;
+            const same = document.getElementById('p1-sel-same').value;
+
+            // 반복 순서가 같으면 시작 색상과 관계없이 정답 인정
+            const rule1Ok = ['red,yellow,blue', 'yellow,blue,red', 'blue,red,yellow'].includes([s1, s2, s3].join(','));
+            // 둘째 줄은 '↙' 방향으로 '같은 색'이 반복됨
+            const rule2Ok = (dir === 'down-left' && same === 'same');
+
+            box1.classList.add(rule1Ok ? 'correct-highlight' : 'wrong-highlight');
+            box2.classList.add(rule2Ok ? 'correct-highlight' : 'wrong-highlight');
+
+            // 2. 색칠하기 빈칸 채점
+            let allFilled = true;
+            let wrongCount = 0;
+
+            for (const [key, expectedColor] of Object.entries(p1Answers)) {
+                const [r, c] = key.split('-').map(Number);
+                const userColor = p1UserGrid[r][c];
+                const cellEl = document.getElementById(`p1-cell-${r}-${c}`);
+                
+                cellEl.classList.remove('wrong-highlight', 'correct-highlight');
+
+                if (userColor === 'white') {
+                    allFilled = false;
+                    cellEl.classList.add('wrong-highlight');
+                } else if (userColor !== expectedColor) {
+                    wrongCount++;
+                    cellEl.classList.add('wrong-highlight');
+                } else {
+                    cellEl.classList.add('correct-highlight');
+                }
+            }
+
+            if (!rule1Ok || !rule2Ok || !allFilled || wrongCount > 0) {
+                setPageDone(1,false);
+                showToast('틀리거나 비어 있는 항목이 있습니다. 빨간색 테두리 부분을 다시 확인해 보세요!', 'error');
+                return;
+            }
+
+            showToast('이 페이지의 문제를 모두 맞혔어요! 🎉', 'success');
+            setPageDone(1, true);
+        }
+
+        /* =========================================================
+           2페이지: 받침대의 무늬를 숫자로 바꾸어 나타내기 (5행 5열)
+           무늬 종류: 'F'(꽃), 'D'(점), 'G'(격자)
+           ========================================================= */
+        const p2PatternMatrix = [
+            ['F', 'D', 'G', 'D', 'F'],
+            ['D', 'G', 'D', 'F', 'D'],
+            ['G', 'D', 'F', 'D', 'G'],
+            ['D', 'F', 'D', 'G', 'D'],
+            ['F', 'D', 'G', 'D', 'F']
+        ];
+
+        const flowerSVG = `
+            <svg viewBox="0 0 40 40" class="w-7 h-7 sm:w-9 sm:h-9">
+                <g fill="#f49ac1">
+                    <ellipse cx="20" cy="10" rx="4" ry="7" transform="rotate(0 20 20)"/>
+                    <ellipse cx="20" cy="10" rx="4" ry="7" transform="rotate(72 20 20)"/>
+                    <ellipse cx="20" cy="10" rx="4" ry="7" transform="rotate(144 20 20)"/>
+                    <ellipse cx="20" cy="10" rx="4" ry="7" transform="rotate(216 20 20)"/>
+                    <ellipse cx="20" cy="10" rx="4" ry="7" transform="rotate(288 20 20)"/>
+                </g>
+                <circle cx="20" cy="20" r="3" fill="#e86ea5"/>
+            </svg>
+        `;
+
+        // 2페이지 반복 마디 4칸 상태 ('none' -> 'F' -> 'D' -> 'G' 순환)
+        let p2RepeatUser = ['none', 'none', 'none', 'none'];
+        const p2CycleOrder = ['none', 'F', 'D', 'G'];
+
+        function renderP2RepeatSlots() {
+            const container = document.getElementById('p2-repeat-slots');
+            container.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const type = p2RepeatUser[i];
+                const slot = document.createElement('div');
+                slot.className = 'w-11 h-11 sm:w-14 sm:h-14 border-r last:border-r-0 border-gray-800 flex items-center justify-center cursor-pointer transition-all hover:opacity-80 ';
+                if (type === 'F') {
+                    slot.className += 'pattern-flower';
+                    slot.innerHTML = flowerSVG;
+                } else if (type === 'D') {
+                    slot.className += 'pattern-dots';
+                } else if (type === 'G') {
+                    slot.className += 'pattern-grid';
+                } else {
+                    slot.className += 'bg-gray-50 text-gray-400 text-xs font-bold';
+                    slot.textContent = '?';
+                }
+
+                slot.onclick = () => {
+                    const nextIdx = (p2CycleOrder.indexOf(p2RepeatUser[i]) + 1) % p2CycleOrder.length;
+                    p2RepeatUser[i] = p2CycleOrder[nextIdx];
+                    clearRuleHighlight('p2-rule-box-2');
+                    renderP2RepeatSlots();
+                };
+                container.appendChild(slot);
+            }
+        }
+
+        function renderPage2() {
+            const displayGrid = document.getElementById('p2-pattern-display');
+            const inputGrid = document.getElementById('p2-number-grid');
+            displayGrid.innerHTML = '';
+            inputGrid.innerHTML = '';
+            renderP2RepeatSlots();
+
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                    const type = p2PatternMatrix[r][c];
+                    
+                    // 1. 상단 무늬 그림 타일
+                    const tile = document.createElement('div');
+                    tile.className = 'w-12 h-12 sm:w-16 sm:h-16 border border-gray-700 ';
+                    if (type === 'F') {
+                        tile.className += 'pattern-flower';
+                        tile.innerHTML = flowerSVG;
+                    } else if (type === 'D') {
+                        tile.className += 'pattern-dots';
+                    } else {
+                        tile.className += 'pattern-grid';
+                    }
+                    displayGrid.appendChild(tile);
+
+                    // 2. 하단 숫자 입력 칸
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = 1;
+                    input.pattern = '[0-9]';
+                    input.inputMode = 'numeric';
+                    input.id = `p2-input-${r}-${c}`;
+                    input.dataset.pattern = type;
+                    input.className = 'w-11 h-11 sm:w-14 sm:h-14 text-center text-lg sm:text-xl font-bold rounded-xl border-2 border-gray-300 bg-white focus:outline-none focus:border-blue-500 transition-all';
+                    
+                    // 한 자리 숫자만 입력되도록 편의 처리
+                    input.addEventListener('input', function() {
+                        this.classList.remove('wrong-highlight', 'correct-highlight');
+                        this.value = this.value.replace(/[^0-9]/g, '').slice(0, 1);
+                    });
+                    inputGrid.appendChild(input);
+                }
+            }
+        }
+
+        function resetPage2() {
+            document.getElementById('p2-sel-dir').value = '';
+            document.getElementById('p2-sel-same').value = '';
+            p2RepeatUser = ['none', 'none', 'none', 'none'];
+            clearRuleHighlight('p2-rule-box-1');
+            clearRuleHighlight('p2-rule-box-2');
+            renderP2RepeatSlots();
+
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                    const inp = document.getElementById(`p2-input-${r}-${c}`);
+                    inp.value = '';
+                    inp.classList.remove('wrong-highlight', 'correct-highlight');
+                }
+            }
+            showToast('2쪽 입력 내용을 초기화했습니다.', 'info');
+        }
+
+        function checkPage2() {
+            
+            // 1. 규칙 빈칸 문장 및 4칸 반복 마디 채점
+            const box1 = document.getElementById('p2-rule-box-1');
+            const box2 = document.getElementById('p2-rule-box-2');
+            clearRuleHighlight('p2-rule-box-1');
+            clearRuleHighlight('p2-rule-box-2');
+
+            const dir = document.getElementById('p2-sel-dir').value;
+            const same = document.getElementById('p2-sel-same').value;
+            const rule1Ok = (dir === 'down-left' && same === 'same');
+
+            // 캡처 정답: [꽃, 점, 격자, 점] 가 반복됩니다.
+            const expectedRepeat = ['F', 'D', 'G', 'D'];
+            const rule2Ok = expectedRepeat.some((_, offset) => expectedRepeat.every((val, idx) => p2RepeatUser[idx] === expectedRepeat[(idx + offset) % 4]));
+
+            if (!rule1Ok) box1.classList.add('wrong-highlight');
+            if (!rule2Ok) box2.classList.add('wrong-highlight');
+
+            // Find all equally best distinct digit mappings; never reveal the mapping.
+            const inputs = Array.from(document.querySelectorAll('#p2-number-grid input'));
+            const digits = '0123456789'.split('');
+            let best = -1, maps = [];
+            for (const F of digits) for (const D of digits) for (const G of digits) {
+                if (F === D || F === G || D === G) continue;
+                const map = {F, D, G};
+                const score = inputs.filter(inp => inp.value === map[inp.dataset.pattern]).length;
+                if (score > best) { best = score; maps = [map]; }
+                else if (score === best) maps.push(map);
+            }
+            const wrongCount = 25 - best;
+            inputs.forEach(inp => {
+                inp.classList.remove('wrong-highlight', 'correct-highlight');
+                // In ambiguous cases flag all cells involved in the inconsistency.
+                if (!maps.every(map => inp.value === map[inp.dataset.pattern])) {
+                    inp.classList.add('wrong-highlight');
+                }
+            });
+
+            if (!rule1Ok || !rule2Ok || wrongCount > 0) {
+                setPageDone(2,false);
+                showToast('틀리거나 비어 있는 항목이 있습니다. 빨간색 테두리 부분을 다시 확인해 보세요!', 'error');
+            } else {
+                showToast('이 페이지의 문제를 모두 맞혔어요! 🎉', 'success');
+            setPageDone(2, true);
+            }
+        }
+
+        /* =========================================================
+           3페이지: 바닥의 무늬 (3행 7열)
+           규칙:
+           모양: 세모 -> 네모 -> 동그라미 반복 (행이 내려갈수록 왼쪽으로 한 칸씩 이동)
+           색깔: 하늘색(teal) -> 연두색(green) 번갈아 반복
+           ========================================================= */
+        // 데이터 형식: { shape: 'triangle'|'square'|'circle'|'none', color: 'teal'|'green' }
+        const p3TopInitial = [
+            [
+                {shape: 'triangle', color: 'teal'}, {shape: 'square', color: 'green'}, {shape: 'circle', color: 'teal'},
+                {shape: 'triangle', color: 'green'}, {shape: 'square', color: 'teal'}, {shape: 'circle', color: 'green'},
+                {shape: 'triangle', color: 'teal'}
+            ],
+            [
+                {shape: 'square', color: 'green'}, {shape: 'circle', color: 'teal'}, {shape: 'triangle', color: 'green'},
+                {shape: 'square', color: 'teal'}, {shape: 'circle', color: 'green'}, {shape: 'triangle', color: 'teal'},
+                {shape: 'square', color: 'green'}
+            ],
+            [
+                {shape: 'circle', color: 'teal'}, {shape: 'triangle', color: 'green'}, {shape: 'square', color: 'teal'},
+                {shape: 'circle', color: 'green'},
+                {shape: 'none', color: 'teal'}, {shape: 'none', color: 'teal'}, {shape: 'none', color: 'teal'}
+            ]
+        ];
+
+        // 3행 4, 5, 6열 정답
+        const p3TopAnswers = {
+            '2-4': {shape: 'triangle', color: 'teal'},
+            '2-5': {shape: 'square', color: 'green'},
+            '2-6': {shape: 'circle', color: 'teal'}
+        };
+
+        let p3TopUser = JSON.parse(JSON.stringify(p3TopInitial));
+        let p3BottomUser = Array.from({ length: 3 }, () =>
+            Array.from({ length: 7 }, () => ({ shape: 'none', color: 'teal' }))
+        );
+
+        let selectedP3Shape = 'triangle';
+        let selectedP3Color = 'teal';
+
+        function selectP3Shape(shape) {
+            selectedP3Shape = shape;
+            document.querySelectorAll('.p3-shape-btn').forEach(btn => {
+                if (btn.dataset.shape === shape) {
+                    btn.classList.add('bg-blue-100', 'border-blue-500', 'border-2');
+                    btn.classList.remove('bg-gray-50', 'bg-white', 'border-gray-300');
+                } else {
+                    btn.classList.remove('bg-blue-100', 'border-blue-500', 'border-2');
+                    btn.classList.add('bg-gray-50', 'border-gray-300');
+                }
+            });
+        }
+
+        function selectP3Color(color) {
+            selectedP3Color = color;
+            // 만약 지우기 상태였다면 기본 도형으로 복귀
+            if (selectedP3Shape === 'none') {
+                selectP3Shape('triangle');
+            }
+            document.querySelectorAll('.p3-color-btn').forEach(btn => {
+                if (btn.dataset.color === color) {
+                    btn.classList.add('border-gray-900', 'border-4', 'scale-110');
+                    btn.classList.remove('border-gray-300', 'border-2');
+                } else {
+                    btn.classList.remove('border-gray-900', 'border-4', 'scale-110');
+                    btn.classList.add('border-gray-300', 'border-2');
+                }
+            });
+        }
+
+        function getShapeSVG(item) {
+            if (!item || item.shape === 'none') return '';
+            const fill = item.color === 'teal' ? '#7ec4cf' : '#a8cc59';
+            if (item.shape === 'triangle') {
+                return `<svg viewBox="0 0 40 40" class="w-8 h-8 sm:w-11 sm:h-11"><polygon points="20,6 35,34 5,34" fill="${fill}"/></svg>`;
+            } else if (item.shape === 'square') {
+                return `<svg viewBox="0 0 40 40" class="w-8 h-8 sm:w-11 sm:h-11"><rect x="7" y="7" width="26" height="26" fill="${fill}"/></svg>`;
+            } else if (item.shape === 'circle') {
+                return `<svg viewBox="0 0 40 40" class="w-8 h-8 sm:w-11 sm:h-11"><circle cx="20" cy="20" r="14" fill="${fill}"/></svg>`;
+            }
+            return '';
+        }
+
+        function renderPage3() {
+            // 상단 그리드 렌더링
+            const topContainer = document.getElementById('p3-top-grid');
+            topContainer.innerHTML = '';
+
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const isEditable = (r === 2 && c >= 4);
+                    const cell = document.createElement('div');
+                    cell.id = `p3-top-${r}-${c}`;
+                    cell.className = 'w-11 h-11 sm:w-16 sm:h-16 border border-[#d6e5ba] flex items-center justify-center transition-all ' +
+                                     (isEditable ? 'bg-lime-50/40 cursor-pointer hover:bg-lime-100/60' : 'bg-white');
+                    cell.innerHTML = getShapeSVG(p3TopUser[r][c]);
+
+                    if (isEditable) {
+                        cell.onclick = () => {
+                            p3TopUser[r][c] = { shape: selectedP3Shape, color: selectedP3Color };
+                            cell.innerHTML = getShapeSVG(p3TopUser[r][c]);
+                            cell.classList.remove('wrong-highlight', 'correct-highlight');
+                        };
+                    }
+                    topContainer.appendChild(cell);
+                }
+            }
+
+            // 하단 나만의 무늬 그리드 렌더링
+            const bottomContainer = document.getElementById('p3-bottom-grid');
+            bottomContainer.innerHTML = '';
+
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const cell = document.createElement('div');
+                    cell.id = `p3-bot-${r}-${c}`;
+                    cell.className = 'w-11 h-11 sm:w-16 sm:h-16 border border-[#d6e5ba] bg-white flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-all';
+                    cell.innerHTML = getShapeSVG(p3BottomUser[r][c]);
+
+                    cell.onclick = () => {
+                        p3BottomUser[r][c] = { shape: selectedP3Shape, color: selectedP3Color };
+                        cell.innerHTML = getShapeSVG(p3BottomUser[r][c]);
+                        bottomContainer.classList.remove('wrong-highlight', 'correct-highlight');
+                    };
+                    bottomContainer.appendChild(cell);
+                }
+            }
+        }
+
+        function resetPage3() {
+            approvedPattern = null;
+            p3TopUser = JSON.parse(JSON.stringify(p3TopInitial));
+            p3BottomUser = Array.from({ length: 3 }, () =>
+                Array.from({ length: 7 }, () => ({ shape: 'none', color: 'teal' }))
+            );
+            ['p3-sel-shape-1', 'p3-sel-shape-2', 'p3-sel-shape-3', 'p3-sel-color-1', 'p3-sel-color-2'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            clearRuleHighlight('p3-rule-box-1');
+            clearRuleHighlight('p3-rule-box-2');
+            document.getElementById('p3-bottom-grid').classList.remove('wrong-highlight', 'correct-highlight');
+            renderPage3();
+            showToast('3쪽 입력 내용을 초기화했습니다.', 'info');
+        }
+
+        let approvedPattern = null;
+        function recognizesPattern(grid) {
+            // Each attribute may have its own period and direction.
+            function regular(key) {
+                const a = grid.map(row => row.map(x => x[key]));
+                // A common period in all rows, columns or diagonal lines.
+                for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+                    const lines=[];
+                    for(let r=0;r<3;r++) for(let c=0;c<7;c++) {
+                        const pr=r-dr,pc=c-dc;
+                        if(pr>=0&&pr<3&&pc>=0&&pc<7) continue;
+                        const line=[];
+                        for(let y=r,x=c;y>=0&&y<3&&x>=0&&x<7;y+=dr,x+=dc) line.push(a[y][x]);
+                        lines.push(line);
+                    }
+                    for(let period=1;period<=3;period++) {
+                        if(lines.some(l=>l.length>=2*period) && lines.every(l=>l.every((v,i)=>i<period||v===l[i-period]))) return true;
+                    }
+                }
+                // Repetition across the entire worksheet, including row boundaries.
+                const flat=a.flat();
+                for(let p=1;p<=10;p++) if(flat.every((v,i)=>i<p||v===flat[i-p])) return true;
+                return false;
+            }
+            return regular('shape') && regular('color');
+        }
+        function refreshPatternApproval() {
+            const button=document.getElementById('pattern-approve');
+            button.hidden = document.getElementById('teacher-toggle').textContent !== '교사 로그아웃';
+            document.querySelectorAll('.teacher-sim').forEach(el=>el.hidden=button.hidden);
+        }
+        function checkPage3() {
+            
+            // 1. 규칙 빈칸 문장 채점
+            const box1 = document.getElementById('p3-rule-box-1');
+            const box2 = document.getElementById('p3-rule-box-2');
+            clearRuleHighlight('p3-rule-box-1');
+            clearRuleHighlight('p3-rule-box-2');
+
+            const sh1 = document.getElementById('p3-sel-shape-1').value;
+            const sh2 = document.getElementById('p3-sel-shape-2').value;
+            const sh3 = document.getElementById('p3-sel-shape-3').value;
+            const col1 = document.getElementById('p3-sel-color-1').value;
+            const col2 = document.getElementById('p3-sel-color-2').value;
+
+            // 캡처 정답: 삼각형, 사각형, 원이 반복됩니다. / → 방향으로 하늘색, 연두색이 반복됩니다.
+            const rule1Ok = ['triangle,square,circle', 'square,circle,triangle', 'circle,triangle,square'].includes([sh1, sh2, sh3].join(','));
+            const rule2Ok = (col1 === 'teal' && col2 === 'green') || (col1 === 'green' && col2 === 'teal');
+
+            box1.classList.add(rule1Ok ? 'correct-highlight' : 'wrong-highlight');
+            box2.classList.add(rule2Ok ? 'correct-highlight' : 'wrong-highlight');
+
+            let topEmpty = 0;
+            let topWrong = 0;
+
+            // 2. 상단 빈칸 3개 채점
+            for (const [key, expected] of Object.entries(p3TopAnswers)) {
+                const [r, c] = key.split('-').map(Number);
+                const userVal = p3TopUser[r][c];
+                const cellEl = document.getElementById(`p3-top-${r}-${c}`);
+                cellEl.classList.remove('wrong-highlight', 'correct-highlight');
+
+                if (userVal.shape === 'none') {
+                    topEmpty++;
+                    cellEl.classList.add('wrong-highlight');
+                } else if (userVal.shape !== expected.shape || userVal.color !== expected.color) {
+                    topWrong++;
+                    cellEl.classList.add('wrong-highlight');
+                } else {
+                    cellEl.classList.add('correct-highlight');
+                }
+            }
+
+            // 3. 하단 나만의 규칙 무늬 확인 (세 가지 도형과 두 가지 색 사용 및 빈칸 채움 여부 확인)
+            const bottomGridEl = document.getElementById('p3-bottom-grid');
+            bottomGridEl.classList.remove('wrong-highlight', 'correct-highlight');
+            
+            let filledCount = 0;
+            const usedShapes = new Set();
+            const usedColors = new Set();
+
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const item = p3BottomUser[r][c];
+                    if (item.shape !== 'none') {
+                        filledCount++;
+                        usedShapes.add(item.shape);
+                        usedColors.add(item.color);
+                    }
+                }
+            }
+
+            let bottomOk = true;
+            let needsReview = false;
+            if (filledCount < 21 || usedShapes.size !== 3 || usedColors.size !== 2) {
+                bottomGridEl.classList.add('wrong-highlight');
+                bottomOk = false;
+            } else if (!recognizesPattern(p3BottomUser) && approvedPattern !== JSON.stringify(p3BottomUser)) {
+                bottomOk = false; needsReview = true;
+                bottomGridEl.classList.add('wrong-highlight');
+            } else {
+                bottomGridEl.classList.add('correct-highlight');
+            }
+
+            if (needsReview) {
+                setPageDone(3,false);
+                showToast('규칙을 찾기 어려워요. 무늬를 다시 확인하거나 선생님께 설명해 보세요.', 'info');
+                return;
+            }
+            if (!rule1Ok || !rule2Ok || topEmpty > 0 || topWrong > 0 || !bottomOk) {
+                setPageDone(3,false);
+                showToast('틀리거나 비어 있는 항목이 있습니다. 빨간색 테두리 부분을 다시 확인해 보세요!', 'error');
+                return;
+            }
+
+            showToast('이 페이지의 문제를 모두 맞혔어요! 🎉', 'success');
+            setPageDone(3, true);
+        }
+
+        
+const pageDone=[false,false,false];
+const checkedAnswers=[null,null,null];
+function answerState(n){
+ const fields=Array.from(document.querySelectorAll(`#page-${n} select, #page-${n} input`)).map(e=>e.value);
+ return JSON.stringify([fields,n===1?p1UserGrid:n===2?p2RepeatUser:[p3TopUser,p3BottomUser]]);
+}
+let evaluationTimer;
+function updateCompletion(){
+ for(let n=1;n<=3;n++){
+  const tab=document.getElementById(`tab-${n}`);
+  tab.innerHTML=`${n}쪽 (문제 ${n})`+(pageDone[n-1]?' <span style="display:inline-block;background:#dcfce7;color:#15803d;border-radius:50%;padding:0 5px" aria-label="완료">✓</span>':'');
+ }
+ const all=pageDone.every(Boolean), existing=document.getElementById('tab-4');
+ if(all&&!existing){
+  const tab=document.createElement('button');tab.id='tab-4';tab.type='button';tab.textContent='자동평가';tab.className='px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-600';tab.onclick=()=>goToPage(4);document.querySelector('nav').append(tab);
+  const section=document.createElement('section');section.id='page-4';section.className='page-section hidden';section.innerHTML=`<h2 class="text-xl font-bold">자동평가</h2><div id="auto-evaluation-act-1796770899628" hidden style="margin:24px auto;max-width:1050px;"><iframe title="과제 참여 여부 확인하기" src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796770899628" loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;document.querySelector('main').append(section);
+  goToPage(4);showAutoEvaluation();const modal=document.getElementById('evaluation-modal');modal.showModal();clearTimeout(evaluationTimer);evaluationTimer=setTimeout(()=>{if(modal.open)modal.close();},2000);
+ }else if(!all&&existing){if(currentPage===4)goToPage(1);existing.remove();document.getElementById('page-4').remove();const modal=document.getElementById('evaluation-modal');if(modal.open)modal.close();clearTimeout(evaluationTimer);}
+}
+function showAutoEvaluation(){if(!pageDone.every(Boolean))return;const area=document.getElementById('auto-evaluation-act-1796770899628');if(area){area.hidden=false;area.scrollIntoView({behavior:'smooth',block:'start'});}}
+function setPageDone(n,ok){pageDone[n-1]=ok;checkedAnswers[n-1]=ok?answerState(n):null;updateCompletion();}
+function invalidateChanged(){let changed=false;for(let n=1;n<=3;n++)if(pageDone[n-1]&&checkedAnswers[n-1]!==answerState(n)){pageDone[n-1]=false;checkedAnswers[n-1]=null;changed=true;}if(changed)updateCompletion();}
+function clearCompletion(){pageDone.fill(false);checkedAnswers.fill(null);updateCompletion();}
+for(const event of ['click','input','change'])document.addEventListener(event,()=>queueMicrotask(invalidateChanged));
+
+        // 초기 실행
+        window.onload = function() {
+            renderP1Grid();
+            renderPage2();
+            renderPage3();
+        };
+    </script>
+
+<style>
+#teacher-toggle{position:fixed;right:12px;top:10px;z-index:60;background:#334155;color:white;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:bold}
+#teacher-dialog{border:0;border-radius:18px;padding:24px;width:min(340px,90vw);box-shadow:0 12px 50px #0004}#teacher-dialog::backdrop{background:#0007}
+#teacher-dialog input{width:100%;border:1px solid #94a3b8;border-radius:8px;padding:10px;margin:12px 0}
+body{padding-top:52px!important}
+</style>
+<button id="teacher-toggle" type="button">교사 로그인</button>
+<dialog id="teacher-dialog"><form id="teacher-form"><h2 class="font-bold text-lg">교사 로그인</h2><input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" required><p id="teacher-error" role="alert" class="text-red-600 text-sm"></p><div class="flex justify-end gap-2 mt-3"><button type="button" id="teacher-cancel" class="bg-gray-200 px-4 py-2 rounded-lg">취소</button><button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg">로그인</button></div></form></dialog>
+<script>
+(()=>{
+let active=false, snapshot=null;
+const approve=document.getElementById('pattern-approve');
+approve.onclick=()=>{
+ if(!active||!snapshot)return;
+ const grid=snapshot.bottom, flat=grid.flat();
+ if(flat.some(x=>x.shape==='none')||new Set(flat.map(x=>x.shape)).size!==3||new Set(flat.map(x=>x.color)).size!==2){showToast('학생 답안이 기본 조건을 충족하지 않았습니다.','error');return;}
+ p3BottomUser=JSON.parse(JSON.stringify(grid));renderPage3();
+ if(confirm('화면에 표시된 학생 무늬의 규칙을 직접 확인하셨나요? 정답으로 인정할까요?')){approvedPattern=JSON.stringify(grid);showToast('학생 무늬를 정답으로 인정했습니다. 로그아웃 후 다시 채점하세요.','success');}
+};
+const $=id=>document.getElementById(id), copy=x=>JSON.parse(JSON.stringify(x));
+const toggle=$('teacher-toggle'), dialog=$('teacher-dialog'), password=$('teacher-password');
+const fields=()=>Array.from(document.querySelectorAll('main select, #p2-number-grid input'));
+function clearMarks(){document.querySelectorAll('.wrong-highlight,.correct-highlight').forEach(el=>el.classList.remove('wrong-highlight','correct-highlight')); $('toast-box').classList.add('hidden');}
+function fill(){
+ repeatIndex=numberIndex=bottomIndex=0;
+ const vals={'p1-sel-1':'red','p1-sel-2':'yellow','p1-sel-3':'blue','p1-sel-dir':'down-left','p1-sel-same':'same','p2-sel-dir':'down-left','p2-sel-same':'same','p3-sel-shape-1':'triangle','p3-sel-shape-2':'square','p3-sel-shape-3':'circle','p3-sel-color-1':'teal','p3-sel-color-2':'green'};
+ Object.entries(vals).forEach(([id,v])=>$(id).value=v);
+ Object.entries(p1Answers).forEach(([k,v])=>{const [r,c]=k.split('-').map(Number);p1UserGrid[r][c]=v;});renderP1Grid();
+ p2RepeatUser=['F','D','G','D'];renderP2RepeatSlots();
+ document.querySelectorAll('#p2-number-grid input').forEach(el=>el.value=({F:1,D:2,G:3})[el.dataset.pattern]);
+ Object.entries(p3TopAnswers).forEach(([k,v])=>{const [r,c]=k.split('-').map(Number);p3TopUser[r][c]=copy(v);});
+ p3BottomUser=Array.from({length:3},()=>Array.from({length:7},(_,c)=>({shape:['triangle','square','circle'][c%3],color:c%2?'green':'teal'})));renderPage3();clearMarks();
+}
+
+const repeatOptions = Array.from({length:4},(_,i)=>['F','D','G','D'].map((_,j)=>['F','D','G','D'][(i+j)%4]));
+let repeatIndex=0, numberIndex=0, bottomIndex=0;
+const numberOptions=[];
+for(let f=0;f<10;f++)for(let d=0;d<10;d++)for(let g=0;g<10;g++)if(new Set([f,d,g]).size===3 && !(f===1&&d===2&&g===3))numberOptions.push({F:String(f),D:String(d),G:String(g)});
+const bottomOptions=[];
+for(const direction of [0,1,2,3])for(let shift=0;shift<3;shift++)for(let colorShift=0;colorShift<2;colorShift++){
+ const grid=Array.from({length:3},(_,r)=>Array.from({length:7},(_,c)=>{const n=[c,r+c,r+6-c,r][direction];return {shape:['triangle','square','circle'][(n+shift)%3],color:(n+colorShift)%2?'green':'teal'};}));
+ if(recognizesPattern(grid)&&new Set(grid.flat().map(x=>x.shape)).size===3&&new Set(grid.flat().map(x=>x.color)).size===2)bottomOptions.push(grid);
+}
+$('sim-repeat').onclick=()=>{if(!active)return;do{repeatIndex=(repeatIndex+1)%repeatOptions.length;}while(JSON.stringify(repeatOptions[repeatIndex])===JSON.stringify(p2RepeatUser));p2RepeatUser=copy(repeatOptions[repeatIndex]);renderP2RepeatSlots();clearRuleHighlight('p2-rule-box-2');showToast('다른 정답 무늬를 표시했습니다.');};
+$('sim-number').onclick=()=>{if(!active)return;const inputs=Array.from(document.querySelectorAll('#p2-number-grid input'));let map;do{map=numberOptions[numberIndex++%numberOptions.length];}while(inputs.every(el=>el.value===map[el.dataset.pattern]));inputs.forEach(el=>{el.value=map[el.dataset.pattern];el.classList.remove('wrong-highlight','correct-highlight');});showToast('다른 정답 숫자 배열을 표시했습니다.');};
+$('sim-bottom').onclick=()=>{if(!active)return;let grid;do{grid=bottomOptions[++bottomIndex%bottomOptions.length];}while(JSON.stringify(grid)===JSON.stringify(p3BottomUser));p3BottomUser=copy(grid);renderPage3();$('p3-bottom-grid').classList.remove('wrong-highlight','correct-highlight');showToast('다른 정답 규칙을 표시했습니다.');};
+
+function logout(){
+ clearCompletion();
+ p1UserGrid=snapshot.p1;p2RepeatUser=snapshot.p2;p3TopUser=snapshot.top;p3BottomUser=snapshot.bottom;
+ renderP1Grid();renderP2RepeatSlots();renderPage3();fields().forEach(el=>el.value=snapshot.fields[el.id]??'');clearMarks();snapshot=null;active=false;toggle.textContent='교사 로그인';refreshPatternApproval();showToast('교사 모드에서 로그아웃했습니다.');
+}
+toggle.onclick=()=>{if(active){logout();return;}password.value='';$('teacher-error').textContent='';dialog.showModal();password.focus();};
+$('teacher-cancel').onclick=()=>dialog.close();
+$('teacher-form').onsubmit=async e=>{e.preventDefault();const value=password.value;password.value='';
+ let valid=false;
+ if(globalThis.crypto?.subtle){const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));valid=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')==='d283fc7ed27a618f0d8e673ffbd01c18ba8d472f095f375f93576d3ed40c4782';}
+ else {valid=value.length===4 && Array.from(value,(c,i)=>c.charCodeAt(0)^[91,37,72,19][i]).join(',')==='110,19,125,43';}
+ if(!dialog.open)return;
+ if(!valid){$('teacher-error').textContent='비밀번호가 올바르지 않습니다.';password.focus();return;}
+ snapshot={p1:copy(p1UserGrid),p2:copy(p2RepeatUser),top:copy(p3TopUser),bottom:copy(p3BottomUser),fields:Object.fromEntries(fields().map(el=>[el.id,el.value]))};
+ clearCompletion();active=true;toggle.textContent='교사 로그아웃';refreshPatternApproval();dialog.close();fill();showToast('교사 모드: 정답을 입력했습니다.','success');
+};
+dialog.addEventListener('close',()=>{password.value='';$('teacher-error').textContent='';});
+})();
+</script>
+
+<dialog id="evaluation-modal" style="border:0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 12px 50px #0004"><div style="font-size:36px">🎉</div><h2 style="font-size:24px;font-weight:bold">모든 문제 완료!</h2><p>자동평가 페이지가 열렸어요.</p></dialog><style>#evaluation-modal::backdrop{background:#0007}</style>
+</body>
+</html>
