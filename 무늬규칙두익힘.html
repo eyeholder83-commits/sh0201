@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>무늬에서 규칙을 찾아볼까요(2) - 수학익힘 86~87쪽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f7f5;
+            color: #1f2937;
+            user-select: none;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 클릭 가능한 SVG 및 버튼 호버 효과 */
+        .clickable-part {
+            cursor: pointer;
+            transition: opacity 0.15s ease, fill 0.15s ease, transform 0.1s ease;
+        }
+        .clickable-part:hover {
+            opacity: 0.85;
+        }
+        /* 오답 표시 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .wrong-box {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            animation: shake 0.3s ease-in-out;
+        }
+        .correct-box {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+        }
+        /* 말린 두루마리 배경 스타일 */
+        .scroll-paper {
+            background: linear-gradient(180deg, #e5c69b 0%, #f3dec0 15%, #f6e5cc 85%, #dfbe91 100%);
+            border-top: 3px solid #9a7b4f;
+            border-bottom: 3px solid #9a7b4f;
+            box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.2), 0 4px 10px rgba(0,0,0,0.08);
+        }
+        .scroll-roll {
+            background: linear-gradient(90deg, #c29b61 0%, #ebd1a7 45%, #b58d52 100%);
+            border: 2px solid #8c6b3d;
+        }
+    
+        #q2-squares { margin-bottom: 48px; }
+        #q2-stars { min-width: 820px; }
+        #q2-stars svg { width: 84px; height: 84px; }
+    dialog::backdrop { background: #0006; }
+[hidden]:not(dialog){display:none!important;}
+</style>
+</head>
+<body class="p-3 sm:p-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border-2 border-emerald-200 overflow-hidden">
+        <!-- 헤더 영역 -->
+        <header class="bg-emerald-600 text-white p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <span class="bg-white text-emerald-700 font-bold px-3 py-1 rounded-full text-sm shadow-sm">6. 규칙 찾기</span>
+                <h1 class="title-font text-2xl sm:text-3xl tracking-wide">무늬에서 규칙을 찾아볼까요(2)</h1>
+            </div>
+            <div class="text-emerald-100 text-sm sm:text-base font-medium bg-emerald-700/60 px-4 py-1.5 rounded-xl">
+                『수학』 134~135쪽 | 『수학익힘』 86~87쪽
+            </div>
+        </header>
+<div style="display:flex;justify-content:flex-end;padding:8px 16px;gap:10px;align-items:center"><span id="teacher-status" hidden style="color:#7c3aed;font-weight:bold">교사 테스트 모드</span><button id="teacher-toggle" type="button" onclick="toggleTeacher()" style="background:#4338ca;color:white;border-radius:9px;padding:7px 13px;font-size:14px">교사 로그인</button></div>
+<dialog id="teacher-dialog" style="margin:auto;padding:24px;border-radius:16px;max-width:90vw;box-shadow:0 10px 40px #0004"><form id="teacher-form"><h2 style="font-weight:bold;margin-bottom:12px">교사 로그인</h2><input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" required style="border:1px solid #aaa;padding:10px;border-radius:8px;width:100%"><p id="teacher-error" role="alert" style="color:#dc2626;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="document.getElementById('teacher-dialog').close()" style="padding:8px;background:#eee;border-radius:8px">취소</button><button type="submit" style="padding:8px;background:#4338ca;color:white;border-radius:8px">로그인</button></div></form></dialog>
+<nav style="display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid #ddd" aria-label="페이지 선택"><button id="worksheet-tab" type="button" onclick="switchPage(false)" style="padding:8px 16px;border-radius:8px;background:#059669;color:white">문제 풀기</button><button id="evaluation-tab" type="button" hidden onclick="switchPage(true)" style="padding:8px 16px;border-radius:8px;background:#4338ca;color:white">자동평가</button></nav>
+<div id="worksheet-page">
+        <!-- 안내 배너 -->
+        <div class="bg-amber-50 border-b border-amber-200 px-5 py-3 text-amber-900 text-sm sm:text-base flex items-center gap-2">
+            <span class="text-xl">✏️</span>
+            <p>종이 활동지에 먼저 문제를 푼 다음, 빈칸을 <strong>클릭(터치)</strong>하여 알맞은 모양이나 색을 입력해 보세요!</p>
+        </div>
+
+        <main class="p-4 sm:p-8 space-y-10">
+
+<section id="q0-card" class="border-2 border-gray-200 rounded-2xl p-5 sm:p-6"><div class="flex justify-between gap-2 mb-4"><h2 class="font-bold text-xl">혼자서도 잘해요 · 규칙을 찾아 알맞은 모양을 그리고 색칠해 보세요.</h2><span id="q0-badge" class="hidden font-bold px-3 py-1 rounded-full text-sm"></span></div><p class="mb-3 text-sm">빈칸을 눌러 모양을 바꾸세요.</p><div id="q0-shapes-wrapper" class="flex flex-wrap items-center justify-center gap-2"></div></section><section id="q1-card" class="border-2 border-gray-200 rounded-2xl p-5 sm:p-6"><div class="flex justify-between gap-2 mb-4"><h2 class="font-bold text-xl">1. 규칙을 찾아 ●을 알맞게 그려 넣으세요.</h2><span id="q1-badge" class="hidden font-bold px-3 py-1 rounded-full text-sm"></span></div><p class="mb-3 text-sm">빈 사각형의 칸을 눌러 점을 넣으세요.</p><div class="overflow-x-auto"><div id="q1-grid" class="flex items-center justify-between gap-2 min-w-[590px]"></div></div></section><section id="q2-card" class="border-2 border-gray-200 rounded-2xl p-5 sm:p-6"><div class="flex justify-between gap-2 mb-4"><h2 class="font-bold text-xl">2. 규칙을 찾아 그림을 완성해 보세요.</h2><span id="q2-badge" class="hidden font-bold px-3 py-1 rounded-full text-sm"></span></div><p class="mb-3 text-sm">빈 도형의 조각을 눌러 색칠하거나 지우세요.</p><div class="overflow-x-auto"><div id="q2-squares" class="flex items-center justify-between gap-2 min-w-[540px] mb-6"></div><div id="q2-stars" class="flex items-center justify-between gap-1 min-w-[680px]"></div></div></section>            <!-- ================= 3번 문제 (구슬 목걸이 꾸러미 규칙) ================= -->
+            <section id="q3-card" class="border-2 border-gray-200 rounded-2xl p-5 sm:p-6 transition-all duration-300">
+                <div class="flex items-start justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="title-font bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-xl shrink-0">3</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-800">규칙을 찾아 꾸러미를 붙여 보세요. <span class="text-sm font-normal text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md ml-1">문제해결 · 연결</span></h2>
+                    </div>
+                    <span id="q3-badge" class="hidden font-bold px-3 py-1 rounded-full text-sm shrink-0"></span>
+                </div>
+
+                <p class="text-xs sm:text-sm text-gray-500 mb-4 ml-10">※ '시작'에서 화살표 방향(시계 방향)으로 규칙을 찾은 뒤, 아래 빈 구슬 6개를 클릭하여 색을 바꾸세요. (클릭할 때마다 빨강 ➔ 파랑 ➔ 빈칸 순으로 바뀝니다)</p>
+
+                <!-- 구슬 팔레트 선택 안내 -->
+                <div class="flex flex-wrap items-center justify-center gap-4 mb-4 bg-blue-50/70 py-2.5 px-4 rounded-xl border border-blue-100 text-sm">
+                    <span class="font-bold text-gray-700">구슬 색 안내:</span>
+                    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-red-600 inline-block shadow-inner"></span> 빨간 구슬 (1번 클릭)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-blue-600 inline-block shadow-inner"></span> 파란 구슬 (2번 클릭)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full border-2 border-amber-700 bg-white inline-block"></span> 빈 구슬 (3번 클릭)</span>
+                </div>
+
+                <!-- 3번 문제 타원형 구슬 목걸이 SVG -->
+                <div class="bg-gray-50 rounded-xl p-2 sm:p-4 border border-gray-200 flex justify-center">
+                    <svg id="q3-svg" viewBox="0 0 680 390" class="w-full max-w-2xl h-auto">
+                        <defs>
+                            <!-- 빨간 구슬 입체 그라데이션 -->
+                            <radialGradient id="redBeadGrad" cx="35%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#ff6b6b"/>
+                                <stop offset="50%" stop-color="#dc2626"/>
+                                <stop offset="100%" stop-color="#991b1b"/>
+                            </radialGradient>
+                            <!-- 파란 구슬 입체 그라데이션 -->
+                            <radialGradient id="blueBeadGrad" cx="35%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#60a5fa"/>
+                                <stop offset="50%" stop-color="#0284c7"/>
+                                <stop offset="100%" stop-color="#075985"/>
+                            </radialGradient>
+                            <!-- 화살표 마커 -->
+                            <marker id="pinkArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#db2777"/>
+                            </marker>
+                        </defs>
+
+                        <!-- 목걸이 연결 줄 -->
+                        <ellipse cx="355" cy="195" rx="285" ry="155" fill="none" stroke="#92400e" stroke-width="3"/>
+
+                        <!-- 시작 라벨 및 화살표 -->
+                        <rect x="8" y="152" width="54" height="28" rx="14" fill="#e17055"/>
+                        <text x="35" y="171" text-anchor="middle" fill="white" font-size="14" font-weight="bold">시작</text>
+                        <path d="M 48 145 Q 68 100 105 78" fill="none" stroke="#db2777" stroke-width="3" marker-end="url(#pinkArrow)"/>
+
+                        <!-- 구슬들이 렌더링될 그룹 -->
+                        <g id="q3-beads-group"></g>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- ================= 4번 문제 (포장지 무늬 만들기) ================= -->
+            <section id="q4-card" class="border-2 border-gray-200 rounded-2xl p-5 sm:p-6 transition-all duration-300">
+                <div class="flex items-start justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="title-font bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-xl shrink-0">4</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-800">규칙을 정해 포장지의 무늬를 만들어 보세요.</h2>
+                    </div>
+                    <span id="q4-badge" class="hidden font-bold px-3 py-1 rounded-full text-sm shrink-0"></span>
+                </div>
+
+                <p class="text-xs sm:text-sm text-gray-500 mb-4 ml-10">※ 아래 색깔 팔레트에서 원하는 색을 고른 뒤, 포장지 원 안의 조각을 클릭하여 나만의 규칙적인 무늬를 완성하세요. (가로 방향 또는 반복되는 규칙이 있어야 합니다)</p>
+
+                <!-- 색상 선택 팔레트 & 초기화 버튼 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <span class="text-sm font-bold text-amber-900 mr-1">색 고르기:</span>
+                        <button type="button" onclick="selectQ4Color('#ef4444')" data-color="#ef4444" class="q4-color-btn w-8 h-8 rounded-full bg-red-500 ring-4 ring-gray-800 scale-110 transition-transform" title="빨강"></button>
+                        <button type="button" onclick="selectQ4Color('#f59e0b')" data-color="#f59e0b" class="q4-color-btn w-8 h-8 rounded-full bg-amber-500 transition-transform" title="노랑"></button>
+                        <button type="button" onclick="selectQ4Color('#22c55e')" data-color="#22c55e" class="q4-color-btn w-8 h-8 rounded-full bg-green-500 transition-transform" title="초록"></button>
+                        <button type="button" onclick="selectQ4Color('#3b82f6')" data-color="#3b82f6" class="q4-color-btn w-8 h-8 rounded-full bg-blue-500 transition-transform" title="파랑"></button>
+                        <button type="button" onclick="selectQ4Color('#a855f7')" data-color="#a855f7" class="q4-color-btn w-8 h-8 rounded-full bg-purple-500 transition-transform" title="보라"></button>
+                        <button type="button" onclick="selectQ4Color('#ffffff')" data-color="#ffffff" class="q4-color-btn w-8 h-8 rounded-full bg-white border-2 border-gray-400 flex items-center justify-center text-xs text-gray-500 transition-transform" title="지우기">✕</button>
+                    </div>
+                    <button id="q4-simulation" type="button" hidden onclick="simulateQ4()" style="background:#7c3aed;color:white;padding:8px 14px;border-radius:9px;font-weight:bold">시뮬레이션</button>
+                    <button type="button" onclick="resetQ4()" class="text-xs sm:text-sm bg-white hover:bg-gray-100 text-gray-700 font-medium px-3 py-1.5 rounded-lg border border-gray-300 shadow-sm">
+                        모두 지우기
+                    </button>
+                </div>
+
+                <!-- 4번 문제 두루마리 포장지 (3행 4열 = 12개 원) -->
+                <div class="relative flex items-center justify-center py-2 overflow-x-auto">
+                    <div class="min-w-[520px] w-full max-w-2xl flex items-stretch">
+                        <!-- 왼쪽 두루마리 말림 -->
+                        <div class="w-7 sm:w-9 scroll-roll rounded-l-2xl rounded-r-md shrink-0 my-2 shadow-md"></div>
+                        <!-- 중앙 포장지 영역 -->
+                        <div class="flex-1 scroll-paper py-6 px-4 sm:px-8 grid grid-cols-4 gap-4 sm:gap-6 place-items-center">
+                            <div id="q4-grid" class="contents"></div>
+                        </div>
+                        <!-- 오른쪽 두루마리 말림 -->
+                        <div class="w-7 sm:w-9 scroll-roll rounded-r-2xl rounded-l-md shrink-0 my-2 shadow-md"></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 하단 제출 및 결과 피드백 영역 -->
+        <footer class="bg-gray-100 border-t border-gray-200 p-6 flex flex-col items-center gap-4">
+            <div id="result-message" class="hidden w-full max-w-xl text-center p-4 rounded-2xl font-bold text-base sm:text-lg shadow-sm"></div>
+
+            <div class="flex flex-wrap justify-center gap-3 w-full">
+                <button type="button" onclick="checkAllAnswers()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-lg px-8 py-3.5 rounded-2xl shadow-md transition-all cursor-pointer">
+                    제출하고 채점하기
+                </button>
+                <button type="button" onclick="resetAll()" class="bg-white hover:bg-gray-50 active:scale-95 text-gray-700 font-bold text-base px-6 py-3.5 rounded-2xl border border-gray-300 shadow-sm transition-all cursor-pointer">
+                    처음부터 다시 풀기
+                </button>
+            </div>
+        </footer></div>
+<section id="evaluation-page" hidden style="padding:16px">
+<h2 style="font-size:24px;font-weight:bold">자동평가</h2>
+<div id="auto-evaluation-act-1796856459908" hidden style="margin:24px auto;max-width:1050px;">
+  <iframe title="과제 참여 여부 확인하기"
+    src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796856459908"
+    loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div></section>
+<dialog id="evaluation-modal" style="margin:auto;padding:28px;border-radius:18px;text-align:center;max-width:90vw;box-shadow:0 10px 40px #0004"><h2 style="font-size:24px;font-weight:bold;color:#059669">🎉 모두 맞았어요!</h2><p style="margin-top:12px">자동평가 페이지로 이동합니다.</p></dialog>
+    </div>
+
+    <script>
+        let evaluationUnlocked=false, evaluationTimer=null;
+        function switchPage(auto){
+            if(auto && !evaluationUnlocked)return;
+            document.getElementById('worksheet-page').hidden=auto;
+            document.getElementById('evaluation-page').hidden=!auto;
+            document.getElementById('worksheet-tab').style.background=auto?'#64748b':'#059669';
+            document.getElementById('evaluation-tab').style.background=auto?'#059669':'#4338ca';
+            if(auto)document.getElementById('evaluation-page').scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        function hideAutoEvaluation(){
+            clearTimeout(evaluationTimer);
+            const modal=document.getElementById('evaluation-modal');if(modal.open)modal.close();
+            evaluationUnlocked=false;switchPage(false);
+            document.getElementById('evaluation-tab').hidden=true;
+            document.getElementById('auto-evaluation-act-1796856459908').hidden=true;
+        }
+        function showAutoEvaluation(){
+            if(![checkQ0(),checkQ1(),checkQ2(),checkQ3(),checkQ4()].every(Boolean))return;
+            if(evaluationUnlocked){switchPage(true);return;}
+            evaluationUnlocked=true;
+            document.getElementById('evaluation-tab').hidden=false;
+            document.getElementById('auto-evaluation-act-1796856459908').hidden=false;
+            switchPage(true);
+            const modal=document.getElementById('evaluation-modal');modal.showModal();
+            evaluationTimer=setTimeout(()=>{if(modal.open)modal.close();},2000);
+        }
+        let shape=0, dots=[false,false,false,false], square=[false,false,false,false], star=[false,false,false,false,false];
+        function initQ0(){const w=document.getElementById('q0-shapes-wrapper');w.innerHTML=[1,1,2,1,0,2,1,1,2].map((v,i)=>i===4?`<button class="w-14 h-14 border-2 border-sky-400 rounded-lg flex items-center justify-center" onclick="shape=(shape+1)%3;initQ0();clearFeedback('q0')">${symbol(shape)}</button>`:symbol(v)).join('');}
+        function symbol(v){return v===1?'<svg viewBox="0 0 60 60" class="w-12 h-12"><polygon points="30,5 56,54 4,54" fill="#07965d" stroke="#087c50" stroke-width="2"/></svg>':v===2?'<svg viewBox="0 0 60 60" class="w-12 h-12"><circle cx="30" cy="30" r="24" fill="#227eb5" stroke="#17679a" stroke-width="2"/></svg>':'<span class="text-sm text-sky-600">클릭</span>';}
+        function checkQ0(){return shape===1;}
+        function initQ1(){document.getElementById('q1-grid').innerHTML=[2,0,1,3,2,-1,1].map((v,i)=>`<svg viewBox="0 0 100 100" class="w-16 h-16 shrink-0 ${v===-1?'ring-2 ring-amber-400 rounded':''}">${[0,1,2,3].map(j=>`<g ${v===-1?`onclick="dots[${j}]=!dots[${j}];initQ1();clearFeedback('q1')" class="clickable-part"`:''}><rect x="${j%2*49+1}" y="${Math.floor(j/2)*49+1}" width="49" height="49" fill="white" stroke="#b88b50" stroke-width="1.5"/>${(v===j||v===-1&&dots[j])?`<circle cx="${j%2*49+25}" cy="${Math.floor(j/2)*49+25}" r="9" fill="#222"/>`:''}</g>`).join('')}</svg>${i<6?'<span class="text-gray-400">➜</span>':''}`).join('');}
+        function checkQ1(){return dots[0]&&dots.slice(1).every(v=>!v);}
+        function initQ2(){const polys=['1,1 99,1 50,50','99,1 99,99 50,50','99,99 1,99 50,50','1,99 1,1 50,50'];document.getElementById('q2-squares').innerHTML=[0,1,0,-1,0,1].map((v,i)=>`<svg viewBox="0 0 100 100" class="w-16 h-16 shrink-0 ${v===-1?'ring-2 ring-amber-400':''}">${polys.map((p,j)=>`<polygon points="${p}" fill="${(v===-1?square[j]:j%2===v)?'#a8ce59':'white'}" stroke="#444" stroke-width="1.5" ${v===-1?`onclick="square[${j}]=!square[${j}];initQ2();clearFeedback('q2')" class="clickable-part"`:''}/>`).join('')}</svg>${i<5?'<span class="text-gray-400">➜</span>':''}`).join('');
+        document.getElementById('q2-stars').innerHTML=[0,1,2,3,-1,0,1,2].map((v,i)=>`<svg viewBox="0 0 100 100" class="w-16 h-16 shrink-0 ${i%2?'mt-14':'mb-14'} ${v===-1?'ring-2 ring-amber-400 rounded':''}">${Array.from({length:5},(_,j)=>{const pt=(a,r)=>`${50+r*Math.cos(a*Math.PI/180)},${52+r*Math.sin(a*Math.PI/180)}`;const a=-90-j*72;return `<polygon points="50,52 ${pt(a+36,19)} ${pt(a,46)} ${pt(a-36,19)}" fill="${(v===-1?star[j]:v===j)?'#f6bc46':'white'}" stroke="#b17a26" stroke-width="1.5" ${v===-1?`onclick="star[${j}]=!star[${j}];initQ2();clearFeedback('q2')" class="clickable-part"`:''}/>`}).join('')}</svg>${i<7?`<span class="text-gray-400">${i%2?'↗':'↘'}</span>`:''}`).join('');}
+        function checkQ2(){return !square[0]&&square[1]&&!square[2]&&square[3]&&star[4]&&star.slice(0,4).every(v=>!v);}
+        /* =====================================================================
+           3번 문제 로직: 구슬 목걸이 꾸러미 규칙 (총 20개 구슬)
+           빨(1)-파(2)-빨(3)-파(4)-빨(4)-파(3)-빨(2)-파(1)
+           ===================================================================== */
+        const q3Preset = [
+            'R',                  // 0 (시작)
+            'B', 'B',             // 1, 2
+            'R', 'R', 'R',        // 3, 4, 5
+            'B', 'B', 'B', 'B',   // 6, 7, 8, 9
+            'R', 'R', 'R', 'R', 'R', // 10–14
+            null, null, null, null, null, null // 15~20 (빈칸 6개)
+        ];
+        const q3Answer = ['B', 'B', 'B', 'B', 'B', 'B'];
+        const q3UserState = [null, null, null, null, null, null];
+
+        function initQ3() {
+            const group = document.getElementById('q3-beads-group');
+            const total = 21;
+            const cx = 355, cy = 195;
+            const rx = 285, ry = 155;
+            const startAngleDeg = 186;
+            let html = '';
+
+            for (let i = 0; i < total; i++) {
+                const angle = (startAngleDeg + (360 / total) * i) * Math.PI / 180;
+                const x = cx + rx * Math.cos(angle);
+                const y = cy + ry * Math.sin(angle);
+                const val = q3Preset[i];
+
+                if (val === 'R') {
+                    html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="url(#redBeadGrad)" stroke="#991b1b" stroke-width="1.5"/>`;
+                } else if (val === 'B') {
+                    html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="url(#blueBeadGrad)" stroke="#075985" stroke-width="1.5"/>`;
+                } else {
+                    const blankIdx = i - 15;
+                    html += `
+                        <g onclick="cycleQ3Bead(${blankIdx})" class="clickable-part">
+                            <circle id="q3-bead-${blankIdx}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="#ffffff" stroke="#92400e" stroke-width="2.5" stroke-dasharray="4 2"/>
+                            <text id="q3-bead-txt-${blankIdx}" x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" fill="#b45309" font-size="13" font-weight="bold">?</text>
+                        </g>
+                    `;
+                }
+            }
+            group.innerHTML = html;
+        }
+
+        function cycleQ3Bead(idx) {
+            const current = q3UserState[idx];
+            let next = null;
+            if (current === null) next = 'R';
+            else if (current === 'R') next = 'B';
+            else next = null;
+
+            q3UserState[idx] = next;
+            const circle = document.getElementById(`q3-bead-${idx}`);
+            const txt = document.getElementById(`q3-bead-txt-${idx}`);
+
+            if (next === 'R') {
+                circle.setAttribute('fill', 'url(#redBeadGrad)');
+                circle.setAttribute('stroke', '#991b1b');
+                circle.removeAttribute('stroke-dasharray');
+                txt.textContent = '';
+            } else if (next === 'B') {
+                circle.setAttribute('fill', 'url(#blueBeadGrad)');
+                circle.setAttribute('stroke', '#075985');
+                circle.removeAttribute('stroke-dasharray');
+                txt.textContent = '';
+            } else {
+                circle.setAttribute('fill', '#ffffff');
+                circle.setAttribute('stroke', '#92400e');
+                circle.setAttribute('stroke-dasharray', '4 2');
+                txt.textContent = '?';
+            }
+            clearFeedback('q3');
+        }
+
+        function checkQ3() {
+            for (let i = 0; i < 6; i++) {
+                if (q3UserState[i] !== q3Answer[i]) return false;
+            }
+            return true;
+        }
+
+        /* =====================================================================
+           4번 문제 로직: 규칙을 정해 포장지의 무늬 만들기 (3행 4열 = 12개 원)
+           ===================================================================== */
+        let selectedQ4Color = '#ef4444';
+        const q4State = Array.from({ length: 12 }, () => ['#ffffff', '#ffffff', '#ffffff', '#ffffff']);
+
+        function selectQ4Color(color) {
+            selectedQ4Color = color;
+            document.querySelectorAll('.q4-color-btn').forEach(btn => {
+                if (btn.dataset.color === color) {
+                    btn.classList.add('ring-4', 'ring-gray-800', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-4', 'ring-gray-800', 'scale-110');
+                }
+            });
+        }
+
+        function initQ4() {
+            const grid = document.getElementById('q4-grid');
+            let html = '';
+
+            for (let i = 0; i < 12; i++) {
+                html += `
+                <svg viewBox="0 0 100 100" class="w-20 h-20 sm:w-24 sm:h-24 drop-shadow-sm">
+                    <circle cx="50" cy="50" r="46" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+                    <path id="q4-c${i}-p0" onclick="paintQ4(${i}, 0)" d="M 50 50 L 23.1 23.1 A 38 38 0 0 1 76.9 23.1 Z" fill="#ffffff" stroke="#4b5563" stroke-width="1.5" class="clickable-part"/>
+                    <path id="q4-c${i}-p1" onclick="paintQ4(${i}, 1)" d="M 50 50 L 76.9 23.1 A 38 38 0 0 1 76.9 76.9 Z" fill="#ffffff" stroke="#4b5563" stroke-width="1.5" class="clickable-part"/>
+                    <path id="q4-c${i}-p2" onclick="paintQ4(${i}, 2)" d="M 50 50 L 76.9 76.9 A 38 38 0 0 1 23.1 76.9 Z" fill="#ffffff" stroke="#4b5563" stroke-width="1.5" class="clickable-part"/>
+                    <path id="q4-c${i}-p3" onclick="paintQ4(${i}, 3)" d="M 50 50 L 23.1 76.9 A 38 38 0 0 1 23.1 23.1 Z" fill="#ffffff" stroke="#4b5563" stroke-width="1.5" class="clickable-part"/>
+                </svg>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function paintQ4(circleIdx, partIdx) {
+            const nextColor = (q4State[circleIdx][partIdx] === selectedQ4Color) ? '#ffffff' : selectedQ4Color;
+            q4State[circleIdx][partIdx] = nextColor;
+            document.getElementById(`q4-c${circleIdx}-p${partIdx}`).setAttribute('fill', nextColor);
+            clearFeedback('q4');
+        }
+
+        function resetQ4() {
+            for (let i = 0; i < 12; i++) {
+                for (let p = 0; p < 4; p++) {
+                    q4State[i][p] = '#ffffff';
+                    document.getElementById(`q4-c${i}-p${p}`).setAttribute('fill', '#ffffff');
+                }
+            }
+            clearFeedback('q4');
+        }
+
+        function checkQ4() {
+            const colorNumbers = {'#ef4444':1,'#f59e0b':2,'#22c55e':3,'#3b82f6':4,'#a855f7':5};
+            const circles = q4State.map(parts => parts.map(c => colorNumbers[c]));
+            if (circles.length !== 12 || circles.some(p => p.length !== 4 || p.some(c => !c))) return false;
+            const patterns = circles.map(p => p.join(''));
+            const canonical = p => Array.from({length:4}, (_,i) => p.slice(i)+p.slice(0,i)).sort()[0];
+            const sameUnderRotation = patterns.every(p => canonical(p) === canonical(patterns[0]));
+            const repeated = [1,2,3,4,6].some(period => patterns.every((p,i) => p === patterns[i%period]));
+            return sameUnderRotation || repeated;
+        }
+
+        /* =====================================================================
+           전체 채점 및 피드백 UI 제어 (정답은 알려주지 않고 틀린 문제만 체크)
+           ===================================================================== */
+        function setQuestionStatus(qId, isCorrect) {
+            const card = document.getElementById(`${qId}-card`);
+            const badge = document.getElementById(`${qId}-badge`);
+
+            card.classList.remove('wrong-box', 'correct-box');
+            badge.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-emerald-100', 'text-emerald-700');
+
+            if (isCorrect) {
+                card.classList.add('correct-box');
+                badge.classList.add('bg-emerald-100', 'text-emerald-700');
+                badge.textContent = '⭕ 맞았어요!';
+            } else {
+                card.classList.add('wrong-box');
+                badge.classList.add('bg-red-100', 'text-red-700');
+                badge.textContent = '❌ 다시 생각해 보세요';
+            }
+        }
+
+        function clearFeedback(qId) {
+            hideAutoEvaluation();
+            document.getElementById("result-message").classList.add("hidden");
+            const card = document.getElementById(`${qId}-card`);
+            const badge = document.getElementById(`${qId}-badge`);
+            card.classList.remove('wrong-box', 'correct-box');
+            badge.classList.add('hidden');
+        }
+
+        function checkAllAnswers() {
+            const r0 = checkQ0();
+            const r1 = checkQ1();
+            const r2 = checkQ2();
+            const r3 = checkQ3();
+            const r4 = checkQ4();
+
+            setQuestionStatus('q0', r0);
+            setQuestionStatus('q1', r1);
+            setQuestionStatus('q2', r2);
+            setQuestionStatus('q3', r3);
+            setQuestionStatus('q4', r4);
+
+            const wrongNumbers = [];
+            if (!r0) wrongNumbers.push('혼자서도 잘해요');
+            if (!r1) wrongNumbers.push('1번');
+            if (!r2) wrongNumbers.push('2번');
+            if (!r3) wrongNumbers.push('3번');
+            if (!r4) wrongNumbers.push('4번');
+
+            const msgBox = document.getElementById('result-message');
+            msgBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-red-100', 'text-red-800');
+
+            if (wrongNumbers.length === 0) {
+                msgBox.classList.add('bg-emerald-100', 'text-emerald-800');
+                msgBox.innerHTML = '🎉 참 잘했어요! 모든 문제의 규칙을 정확하게 찾았습니다!';
+                showAutoEvaluation();
+            } else {
+                hideAutoEvaluation();
+                msgBox.classList.add('bg-red-100', 'text-red-800');
+                msgBox.innerHTML = `틀린 문제가 있어요: <span class="underline">${wrongNumbers.join(', ')}</span><br><span class="text-sm font-normal">규칙을 다시 한번 살펴보고 고쳐 보세요!</span>`;
+            }
+        }
+
+        function resetAll() {
+            shape=0; dots.fill(false); square.fill(false); star.fill(false); initQ0();initQ1();initQ2(); ['q0','q1','q2'].forEach(clearFeedback);
+            // 3번 초기화
+            for (let i = 0; i < 6; i++) {
+                q3UserState[i] = null;
+                const circle = document.getElementById(`q3-bead-${i}`);
+                const txt = document.getElementById(`q3-bead-txt-${i}`);
+                circle.setAttribute('fill', '#ffffff');
+                circle.setAttribute('stroke', '#92400e');
+                circle.setAttribute('stroke-dasharray', '4 2');
+                txt.textContent = '?';
+            }
+            clearFeedback('q3');
+
+            // 4번 초기화
+            resetQ4();
+
+            // 하단 메시지 숨김
+            document.getElementById('result-message').classList.add('hidden');
+        }
+
+        
+let teacherMode=false;
+function toggleTeacher(){
+ if(teacherMode){teacherMode=false;resetAll();updateTeacherUI();return;}
+ document.getElementById('teacher-password').value='';document.getElementById('teacher-error').textContent='';document.getElementById('teacher-dialog').showModal();document.getElementById('teacher-password').focus();
+}
+function updateTeacherUI(){document.getElementById('teacher-toggle').textContent=teacherMode?'로그아웃':'교사 로그인';document.getElementById('teacher-status').hidden=!teacherMode;document.getElementById('q4-simulation').hidden=!teacherMode;}
+let q4SimulationIndex=0;
+function simulateQ4(){
+ if(!teacherMode)return;
+ const palette=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7'];
+ const examples=[
+  Array.from({length:12},(_,i)=>[0,1,2,3].map((_,j)=>[0,1,2,3][(j+[0,2,1,3,1,0,3,2,2,3,0,1][i])%4])),
+  Array.from({length:12},(_,i)=>[[0,0,1,1],[2,3,4,4]][i%2]),
+  Array.from({length:12},(_,i)=>[[4,1,4,1],[0,2,0,2],[3,3,1,1]][i%3]),
+  Array.from({length:12},(_,i)=>[[0,1,2,3],[4,4,1,1],[2,2,3,3],[1,0,4,2]][i%4]),
+  Array.from({length:12},(_,i)=>[[0,0,0,0],[1,1,1,1],[2,2,2,2],[3,3,3,3],[4,4,4,4],[0,1,2,3]][i%6])
+ ];
+ const current=JSON.stringify(q4State);
+ let next;
+ do {next=examples[q4SimulationIndex++%examples.length].map(p=>p.map(n=>palette[n]));} while(JSON.stringify(next)===current);
+ next.forEach((parts,i)=>parts.forEach((color,j)=>{q4State[i][j]=color;document.getElementById(`q4-c${i}-p${j}`).setAttribute('fill',color);}));
+ clearFeedback('q4');document.getElementById('result-message').classList.add('hidden');
+}
+function fillTeacherAnswers(){
+ q4SimulationIndex=0;
+ resetAll();shape=1;dots[0]=true;square[1]=square[3]=true;star[4]=true;initQ0();initQ1();initQ2();
+ q3Answer.forEach((v,i)=>{cycleQ3Bead(i);if(v==='B')cycleQ3Bead(i);});
+ for(let i=0;i<12;i++){for(let j=0;j<4;j++){q4State[i][j]=(i%2===0)===(j%2===0)?'#ef4444':'#3b82f6';document.getElementById(`q4-c${i}-p${j}`).setAttribute('fill',q4State[i][j]);}}
+}
+document.getElementById('teacher-form').addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('teacher-password');const value=input.value;input.value='';let valid=false;try{if(globalThis.crypto?.subtle){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));valid=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')==='d283fc7ed27a618f0d8e673ffbd01c18ba8d472f095f375f93576d3ed40c4782';}else{valid=value.length===4&&Array.from(value,(c,i)=>c.charCodeAt(0)^(71+i*13)).join(',')==='114,98,84,86';}}catch{}if(!valid){document.getElementById('teacher-error').textContent='비밀번호가 올바르지 않습니다.';input.focus();return;}teacherMode=true;fillTeacherAnswers();updateTeacherUI();document.getElementById('teacher-dialog').close();});
+
+window.onload = function () {
+            initQ0();
+            initQ1();
+            initQ2();
+            initQ3();
+            initQ4();
+        };
+    </script>
+</body>
+</html>
