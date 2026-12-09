@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수학 활동지 - 무늬에서 규칙 찾기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Noto Sans KR', sans-serif;
+      box-sizing: border-box;
+    }
+
+    /* 숫자 입력 스피너 제거 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* 페이지 전환 애니메이션 */
+    .page-section {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    .page-section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 1번 문항 부채꼴 클릭 효과 */
+    .sector-btn {
+      cursor: pointer;
+      transition: fill 0.15s ease;
+    }
+    .sector-btn:hover {
+      fill: #d9f2b4;
+    }
+    .sector-btn.filled {
+      fill: #a3d149;
+    }
+    .sector-btn.filled:hover {
+      fill: #94c43b;
+    }
+
+    /* 3번 문항 모빌 구슬 클릭 효과 */
+    .mobile-hole {
+      cursor: pointer;
+      transition: fill 0.15s ease, transform 0.1s ease;
+    }
+    .mobile-hole:hover {
+      stroke-width: 2.5px;
+      stroke: #1d4ed8;
+    }
+
+    /* 틀린 문항 강조 스타일 */
+    .wrong-highlight {
+      outline: 3px solid #ef4444 !important;
+      outline-offset: 4px;
+      border-radius: 12px;
+      background-color: #fef2f2 !important;
+    }
+  [hidden] { display:none !important; }
+    #completion-modal::backdrop { background:rgba(15,23,42,.5); }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col items-center py-6 px-4 text-slate-800">
+
+  <div class="w-full max-w-4xl flex justify-end mb-2"><button id="teacher-toggle" type="button" class="px-4 py-2 rounded-lg bg-slate-700 text-white text-sm font-bold" onclick="toggleTeacher()">교사 로그인</button></div>
+  <dialog id="teacher-dialog" class="rounded-2xl p-6 shadow-xl w-80 max-w-[90vw] backdrop:bg-black/40">
+    <form id="teacher-form" class="space-y-4">
+      <h2 class="text-xl font-bold">교사 로그인</h2>
+      <input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" aria-label="교사 비밀번호" placeholder="비밀번호" class="w-full border-2 border-slate-300 rounded-lg p-3" required>
+      <p id="teacher-error" role="alert" class="text-red-600 text-sm"></p>
+      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('teacher-dialog').close()" class="bg-slate-200 rounded-lg px-4 py-2">취소</button><button type="submit" class="bg-sky-600 text-white rounded-lg px-4 py-2">로그인</button></div>
+    </form>
+  </dialog>
+  <!-- 전체 활동지 컨테이너 -->
+  <main class="w-full max-w-4xl bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-10 flex flex-col justify-between min-h-[680px]">
+
+    <!-- 상단 페이지 표시 바 -->
+    <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+      <div class="flex items-center gap-2">
+        <span class="bg-sky-100 text-sky-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full">규칙 찾기 활동지</span>
+        <span id="top-page-badge" class="text-slate-500 text-sm font-medium">1 / 3 페이지</span>
+      </div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="goToPage(1)" id="dot-1" class="w-8 h-8 rounded-full font-bold text-sm bg-sky-500 text-white transition">1</button>
+        <button type="button" onclick="goToPage(2)" id="dot-2" class="w-8 h-8 rounded-full font-bold text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 transition">2</button>
+        <button type="button" onclick="goToPage(3)" id="dot-3" class="w-8 h-8 rounded-full font-bold text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 transition">3</button>
+        <button type="button" id="dot-4" hidden onclick="goToPage(4)" class="px-3 h-8 rounded-full bg-emerald-600 text-white font-bold text-sm">자동평가</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         1페이지: 1번 문항 (종이 팔찌의 무늬에서 규칙 찾기)
+    ========================================================== -->
+    <section id="page-1" class="page-section active">
+      <!-- 문제 제목 -->
+      <div class="flex items-center gap-3 mb-7">
+        <div class="w-10 h-10 rounded-tl-full rounded-tr-full rounded-bl-full rounded-br-md bg-[#4ea1d3] text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-sm">
+          1
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          종이 팔찌의 무늬에서 규칙을 찾아봅시다.
+        </h1>
+      </div>
+
+      <!-- 문제 그림 영역 -->
+      <div id="p1-target-area" class="bg-[#ebe0d8] rounded-2xl p-4 sm:p-6 mb-8 transition-all">
+        <div id="p1-circles-container" class="grid grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4 items-center justify-items-center">
+          <!-- JS로 7개의 5등분 원 SVG 생성 -->
+        </div>
+        <p class="text-center text-xs sm:text-sm text-stone-600 mt-3 font-medium">
+          ※ 맨 오른쪽 빈 원의 칸을 클릭하여 색칠해 보세요. (다시 클릭하면 지워집니다)
+        </p>
+      </div>
+
+      <!-- 소문항 1-1 -->
+      <div id="p1-sub1-area" class="mb-7 p-3 transition-all">
+        <div class="flex items-start gap-2 text-lg sm:text-xl font-medium text-slate-800 mb-3">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>종이 팔찌의 무늬를 살펴보세요.</span>
+        </div>
+        <div class="space-y-2.5">
+          <div class="bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 flex items-center gap-2.5 text-base sm:text-lg font-medium flex-wrap">
+            <span class="w-6 h-6 rounded-full bg-[#1e5fa8] text-white text-xs flex items-center justify-center shrink-0">➡</span>
+            <span>원이</span>
+            <select id="p1-q1" onchange="clearFeedback(1)" class="px-2.5 py-1 rounded-lg border-2 border-sky-400 bg-white font-bold text-slate-800 focus:outline-none">
+              <option value="">선택</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+            <span>칸으로 나누어져 있습니다.</span>
+          </div>
+
+          <div class="bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 flex items-center gap-2.5 text-base sm:text-lg font-medium flex-wrap">
+            <span class="w-6 h-6 rounded-full bg-[#1e5fa8] text-white text-xs flex items-center justify-center shrink-0">➡</span>
+            <span>나누어진</span>
+            <select id="p1-q2" onchange="clearFeedback(1)" class="px-2.5 py-1 rounded-lg border-2 border-sky-400 bg-white font-bold text-slate-800 focus:outline-none">
+              <option value="">선택</option>
+              <option value="원">원</option>
+              <option value="삼각형">삼각형</option>
+              <option value="사각형">사각형</option>
+            </select>
+            <span>에</span>
+            <select id="p1-q3" onchange="clearFeedback(1)" class="px-2.5 py-1 rounded-lg border-2 border-sky-400 bg-white font-bold text-slate-800 focus:outline-none">
+              <option value="">선택</option>
+              <option value="한">한</option>
+              <option value="두">두</option>
+              <option value="세">세</option>
+            </select>
+            <span>칸씩 색칠되어 있습니다.</span>
+          </div>
+
+          <div class="bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 flex items-center gap-2.5 text-base sm:text-lg font-medium flex-wrap">
+            <span class="w-6 h-6 rounded-full bg-[#1e5fa8] text-white text-xs flex items-center justify-center shrink-0">➡</span>
+            <span>색칠된 칸이</span>
+            <select id="p1-q4" onchange="clearFeedback(1)" class="px-2.5 py-1 rounded-lg border-2 border-sky-400 bg-white font-bold text-slate-800 focus:outline-none">
+              <option value="">선택</option>
+              <option value="시계 방향">시계 방향</option>
+              <option value="시계 반대 방향">시계 반대 방향</option>
+            </select>
+            <span>으로 움직입니다.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 소문항 1-2 -->
+      <div class="mb-4">
+        <div class="flex items-start gap-2 text-lg sm:text-xl font-medium text-slate-800">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙에 따라 무늬를 완성해 보세요.</span>
+        </div>
+      </div>
+
+      <!-- 피드백 메시지 영역 -->
+      <div id="feedback-1" class="hidden mt-6 p-4 rounded-xl font-bold text-base"></div>
+    </section>
+
+    <!-- =========================================================
+         2페이지: 2번 문항 (무늬에서 규칙 찾기 - 꾸러미 6)
+    ========================================================== -->
+    <section id="page-2" class="page-section">
+      <!-- 문제 제목 -->
+      <div class="flex items-center gap-3 mb-7 flex-wrap">
+        <div class="w-10 h-10 rounded-tl-full rounded-tr-full rounded-bl-full rounded-br-md bg-[#4ea1d3] text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-sm">
+          2
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2 flex-wrap">
+          <span>무늬에서 규칙을 찾아봅시다.</span>
+          <!-- 꾸러미 6 물고기 배지 SVG -->
+          <svg width="78" height="28" viewBox="0 0 78 28" class="inline-block">
+            <path d="M5,14 C5,6 22,2 42,2 C54,2 62,6 66,10 L76,4 L76,24 L66,18 C62,22 54,26 42,26 C22,26 5,22 5,14 Z" fill="#0077c2"/>
+            <text x="34" y="18" fill="white" font-size="11" font-weight="bold" text-anchor="middle">꾸러미</text>
+            <circle cx="57" cy="14" r="6.5" fill="white"/>
+            <text x="57" y="18" fill="#0077c2" font-size="10.5" font-weight="900" text-anchor="middle">6</text>
+          </svg>
+        </h1>
+      </div>
+
+      <!-- 문제 그림 그리드 (8칸) -->
+      <div id="p2-target-area" class="mb-7 p-2 transition-all">
+        <div class="grid grid-cols-4 sm:grid-cols-8 border-2 border-[#d7bddc] bg-white rounded-lg overflow-hidden shadow-sm">
+          <!-- 1~6번 고정 도형 + 7~8번 선택 슬롯 (JS로 렌더링) -->
+          <div id="p2-grid-container" class="contents"></div>
+        </div>
+
+        <!-- 모양 선택 팔레트 (꾸러미 6) -->
+        <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-sm font-bold text-slate-600">
+            1. 채울 빈칸(7번째 또는 8번째)을 누른 뒤,<br class="hidden sm:inline" />
+            2. 아래 <span class="text-[#0077c2]">꾸러미 6</span> 모양을 눌러 붙여 보세요.
+          </div>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="placeShapeInSlot('up')" title="위쪽 방향" class="w-14 h-14 bg-white border-2 border-slate-300 hover:border-sky-500 rounded-xl p-1.5 flex items-center justify-center shadow-sm transition active:scale-95">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <polygon points="50,12 88,48 12,48" fill="#ffea00"/>
+                <rect x="12" y="48" width="76" height="40" fill="#f1593a"/>
+              </svg>
+            </button>
+            <button type="button" onclick="placeShapeInSlot('left')" title="왼쪽 방향" class="w-14 h-14 bg-white border-2 border-slate-300 hover:border-sky-500 rounded-xl p-1.5 flex items-center justify-center shadow-sm transition active:scale-95">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <polygon points="12,50 48,12 48,88" fill="#ffea00"/>
+                <rect x="48" y="12" width="40" height="76" fill="#f1593a"/>
+              </svg>
+            </button>
+            <button type="button" onclick="placeShapeInSlot('down')" title="아래쪽 방향" class="w-14 h-14 bg-white border-2 border-slate-300 hover:border-sky-500 rounded-xl p-1.5 flex items-center justify-center shadow-sm transition active:scale-95">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <rect x="12" y="12" width="76" height="40" fill="#f1593a"/>
+                <polygon points="50,88 12,52 88,52" fill="#ffea00"/>
+              </svg>
+            </button>
+            <button type="button" onclick="placeShapeInSlot('right')" title="오른쪽 방향" class="w-14 h-14 bg-white border-2 border-slate-300 hover:border-sky-500 rounded-xl p-1.5 flex items-center justify-center shadow-sm transition active:scale-95">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <rect x="12" y="12" width="40" height="76" fill="#f1593a"/>
+                <polygon points="88,50 52,12 52,88" fill="#ffea00"/>
+              </svg>
+            </button>
+            <button type="button" onclick="placeShapeInSlot(null)" class="px-3 h-14 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl transition">
+              지우기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 소문항 2-1 -->
+      <div id="p2-sub1-area" class="mb-7 p-3 transition-all">
+        <div class="flex items-start gap-2 text-lg sm:text-xl font-medium text-slate-800 mb-3">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙을 찾아 이야기해 보세요.</span>
+        </div>
+        <div class="bg-[#fde9a6] border border-[#e6c86e] rounded-xl px-5 py-4 text-base sm:text-lg font-medium text-slate-900 leading-relaxed">
+          집 모양이
+          <select id="p2-q1" onchange="clearFeedback(2)" class="mx-1 px-3 py-1 rounded-lg border-2 border-amber-500 bg-white font-bold text-slate-800 focus:outline-none">
+            <option value="">선택</option>
+            <option value="시계 방향">시계 방향</option>
+            <option value="시계 반대 방향">시계 반대 방향</option>
+          </select>
+          으로 돌아가고 있습니다.
+        </div>
+      </div>
+
+      <!-- 소문항 2-2 -->
+      <div class="mb-4">
+        <div class="flex items-center gap-2 text-lg sm:text-xl font-medium text-slate-800 flex-wrap">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙에 따라</span>
+          <svg width="74" height="26" viewBox="0 0 78 28" class="inline-block">
+            <path d="M5,14 C5,6 22,2 42,2 C54,2 62,6 66,10 L76,4 L76,24 L66,18 C62,22 54,26 42,26 C22,26 5,22 5,14 Z" fill="#0077c2"/>
+            <text x="34" y="18" fill="white" font-size="11" font-weight="bold" text-anchor="middle">꾸러미</text>
+            <circle cx="57" cy="14" r="6.5" fill="white"/>
+            <text x="57" y="18" fill="#0077c2" font-size="10.5" font-weight="900" text-anchor="middle">6</text>
+          </svg>
+          <span>을 사용하여 빈칸에 알맞은 모양을 붙여 보세요.</span>
+        </div>
+      </div>
+
+      <!-- 피드백 메시지 영역 -->
+      <div id="feedback-2" class="hidden mt-6 p-4 rounded-xl font-bold text-base"></div>
+    </section>
+
+    <!-- =========================================================
+         3페이지: 3번 문항 (모빌의 무늬에서 규칙 찾기 - 꾸러미 9)
+    ========================================================== -->
+    <section id="page-3" class="page-section">
+      <!-- 문제 제목 -->
+      <div class="flex items-center gap-3 mb-5 flex-wrap">
+        <div class="w-10 h-10 rounded-tl-full rounded-tr-full rounded-bl-full rounded-br-md bg-[#4ea1d3] text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-sm">
+          3
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2 flex-wrap">
+          <span>모빌의 무늬에서 규칙을 찾아봅시다.</span>
+          <!-- 꾸러미 9 물고기 배지 SVG -->
+          <svg width="78" height="28" viewBox="0 0 78 28" class="inline-block">
+            <path d="M5,14 C5,6 22,2 42,2 C54,2 62,6 66,10 L76,4 L76,24 L66,18 C62,22 54,26 42,26 C22,26 5,22 5,14 Z" fill="#0077c2"/>
+            <text x="34" y="18" fill="white" font-size="11" font-weight="bold" text-anchor="middle">꾸러미</text>
+            <circle cx="57" cy="14" r="6.5" fill="white"/>
+            <text x="57" y="18" fill="#0077c2" font-size="10.5" font-weight="900" text-anchor="middle">9</text>
+          </svg>
+        </h1>
+      </div>
+
+      <!-- 나선형 모빌 SVG 영역 -->
+      <div id="p3-target-area" class="flex flex-col items-center mb-6 p-3 transition-all">
+        <div class="w-full max-w-[380px]">
+          <svg id="mobile-svg" viewBox="0 0 420 410" class="w-full h-auto select-none">
+            <!-- 배경 나선 테두리 (달팽이관 형태 가이드라인) -->
+            <path
+              d="M 236,158
+                 C 254,158 262,175 256,192
+                 C 246,214 214,218 196,200
+                 C 174,178 180,136 212,120
+                 C 252,100 302,126 310,174
+                 C 320,232 272,286 210,286
+                 C 142,286 94,226 106,154
+                 C 118,80 192,36 270,54
+                 C 348,72 396,152 376,234
+                 C 356,316 274,366 186,350
+                 C 104,335 50,256 62,168"
+              fill="none"
+              stroke="#9ca3af"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 232,140
+                 C 202,140 186,168 198,192
+                 C 212,216 248,214 264,188
+                 C 282,158 264,114 226,104
+                 C 178,92 134,132 134,184
+                 C 134,242 186,284 246,274
+                 C 312,262 352,196 334,130
+                 C 314,60 236,24 166,48
+                 C 90,74 52,158 72,240
+                 C 92,324 176,374 264,356
+                 C 292,350 318,338 338,322
+                 A 24,24 0 1,1 364,360
+                 C 334,382 296,396 256,400
+                 C 142,410 38,330 22,214"
+              fill="none"
+              stroke="#9ca3af"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+
+            <!-- 시작 표시 및 분홍색 화살표 -->
+            <text x="234" y="131" font-size="14" font-weight="700" fill="#374151" text-anchor="middle">시작</text>
+            <path d="M 218,136 Q 204,144 198,158" fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round"/>
+            <polygon points="195,163 196,153 203,157" fill="#ec4899"/>
+
+            <!-- 구슬 그룹 (JS로 35개 구슬 배치) -->
+            <g id="mobile-beads-layer"></g>
+          </svg>
+        </div>
+
+        <!-- 클릭 안내 배지 -->
+        <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 mt-1">
+          <span>빈 원을 클릭해 색을 바꾸세요:</span>
+          <span class="flex items-center gap-1 font-bold text-[#e62314]">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#e62314] inline-block"></span>빨간색
+          </span>
+          <span>→</span>
+          <span class="flex items-center gap-1 font-bold text-[#0068b7]">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#0068b7] inline-block"></span>파란색
+          </span>
+          <span>→</span>
+          <span class="flex items-center gap-1 text-slate-500">
+            <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-white inline-block"></span>지우기
+          </span>
+        </div>
+      </div>
+
+      <!-- 소문항 3-1 -->
+      <div id="p3-sub1-area" class="mb-5 p-3 transition-all">
+        <div class="flex items-start gap-2 text-lg sm:text-xl font-medium text-slate-800 mb-2">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙을 찾아 이야기해 보세요.</span>
+        </div>
+        <div class="bg-[#fde9a6] border border-[#e6c86e] rounded-xl px-5 py-4 text-base sm:text-lg font-medium text-slate-900 leading-loose">
+          <input
+            type="text"
+            id="p3-q1"
+            oninput="clearFeedback(3)"
+            placeholder="ㅃㄱㅅ"
+            class="w-24 sm:w-28 px-2.5 py-0.5 text-center rounded-lg border-2 border-amber-500 bg-white font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />,
+          <input
+            type="text"
+            id="p3-q2"
+            oninput="clearFeedback(3)"
+            placeholder="ㅍㄹㅅ"
+            class="w-24 sm:w-28 px-2.5 py-0.5 text-center rounded-lg border-2 border-amber-500 bg-white font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />이 각각 1개씩 늘어나며
+          <input
+            type="text"
+            id="p3-q3"
+            oninput="clearFeedback(3)"
+            placeholder="ㅂㅂ"
+            class="w-20 sm:w-24 px-2.5 py-0.5 text-center rounded-lg border-2 border-amber-500 bg-white font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />되고 있습니다.
+        </div>
+      </div>
+
+      <!-- 소문항 3-2 -->
+      <div class="mb-5">
+        <div class="flex items-start gap-2 text-lg sm:text-xl font-medium text-slate-800 mb-3">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙에 따라 위 모빌의 무늬를 완성해 보세요.</span>
+        </div>
+        <div class="flex items-center gap-2 text-lg sm:text-xl font-medium text-slate-800 mb-3 flex-wrap">
+          <span class="text-[#4b6cb7] font-bold">•</span>
+          <span>규칙을 정해 무늬를 만들어</span>
+          <svg width="74" height="26" viewBox="0 0 78 28" class="inline-block">
+            <path d="M5,14 C5,6 22,2 42,2 C54,2 62,6 66,10 L76,4 L76,24 L66,18 C62,22 54,26 42,26 C22,26 5,22 5,14 Z" fill="#0077c2"/>
+            <text x="34" y="18" fill="white" font-size="11" font-weight="bold" text-anchor="middle">꾸러미</text>
+            <circle cx="57" cy="14" r="6.5" fill="white"/>
+            <text x="57" y="18" fill="#0077c2" font-size="10.5" font-weight="900" text-anchor="middle">9</text>
+          </svg>
+          <span>의 모빌을 만들어 보세요.</span>
+        </div>
+
+        <!-- 자유 창작 모빌 SVG 영역 (위 모빌과 동일한 형태, 3가지 색상 선택 가능) -->
+        <div id="p3-custom-area" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 flex flex-col items-center">
+          <div class="w-full max-w-[360px]">
+            <svg id="custom-mobile-svg" viewBox="0 0 420 410" class="w-full h-auto select-none">
+              <path
+                d="M 236,158
+                   C 254,158 262,175 256,192
+                   C 246,214 214,218 196,200
+                   C 174,178 180,136 212,120
+                   C 252,100 302,126 310,174
+                   C 320,232 272,286 210,286
+                   C 142,286 94,226 106,154
+                   C 118,80 192,36 270,54
+                   C 348,72 396,152 376,234
+                   C 356,316 274,366 186,350
+                   C 104,335 50,256 62,168"
+                fill="none"
+                stroke="#222222"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 232,140
+                   C 202,140 186,168 198,192
+                   C 212,216 248,214 264,188
+                   C 282,158 264,114 226,104
+                   C 178,92 134,132 134,184
+                   C 134,242 186,284 246,274
+                   C 312,262 352,196 334,130
+                   C 314,60 236,24 166,48
+                   C 90,74 52,158 72,240
+                   C 92,324 176,374 264,356
+                   C 292,350 318,338 338,322
+                   A 24,24 0 1,1 364,360
+                   C 334,382 296,396 256,400
+                   C 142,410 38,330 22,214"
+                fill="none"
+                stroke="#222222"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <text x="234" y="131" font-size="14" font-weight="700" fill="#222222" text-anchor="middle">시작</text>
+              <path d="M 218,136 Q 204,144 198,158" fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round"/>
+              <polygon points="195,163 196,153 203,157" fill="#ec4899"/>
+              <g id="custom-mobile-beads-layer"></g>
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-white border border-slate-200 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 mt-2 flex-wrap justify-center">
+            <span>원을 클릭해 3가지 색을 선택하세요:</span>
+            <span class="flex items-center gap-1 font-bold text-[#e62314]">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#e62314] inline-block"></span>빨강
+            </span>
+            <span>→</span>
+            <span class="flex items-center gap-1 font-bold text-[#0068b7]">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#0068b7] inline-block"></span>파랑
+            </span>
+            <span>→</span>
+            <span class="flex items-center gap-1 font-bold text-[#eab308]">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#facc15] inline-block"></span>노랑
+            </span>
+            <span>→</span>
+            <span class="flex items-center gap-1 text-slate-500">
+              <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-white inline-block"></span>지우기
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 피드백 메시지 영역 -->
+      <div id="feedback-3" class="hidden mt-5 p-4 rounded-xl font-bold text-base"></div>
+    </section>
+
+    <!-- =========================================================
+         하단 내비게이션 및 페이지 제출 버튼 바
+    ========================================================== -->
+    <section id="page-4" class="page-section">
+      <h1 class="text-2xl font-bold">자동평가</h1>
+      <div id="auto-evaluation-act-1796856477588" hidden style="margin:24px auto;max-width:1050px;">
+        <iframe title="과제 참여 여부 확인하기" data-src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1796856477588" loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </section>
+    <dialog id="completion-modal" style="border:0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 12px 40px #0003;"><h2 class="text-2xl font-bold text-emerald-700">🎉 모든 문제를 맞혔어요!</h2><p class="mt-3">자동평가 페이지로 이동합니다.</p></dialog>
+    <footer class="mt-8 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="btn-prev"
+          onclick="changePage(-1)"
+          disabled
+          class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-sm sm:text-base hover:bg-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        >
+          ← 이전 페이지
+        </button>
+        <button
+          type="button"
+          id="btn-next"
+          onclick="changePage(1)"
+          class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-sm sm:text-base hover:bg-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        >
+          다음 페이지 →
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="resetCurrentPage()"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-sm sm:text-base hover:bg-slate-50 transition"
+        >
+          다시 풀기
+        </button>
+        <button
+          type="button"
+          onclick="submitCurrentPage()"
+          class="px-6 py-2.5 rounded-xl bg-[#0077c2] text-white font-bold text-sm sm:text-base hover:bg-[#005fa3] shadow-sm transition active:scale-95"
+        >
+          정답 확인하기
+        </button>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       전역 상태 관리
+    ========================================================================= */
+    let currentPage = 1;
+    const totalPages = 3;
+    let completed = [false,false,false];
+    let popupTimer;
+    const unlocked = () => completed.every(Boolean);
+    function refreshProgress() {
+      for(let i=1;i<=3;i++) {
+        const dot=document.getElementById(`dot-${i}`);
+        dot.textContent=completed[i-1] ? `${i} ✓` : `${i}`;
+        dot.style.width=completed[i-1]?'3rem':'';
+        dot.style.backgroundColor=completed[i-1]?'#15803d':'';
+        dot.style.color=completed[i-1]?'white':'';
+      }
+      const ready=unlocked();
+      document.getElementById('dot-4').hidden=!ready;
+      const area=document.getElementById('auto-evaluation-act-1796856477588');
+      if(!ready) { area.hidden=true; area.querySelector('iframe').removeAttribute('src'); }
+      if(!ready && currentPage===4) { goToPage(3); return; }
+      document.getElementById('top-page-badge').textContent=`${currentPage} / ${ready?4:3} 페이지`;
+      document.getElementById('btn-next').disabled=currentPage===(ready?4:3);
+    }
+    function showAutoEvaluation() {
+      if(!unlocked()) return;
+      const area=document.getElementById('auto-evaluation-act-1796856477588');
+      const frame=area.querySelector('iframe');
+      if(!frame.hasAttribute('src')) frame.src=frame.dataset.src;
+      area.hidden=false;
+      goToPage(4);
+      const modal=document.getElementById('completion-modal');
+      if(!modal.open) modal.showModal();
+      clearTimeout(popupTimer);
+      popupTimer=setTimeout(()=>{if(modal.open) modal.close();},2000);
+    }
+
+    // 1페이지 상태: 7번째 원의 5개 조각 색칠 여부 (인덱스 0: 오른쪽 위, 1: 오른쪽 아래, 2: 아래, 3: 왼쪽 아래, 4: 왼쪽 위)
+    let p1UserSectors = [false, false, false, false, false];
+
+    // 2페이지 상태: 7번째(인덱스 0), 8번째(인덱스 1) 슬롯 모양 및 현재 선택된 슬롯
+    let p2UserSlots = [null, null];
+    let p2ActiveSlot = 0; // 0 또는 1
+
+    // 3페이지 상태: 10개의 빈 구슬 상태 ('none' | 'red' | 'blue')
+    let p3UserHoles = Array(10).fill('none');
+
+    // 3페이지 하단 자유 창작 모빌 30개 구슬 상태 (0: 없음, 1: 빨강, 2: 파랑, 3: 노랑)
+    let p3CustomBeads = Array(30).fill(0);
+
+    /* =========================================================================
+       1페이지 초기화 및 렌더링 (5등분 종이 팔찌 원)
+    ========================================================================= */
+    function initPage1() {
+      const container = document.getElementById('p1-circles-container');
+      container.innerHTML = '';
+
+      // 1~6번 문제 예시 색칠 위치 (시계 방향으로 1칸씩 이동: 0 -> 1 -> 2 -> 3 -> 4 -> 0)
+      const presetFilled = [0, 1, 2, 3, 4, 0];
+
+      for (let c = 0; c < 7; c++) {
+        const isLast = c === 6;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col items-center';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('class', 'w-20 h-20 sm:w-24 sm:h-24 drop-shadow-sm');
+
+        const cx = 50, cy = 50, r = 45;
+
+        // 5등분 부채꼴 생성 (0번이 12시~2시24분 방향)
+        for (let s = 0; s < 5; s++) {
+          const startDeg = -90 + s * 72;
+          const endDeg = startDeg + 72;
+          const startRad = (startDeg * Math.PI) / 180;
+          const endRad = (endDeg * Math.PI) / 180;
+
+          const x1 = cx + r * Math.cos(startRad);
+          const y1 = cy + r * Math.sin(startRad);
+          const x2 = cx + r * Math.cos(endRad);
+          const y2 = cy + r * Math.sin(endRad);
+
+          const pathData = `M ${cx},${cy} L ${x1},${y1} A ${r},${r} 0 0,1 ${x2},${y2} Z`;
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('d', pathData);
+          path.setAttribute('stroke', '#222222');
+          path.setAttribute('stroke-width', '1.6');
+
+          if (!isLast) {
+            // 고정 예시 원
+            const isColored = presetFilled[c] === s;
+            path.setAttribute('fill', isColored ? '#a3d149' : '#ffffff');
+          } else {
+            // 7번째 학생 입력 원
+            path.setAttribute('fill', p1UserSectors[s] ? '#a3d149' : '#ffffff');
+            path.setAttribute('class', `sector-btn ${p1UserSectors[s] ? 'filled' : ''}`);
+            path.addEventListener('click', () => {
+              p1UserSectors[s] = !p1UserSectors[s];
+              clearFeedback(1);
+              initPage1();
+            });
+          }
+          svg.appendChild(path);
+        }
+
+        wrapper.appendChild(svg);
+        container.appendChild(wrapper);
+      }
+    }
+
+    /* =========================================================================
+       2페이지 초기화 및 렌더링 (회전하는 집 무늬 그리드)
+    ========================================================================= */
+    function getHouseSVG(direction) {
+      if (direction === 'up') {
+        return `<svg viewBox="0 0 100 100" class="w-14 h-14 sm:w-16 sm:h-16">
+          <polygon points="50,12 88,48 12,48" fill="#ffea00"/>
+          <rect x="12" y="48" width="76" height="40" fill="#f1593a"/>
+        </svg>`;
+      }
+      if (direction === 'left') {
+        return `<svg viewBox="0 0 100 100" class="w-14 h-14 sm:w-16 sm:h-16">
+          <polygon points="12,50 48,12 48,88" fill="#ffea00"/>
+          <rect x="48" y="12" width="40" height="76" fill="#f1593a"/>
+        </svg>`;
+      }
+      if (direction === 'down') {
+        return `<svg viewBox="0 0 100 100" class="w-14 h-14 sm:w-16 sm:h-16">
+          <rect x="12" y="12" width="76" height="40" fill="#f1593a"/>
+          <polygon points="50,88 12,52 88,52" fill="#ffea00"/>
+        </svg>`;
+      }
+      if (direction === 'right') {
+        return `<svg viewBox="0 0 100 100" class="w-14 h-14 sm:w-16 sm:h-16">
+          <rect x="12" y="12" width="40" height="76" fill="#f1593a"/>
+          <polygon points="88,50 52,12 52,88" fill="#ffea00"/>
+        </svg>`;
+      }
+      return `<span class="text-xs text-slate-400 font-bold">빈칸</span>`;
+    }
+
+    function initPage2() {
+      const container = document.getElementById('p2-grid-container');
+      container.innerHTML = '';
+
+      // 1~6번 고정 도형 (위 -> 왼쪽 -> 아래 -> 오른쪽 -> 위 -> 왼쪽)
+      const fixedShapes = ['up', 'left', 'down', 'right', 'up', 'left'];
+
+      fixedShapes.forEach((dir) => {
+        const cell = document.createElement('div');
+        cell.className = 'aspect-square border-r border-b sm:border-b-0 border-[#e5d5e8] flex items-center justify-center p-2 bg-white';
+        cell.innerHTML = getHouseSVG(dir);
+        container.appendChild(cell);
+      });
+
+      // 7~8번 학생 입력 슬롯
+      for (let i = 0; i < 2; i++) {
+        const cell = document.createElement('div');
+        const isSelected = p2ActiveSlot === i;
+        cell.className = `aspect-square ${i === 0 ? 'border-r' : ''} border-[#e5d5e8] flex items-center justify-center p-2 cursor-pointer transition ${
+          isSelected ? 'bg-sky-50 ring-2 ring-inset ring-sky-500' : 'bg-purple-50/40 hover:bg-purple-50'
+        }`;
+        cell.innerHTML = getHouseSVG(p2UserSlots[i]);
+        cell.addEventListener('click', () => {
+          p2ActiveSlot = i;
+          initPage2();
+        });
+        container.appendChild(cell);
+      }
+    }
+
+    function placeShapeInSlot(shape) {
+      p2UserSlots[p2ActiveSlot] = shape;
+      clearFeedback(2);
+      // 모양을 넣으면 자동으로 다음 빈칸으로 포커스 이동
+      if (shape !== null && p2ActiveSlot === 0) {
+        p2ActiveSlot = 1;
+      }
+      initPage2();
+    }
+
+    /* =========================================================================
+       3페이지 초기화 및 렌더링 (나선형 모빌 구슬 35개)
+       규칙: 시작부터 시계 반대방향으로 따라가며
+       빨1 - 파1 - 빨2 - 파2 - 빨3 - 파3 - 빨4 - 파4 - 빨5 (총 25개 고정)
+       + 빈 원 10개 (정답: 파5, 빨5 -> 실제로는 파랑 5개 + 빨강 5개)
+    ========================================================================= */
+    // 원본 그림의 구슬 좌표와 색상 정확히 매핑
+    const mobileBeadsData = [
+      // 안쪽 시작 (빨1)
+      { x: 234, y: 158, color: 'red', fixed: true },
+      // 파1
+      { x: 210, y: 194, color: 'blue', fixed: true },
+      // 빨2
+      { x: 248, y: 210, color: 'red', fixed: true },
+      { x: 284, y: 185, color: 'red', fixed: true },
+      // 파2
+      { x: 290, y: 140, color: 'blue', fixed: true },
+      { x: 258, y: 105, color: 'blue', fixed: true },
+      // 빨3
+      { x: 210, y: 100, color: 'red', fixed: true },
+      { x: 168, y: 126, color: 'red', fixed: true },
+      { x: 148, y: 172, color: 'red', fixed: true },
+      // 파3
+      { x: 156, y: 222, color: 'blue', fixed: true },
+      { x: 190, y: 260, color: 'blue', fixed: true },
+      { x: 238, y: 274, color: 'blue', fixed: true },
+      // 빨4
+      { x: 290, y: 264, color: 'red', fixed: true },
+      { x: 332, y: 230, color: 'red', fixed: true },
+      { x: 352, y: 182, color: 'red', fixed: true },
+      { x: 350, y: 128, color: 'red', fixed: true },
+      // 파4
+      { x: 326, y: 80, color: 'blue', fixed: true },
+      { x: 286, y: 48, color: 'blue', fixed: true },
+      { x: 234, y: 38, color: 'blue', fixed: true },
+      { x: 182, y: 46, color: 'blue', fixed: true },
+      // 빈 원 10개 (바깥쪽 왼쪽 위에서 아래로 돌아 오른쪽 끝까지 이어지는 10개)
+      // 규칙: 빨4 - 파4 다음이므로 빨5(5개), 파5(5개) 순서!
+      { x: 136, y: 74, fixed: false, holeIdx: 0 },  // 빨5 - 1
+      { x: 102, y: 114, fixed: false, holeIdx: 1 }, // 빨5 - 2
+      { x: 84, y: 162, fixed: false, holeIdx: 2 },  // 빨5 - 3
+      { x: 84, y: 214, fixed: false, holeIdx: 3 },  // 빨5 - 4
+      { x: 102, y: 264, fixed: false, holeIdx: 4 }, // 빨5 - 5
+      { x: 134, y: 306, fixed: false, holeIdx: 5 }, // 파5 - 1
+      { x: 178, y: 334, fixed: false, holeIdx: 6 }, // 파5 - 2
+      { x: 228, y: 344, fixed: false, holeIdx: 7 }, // 파5 - 3
+      { x: 278, y: 336, fixed: false, holeIdx: 8 }, // 파5 - 4
+      { x: 326, y: 316, fixed: false, holeIdx: 9 }  // 파5 - 5
+    ];
+
+    function initPage3() {
+      const layer = document.getElementById('mobile-beads-layer');
+      layer.innerHTML = '';
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      mobileBeadsData.forEach((bead) => {
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('cx', bead.x);
+        circle.setAttribute('cy', bead.y);
+        circle.setAttribute('r', '14.5');
+
+        if (bead.fixed) {
+          circle.setAttribute('fill', bead.color === 'red' ? '#e62314' : '#0068b7');
+        } else {
+          const state = p3UserHoles[bead.holeIdx];
+          if (state === 'red') {
+            circle.setAttribute('fill', '#e62314');
+            circle.setAttribute('stroke', '#b91c1c');
+            circle.setAttribute('stroke-width', '1.5');
+          } else if (state === 'blue') {
+            circle.setAttribute('fill', '#0068b7');
+            circle.setAttribute('stroke', '#0369a1');
+            circle.setAttribute('stroke-width', '1.5');
+          } else {
+            circle.setAttribute('fill', '#ffffff');
+            circle.setAttribute('stroke', '#222222');
+            circle.setAttribute('stroke-width', '1.6');
+          }
+          circle.setAttribute('class', 'mobile-hole');
+
+          circle.addEventListener('click', () => {
+            const nextState = state === 'none' ? 'red' : state === 'red' ? 'blue' : 'none';
+            p3UserHoles[bead.holeIdx] = nextState;
+            clearFeedback(3);
+            initPage3();
+          });
+        }
+
+        layer.appendChild(circle);
+      });
+    }
+
+    // 3페이지 하단 나만의 규칙 모빌(3가지 색상 선택) 초기화
+    function initCustomMobileDots() {
+      const layer = document.getElementById('custom-mobile-beads-layer');
+      layer.innerHTML = '';
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const palette = ['#ffffff', '#e62314', '#0068b7', '#facc15'];
+
+      mobileBeadsData.forEach((bead, idx) => {
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('cx', bead.x);
+        circle.setAttribute('cy', bead.y);
+        circle.setAttribute('r', '14.5');
+        circle.setAttribute('fill', palette[p3CustomBeads[idx]]);
+        circle.setAttribute('stroke', '#222222');
+        circle.setAttribute('stroke-width', '2');
+        circle.setAttribute('class', 'mobile-hole');
+
+        circle.addEventListener('click', () => {
+          p3CustomBeads[idx] = (p3CustomBeads[idx] + 1) % palette.length;
+          clearFeedback(3);
+          initCustomMobileDots();
+        });
+
+        layer.appendChild(circle);
+      });
+    }
+
+    /* =========================================================================
+       페이지 이동 및 UI 제어
+    ========================================================================= */
+    function goToPage(pageNum) {
+      if (pageNum < 1 || pageNum > (unlocked()?4:3)) return;
+      currentPage = pageNum;
+
+      // 섹션 활성화 전환
+      for (let i = 1; i <= 4; i++) {
+        const sec = document.getElementById(`page-${i}`);
+        const dot = document.getElementById(`dot-${i}`);
+        if (i === currentPage) {
+          sec.classList.add('active');
+          dot.className = 'w-8 h-8 rounded-full font-bold text-sm bg-sky-500 text-white transition';
+        } else {
+          sec.classList.remove('active');
+          dot.className = 'w-8 h-8 rounded-full font-bold text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 transition';
+        }
+      }
+
+      document.getElementById('top-page-badge').textContent = `${currentPage} / ${totalPages} 페이지`;
+      document.getElementById('btn-prev').disabled = currentPage === 1;
+      document.querySelector('button[onclick="resetCurrentPage()"]').hidden=currentPage===4;
+      document.querySelector('button[onclick="submitCurrentPage()"]').hidden=currentPage===4;
+      if(currentPage===4) { const area=document.getElementById('auto-evaluation-act-1796856477588'); const frame=area.querySelector('iframe'); if(!frame.hasAttribute('src')) frame.src=frame.dataset.src; area.hidden=false; }
+      refreshProgress();
+    }
+
+    function changePage(delta) {
+      goToPage(currentPage + delta);
+    }
+
+    function clearFeedback(pageNum, invalidate=true) {
+      if(invalidate) { completed[pageNum-1]=false; refreshProgress(); }
+      if (pageNum === 3) document.getElementById("p3-custom-area").classList.remove("wrong-highlight");
+      const fb = document.getElementById(`feedback-${pageNum}`);
+      fb.className = 'hidden mt-6 p-4 rounded-xl font-bold text-base';
+      fb.textContent = '';
+
+      const targetArea = document.getElementById(`p${pageNum}-target-area`);
+      if (targetArea) {
+        targetArea.classList.remove('wrong-highlight');
+      }
+      const sub1Area = document.getElementById(`p${pageNum}-sub1-area`);
+      if (sub1Area) {
+        sub1Area.classList.remove('wrong-highlight');
+      }
+    }
+
+    function resetCurrentPage() {
+      clearFeedback(currentPage);
+      if (currentPage === 1) {
+        p1UserSectors = [false, false, false, false, false];
+        document.getElementById('p1-q1').value = '';
+        document.getElementById('p1-q2').value = '';
+        document.getElementById('p1-q3').value = '';
+        document.getElementById('p1-q4').value = '';
+        initPage1();
+      } else if (currentPage === 2) {
+        p2UserSlots = [null, null];
+        p2ActiveSlot = 0;
+        document.getElementById('p2-q1').value = '';
+        initPage2();
+      } else if (currentPage === 3) {
+        p3UserHoles = Array(10).fill('none');
+        p3CustomBeads = Array(30).fill(0);
+        document.getElementById('p3-q1').value = '';
+        document.getElementById('p3-q2').value = '';
+        document.getElementById('p3-q3').value = '';
+        initPage3();
+        initCustomMobileDots();
+      }
+    }
+
+    /* =========================================================================
+       채점 로직 (틀린 경우 정답을 알려주지 않고 틀린 문항만 체크)
+    ========================================================================= */
+    function isCustomRuleCorrect(beads) {
+      // SVG data is already ordered from the inner starting bead to the outer end (1–30).
+      if (beads.length !== 30 || !beads.every(v => [1,2,3].includes(v))) return false;
+      const seq = beads.map(v => ['','a','b','c'][v]).join('');
+      // Require at least two complete repetitions of a unit; allow a partial final unit.
+      for (let period=1; period<=15; period++) {
+        if ([...seq].every((c,i)=>c===seq[i%period])) return true;
+      }
+      // Growing runs: fixed cyclic color order, each round grows by a fixed positive amount.
+      const runs=[];
+      for (const c of seq) {
+        if (runs.length && runs.at(-1).c===c) runs.at(-1).n++;
+        else runs.push({c,n:1});
+      }
+      for (const k of [2,3]) {
+        if (runs.length < 2*k+1) continue;
+        const colors=runs.slice(0,k).map(r=>r.c);
+        if (new Set(colors).size!==k) continue;
+        const step=runs[k].n-runs[0].n;
+        if (step<=0) continue;
+        if (runs.every((r,i)=>{
+          const expected=runs[i%k].n+Math.floor(i/k)*step;
+          return r.c===colors[i%k] && (i===runs.length-1 ? r.n<=expected : r.n===expected);
+        })) return true;
+      }
+      return false;
+    }
+
+    function submitCurrentPage() {
+      if(currentPage===4) return;
+      const wasUnlocked=unlocked();
+      clearFeedback(currentPage,false);
+      const fb = document.getElementById(`feedback-${currentPage}`);
+      const targetArea = document.getElementById(`p${currentPage}-target-area`);
+      const sub1Area = document.getElementById(`p${currentPage}-sub1-area`);
+
+      let isSub1Correct = false;
+      let isPatternCorrect = false;
+
+      if (currentPage === 1) {
+        // 빈칸 선택 확인: 5, 원, 한, 시계 방향
+        const q1 = document.getElementById('p1-q1').value === '5';
+        const q2 = document.getElementById('p1-q2').value === '원';
+        const q3 = document.getElementById('p1-q3').value === '한';
+        const q4 = document.getElementById('p1-q4').value === '시계 방향';
+        isSub1Correct = q1 && q2 && q3 && q4;
+
+        // 무늬 완성 확인: 7번째 원의 1번 칸(오른쪽 아래)만 색칠
+        const expected = [false, true, false, false, false];
+        isPatternCorrect = p1UserSectors.every((val, idx) => val === expected[idx]);
+      } else if (currentPage === 2) {
+        // 빈칸 선택 확인: 시계 반대 방향
+        isSub1Correct = document.getElementById('p2-q1').value === '시계 반대 방향';
+
+        // 무늬 완성 확인: 7번째='down', 8번째='right'
+        isPatternCorrect = p2UserSlots[0] === 'down' && p2UserSlots[1] === 'right';
+      } else if (currentPage === 3) {
+        // 초성 빈칸 확인 (띄어쓰기 무시): 빨간색, 파란색, 반복
+        const v1 = document.getElementById('p3-q1').value.replace(/\s+/g, '');
+        const v2 = document.getElementById('p3-q2').value.replace(/\s+/g, '');
+        const v3 = document.getElementById('p3-q3').value.replace(/\s+/g, '');
+        isSub1Correct = v1 === '빨간색' && v2 === '파란색' && v3 === '반복';
+
+        // 무늬 완성 확인: 처음 5개 'red', 다음 5개 'blue'
+        const expected = ['red', 'red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue', 'blue'];
+        isPatternCorrect = p3UserHoles.every((val, idx) => val === expected[idx]);
+      }
+
+      const isCustomCorrect = currentPage !== 3 || isCustomRuleCorrect(p3CustomBeads);
+      if (!isCustomCorrect) document.getElementById("p3-custom-area").classList.add("wrong-highlight");
+      if (isSub1Correct && isPatternCorrect && isCustomCorrect) {
+        fb.className = 'mt-6 p-4 rounded-xl font-bold text-base bg-emerald-50 text-emerald-800 border-2 border-emerald-400 block';
+        fb.textContent = '🎉 참 잘했어요! 모든 문제를 정확히 해결했습니다.';
+        completed[currentPage-1]=true;
+        refreshProgress();
+        if(unlocked() && !wasUnlocked) showAutoEvaluation();
+      } else {
+        completed[currentPage-1]=false; refreshProgress();
+        if (!isSub1Correct && sub1Area) {
+          sub1Area.classList.add('wrong-highlight');
+        }
+        if (!isPatternCorrect && targetArea) {
+          targetArea.classList.add('wrong-highlight');
+        }
+        fb.className = 'mt-6 p-4 rounded-xl font-bold text-base bg-red-50 text-red-700 border-2 border-red-400 block';
+        fb.textContent = '❌ 틀린 문제가 있습니다. 빨간색으로 표시된 부분을 다시 확인해 보세요.';
+      }
+    }
+
+
+    let teacherMode = false;
+    let studentSnapshot = null;
+    const answerFields = {'p1-q1':'5','p1-q2':'원','p1-q3':'한','p1-q4':'시계 방향','p2-q1':'시계 반대 방향','p3-q1':'빨간색','p3-q2':'파란색','p3-q3':'반복'};
+    function snapshotStudent() {
+      return {completed:[...completed],page:currentPage, sectors:[...p1UserSectors], slots:[...p2UserSlots], active:p2ActiveSlot, holes:[...p3UserHoles], custom:[...p3CustomBeads], fields:Object.fromEntries(Object.keys(answerFields).map(id=>[id,document.getElementById(id).value]))};
+    }
+    function redrawTeacherState() {
+      initPage1(); initPage2(); initPage3(); initCustomMobileDots();
+      for(let i=1;i<=3;i++) clearFeedback(i);
+    }
+    function toggleTeacher() {
+      if (teacherMode) {
+        const a=studentSnapshot;
+        p1UserSectors=a.sectors; p2UserSlots=a.slots; p2ActiveSlot=a.active; p3UserHoles=a.holes; p3CustomBeads=a.custom;
+        Object.entries(a.fields).forEach(([id,v])=>document.getElementById(id).value=v);
+        teacherMode=false; studentSnapshot=null;
+        redrawTeacherState(); completed=a.completed; refreshProgress(); goToPage(a.page);
+        document.getElementById('teacher-toggle').textContent='교사 로그인';
+      } else {
+        document.getElementById('teacher-password').value='';
+        document.getElementById('teacher-error').textContent='';
+        document.getElementById('teacher-dialog').showModal();
+        document.getElementById('teacher-password').focus();
+      }
+    }
+    document.getElementById('teacher-dialog').addEventListener('close',()=>{document.getElementById('teacher-password').value='';});
+    document.getElementById('teacher-form').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const input=document.getElementById('teacher-password');
+      const value=input.value; input.value='';
+      // Lightweight local verification; works on file:// as well.
+      let h=2166136261;
+      for(const c of value) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+      if(h!==1091302247){document.getElementById('teacher-error').textContent='비밀번호가 올바르지 않습니다.';input.focus();return;}
+      studentSnapshot=snapshotStudent(); teacherMode=true;
+      completed=[false,false,false]; refreshProgress();
+      Object.entries(answerFields).forEach(([id,v])=>document.getElementById(id).value=v);
+      p1UserSectors=[false,true,false,false,false];
+      p2UserSlots=['down','right']; p2ActiveSlot=0;
+      p3UserHoles=[...Array(5).fill('red'),...Array(5).fill('blue')];
+      p3CustomBeads=Array.from({length:30},(_,i)=>i%3+1);
+      redrawTeacherState();
+      document.getElementById('teacher-toggle').textContent='교사 로그아웃';
+      document.getElementById('teacher-dialog').close();
+    });
+
+    // 초기 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      initPage1();
+      initPage2();
+      initPage3();
+      initCustomMobileDots();
+    });
+  </script>
+</body>
+</html>
