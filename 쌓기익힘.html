@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>쌓은 모양에서 규칙을 찾아볼까요 (수학 익힘 88~89쪽)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f7f4;
+            color: #1f2937;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        .textbook-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+        .block-svg {
+            transition: transform 0.2s ease;
+        }
+        .block-svg:hover {
+            transform: translateY(-3px);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .correct-ring {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            color: #047857 !important;
+        }
+        .wrong-ring {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            color: #b91c1c !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- 상단 교과서 헤더 -->
+        <style>
+#staffBar{display:flex;justify-content:flex-end;margin-bottom:10px}
+#staffBar button,#staffDialog button{font:600 14px sans-serif;background:#075e54;color:white;border-radius:24px;padding:10px 17px;cursor:pointer;border:none}
+#staffDialog{margin:auto;width:min(330px,92vw);padding:24px;border:0;border-radius:22px;color:#173d36;background:white}
+#staffDialog::backdrop{background:#0f243c75}
+#staffDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #82aaa3;padding:10px;border-radius:10px;margin-top:12px;font-size:20px}
+#staffDialog #cancelStaff{background:#edf2f1;color:#345}
+#staffError{min-height:32px;color:#be123c;font-size:14px;padding-top:4px}
+</style>
+<div id="staffBar"><button id="staffToggle" type="button">교사 로그인</button></div>
+<dialog id="staffDialog" aria-labelledby="staffTitle">
+<form id="staffForm" autocomplete="off">
+<h2 id="staffTitle" style="font-weight:bold;font-size:21px;margin-bottom:15px">교사 로그인</h2>
+<label>비밀번호<input id="staffPin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
+<div id="staffError" role="alert"></div>
+<div style="text-align:right"><button type="button" id="cancelStaff">취소</button> <button id="enterStaff">로그인</button></div>
+</form></dialog>
+<main id="workbook"><header class="bg-white rounded-3xl p-6 sm:p-8 mb-8 textbook-shadow border-t-8 border-emerald-500 relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <span class="bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold px-3 py-1 rounded-full">수학 익힘 88~89쪽</span>
+                    <span class="text-gray-400 text-sm font-medium">『수학』 136~137쪽</span>
+                </div>
+                <div class="flex items-center gap-2 bg-amber-50 px-4 py-1.5 rounded-full border border-amber-200">
+                    <span class="text-amber-600 font-bold text-sm">내 점수:</span>
+                    <span id="scoreDisplay" class="font-jua text-xl text-amber-700">0 / 4</span>
+                </div>
+            </div>
+            <h1 class="font-jua text-2xl sm:text-4xl text-gray-800 tracking-wide mb-2">
+                쌓은 모양에서 규칙을 찾아볼까요
+            </h1>
+            <p class="text-gray-600 text-sm sm:text-base">
+                쌓기나무가 쌓인 모양과 색깔, 층수의 변화를 잘 살펴보고 빈칸에 알맞은 답을 입력하거나 선택해 보세요.
+            </p>
+        <button hidden id="againEval" onclick="showAutoEvaluation()">자동평가로 이동 →</button></header>
+
+        <!-- 문제 1 -->
+        <section id="q1-card" class="bg-white rounded-3xl p-6 sm:p-8 mb-8 textbook-shadow border border-gray-100">
+            <div class="flex items-start gap-3 mb-4">
+                <span class="font-jua text-2xl text-emerald-600 bg-emerald-50 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-emerald-200">1</span>
+                <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug pt-0.5">
+                    규칙에 따라 쌓기나무를 쌓았습니다. <span class="inline-block w-6 h-6 border-2 border-emerald-500 rounded align-middle mx-0.5 bg-emerald-50/50"></span> 안에 알맞은 수를 써넣으세요.
+                </h2>
+            </div>
+
+            <!-- SVG 쌓기나무 1번 시각화 -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-200/80 overflow-x-auto">
+                <div id="svg-q1" class="min-w-[520px] flex justify-center items-end"></div>
+            </div>
+
+            <!-- 답안 입력 박스 -->
+            <div class="bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-5 flex flex-wrap items-center justify-center gap-2 text-lg sm:text-xl font-medium text-gray-800">
+                <span>쌓기나무가</span>
+                <input type="number" id="q1_1" min="1" max="9" class="w-14 h-12 text-center font-bold text-xl bg-white border-2 border-sky-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-sky-200 transition" placeholder="?">
+                <span>층,</span>
+                <input type="number" id="q1_2" min="1" max="9" class="w-14 h-12 text-center font-bold text-xl bg-white border-2 border-sky-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-sky-200 transition" placeholder="?">
+                <span>층,</span>
+                <input type="number" id="q1_3" min="1" max="9" class="w-14 h-12 text-center font-bold text-xl bg-white border-2 border-sky-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-sky-200 transition" placeholder="?">
+                <span>층으로 반복됩니다.</span>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="checkQ1()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-sm">
+                    정답 확인하기
+                </button>
+                <div id="feedback-q1" class="text-sm sm:text-base font-medium hidden"></div>
+            </div>
+        </section>
+
+        <!-- 문제 2 -->
+        <section id="q2-card" class="bg-white rounded-3xl p-6 sm:p-8 mb-8 textbook-shadow border border-gray-100">
+            <div class="flex items-start gap-3 mb-4">
+                <span class="font-jua text-2xl text-emerald-600 bg-emerald-50 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-emerald-200">2</span>
+                <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug pt-0.5">
+                    규칙에 따라 쌓기나무를 쌓았습니다. ( &nbsp;&nbsp; ) 안에 알맞은 말을 보기에서 골라 차례로 선택해 보세요.
+                </h2>
+            </div>
+
+            <!-- 보기 박스 -->
+            <div class="max-w-lg mx-auto mb-6 relative pt-3">
+                <span class="absolute top-0 left-6 bg-orange-400 text-white text-xs font-bold px-3 py-1 rounded-t-lg shadow-sm">보기</span>
+                <div class="border-2 border-orange-300 bg-orange-50/40 rounded-2xl py-3 px-6 text-center font-bold text-gray-700 tracking-wider text-base sm:text-lg">
+                    왼쪽, &nbsp;오른쪽, &nbsp;앞쪽, &nbsp;뒤쪽, &nbsp;위쪽
+                </div>
+            </div>
+
+            <!-- SVG 쌓기나무 2번 시각화 -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-200/80 overflow-x-auto">
+                <div id="svg-q2" class="min-w-[560px] flex justify-center items-end"></div>
+            </div>
+
+            <!-- 답안 선택 박스 -->
+            <div class="bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-5 text-lg sm:text-xl font-medium text-gray-800 leading-relaxed text-center">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span>쌓기나무 1개가</span>
+                    <!-- 빨간 쌓기나무 미니 아이콘 -->
+                    <span class="inline-flex items-center align-middle mx-1" id="mini-red-cube"></span>
+                    <span>의 (</span>
+                    <select id="q2_1" class="bg-white border-2 border-sky-400 rounded-xl px-3 py-1.5 font-bold text-gray-800 focus:outline-none focus:ring-4 focus:ring-sky-200 cursor-pointer">
+                        <option value="">선택</option>
+                        <option value="왼쪽">왼쪽</option>
+                        <option value="오른쪽">오른쪽</option>
+                        <option value="앞쪽">앞쪽</option>
+                        <option value="뒤쪽">뒤쪽</option>
+                        <option value="위쪽">위쪽</option>
+                    </select>
+                    <span>)과 (</span>
+                    <select id="q2_2" class="bg-white border-2 border-sky-400 rounded-xl px-3 py-1.5 font-bold text-gray-800 focus:outline-none focus:ring-4 focus:ring-sky-200 cursor-pointer">
+                        <option value="">선택</option>
+                        <option value="왼쪽">왼쪽</option>
+                        <option value="오른쪽">오른쪽</option>
+                        <option value="앞쪽">앞쪽</option>
+                        <option value="뒤쪽">뒤쪽</option>
+                        <option value="위쪽">위쪽</option>
+                    </select>
+                    <span>)으로 번갈아</span>
+                </div>
+                <div class="mt-2">가며 나타나고 있습니다.</div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="checkQ2()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-sm">
+                    정답 확인하기
+                </button>
+                <div id="feedback-q2" class="text-sm sm:text-base font-medium hidden"></div>
+            </div>
+        </section>
+
+        <!-- 문제 3 -->
+        <section id="q3-card" class="bg-white rounded-3xl p-6 sm:p-8 mb-8 textbook-shadow border border-gray-100">
+            <div class="flex items-start gap-3 mb-4">
+                <span class="font-jua text-2xl text-emerald-600 bg-emerald-50 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-emerald-200">3</span>
+                <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug pt-0.5">
+                    규칙에 따라 쌓기나무를 쌓았습니다. 규칙을 바르게 말한 사람을 찾아 클릭하세요.
+                </h2>
+            </div>
+
+            <!-- SVG 쌓기나무 3번 시각화 -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-200/80 overflow-x-auto">
+                <div id="svg-q3" class="flex justify-center items-end py-2"></div>
+            </div>
+
+            <!-- 두 어린이 말풍선 선택 카드 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+                <!-- 왼쪽 어린이 (여자아이) -->
+                <button type="button" id="q3-opt-1" onclick="selectQ3(1)" class="group relative bg-amber-50/60 hover:bg-amber-100/70 border-2 border-amber-200 rounded-3xl p-5 text-left transition flex flex-col items-center justify-between">
+                    <div class="bg-white border-2 border-amber-300 rounded-2xl p-4 mb-4 w-full text-center shadow-sm relative">
+                        <p class="text-base sm:text-lg font-bold text-gray-800 leading-snug">
+                            “쌓기나무가 왼쪽에서<br>오른쪽으로 <span class="text-amber-600">2개, 3개씩</span><br>반복되고 있어.”
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <!-- 귀여운 학생 일러스트 SVG -->
+                        <svg width="64" height="64" viewBox="0 0 64 64">
+                            <circle cx="32" cy="34" r="20" fill="#fde68a"/>
+                            <path d="M12 30 C12 14, 52 14, 52 30 C52 22, 42 18, 32 18 C22 18, 12 22, 12 30 Z" fill="#4b3621"/>
+                            <circle cx="12" cy="24" r="6" fill="#4b3621"/>
+                            <circle cx="52" cy="24" r="6" fill="#4b3621"/>
+                            <circle cx="25" cy="34" r="2.5" fill="#1f2937"/>
+                            <circle cx="39" cy="34" r="2.5" fill="#1f2937"/>
+                            <path d="M27 42 Q32 46 37 42" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        </svg>
+                        <div class="w-12 h-12 rounded-full border-2 border-gray-400 bg-white flex items-center justify-center text-2xl font-black text-emerald-600" id="q3-mark-1">
+                            
+                        </div>
+                    </div>
+                </button>
+
+                <!-- 오른쪽 어린이 (남자아이) -->
+                <button type="button" id="q3-opt-2" onclick="selectQ3(2)" class="group relative bg-sky-50/60 hover:bg-sky-100/70 border-2 border-sky-200 rounded-3xl p-5 text-left transition flex flex-col items-center justify-between">
+                    <div class="bg-white border-2 border-sky-300 rounded-2xl p-4 mb-4 w-full text-center shadow-sm relative">
+                        <p class="text-base sm:text-lg font-bold text-gray-800 leading-snug">
+                            “쌓기나무가<br><span class="text-sky-600">2개, 3개, 2개씩</span><br>반복되고 있어.”
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <svg width="64" height="64" viewBox="0 0 64 64">
+                            <circle cx="32" cy="34" r="20" fill="#fde68a"/>
+                            <path d="M12 28 C14 12, 50 12, 52 28 C46 20, 18 20, 12 28 Z" fill="#292524"/>
+                            <circle cx="25" cy="34" r="2.5" fill="#1f2937"/>
+                            <circle cx="39" cy="34" r="2.5" fill="#1f2937"/>
+                            <path d="M27 42 Q32 46 37 42" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        </svg>
+                        <div class="w-12 h-12 rounded-full border-2 border-gray-400 bg-white flex items-center justify-center text-2xl font-black text-emerald-600" id="q3-mark-2">
+                            
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="checkQ3()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-sm">
+                    정답 확인하기
+                </button>
+                <div id="feedback-q3" class="text-sm sm:text-base font-medium hidden"></div>
+            </div>
+        </section>
+
+        <!-- 문제 4 -->
+        <section id="q4-card" class="bg-white rounded-3xl p-6 sm:p-8 mb-8 textbook-shadow border border-gray-100">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-0.5 rounded-md">문제 해결</span>
+                <span class="bg-purple-100 text-purple-700 text-xs font-bold px-2.5 py-0.5 rounded-md">추론</span>
+            </div>
+            <div class="flex items-start gap-3 mb-4">
+                <span class="font-jua text-2xl text-emerald-600 bg-emerald-50 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-emerald-200">4</span>
+                <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug pt-0.5">
+                    규칙에 따라 쌓기나무를 쌓았습니다. 물음에 답하세요.
+                </h2>
+            </div>
+
+            <!-- SVG 쌓기나무 4번 시각화 + 4번째 칸 인터랙티브 미리보기 -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-200/80 overflow-x-auto">
+                <div id="svg-q4" class="min-w-[620px] flex justify-center items-end"></div>
+                <div class="mt-3 text-center">
+                    <button type="button" onclick="toggleQ4Preview()" hidden id="btn-q4-preview" class="text-xs sm:text-sm bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold px-4 py-1.5 rounded-full shadow-sm transition">
+                        ✨ 빈 네모 칸에 이어질 모양 미리 쌓아보기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 규칙 설명 및 개수 질문 -->
+            <div class="space-y-4">
+                <div class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-5">
+                    <p class="text-sm font-bold text-amber-800 mb-2">• 규칙을 다음과 같이 설명했습니다. 안에 알맞은 수를 써넣으세요.</p>
+                    <div class="bg-white rounded-xl p-4 border border-amber-200/80 flex flex-wrap items-center gap-2 text-base sm:text-lg font-medium text-gray-800">
+                        <span class="bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-md mr-1">규칙</span>
+                        <span>1층에 있는 맨 왼쪽 쌓기나무 위에 쌓기나무가</span>
+                        <input type="number" id="q4_1" min="1" max="9" class="w-14 h-11 text-center font-bold text-xl bg-amber-50 border-2 border-amber-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-amber-200 transition" placeholder="?">
+                        <span>개씩 늘어나고 있습니다.</span>
+                    </div>
+                </div>
+
+                <div class="bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                    <p class="text-base sm:text-lg font-bold text-gray-800">
+                        • 다음에 이어질 모양의 쌓기나무는 모두 몇 개일까요?
+                    </p>
+                    <div class="flex items-center gap-2 text-lg font-bold">
+                        <span>(</span>
+                        <input type="number" id="q4_2" min="1" max="20" class="w-16 h-11 text-center font-bold text-xl bg-white border-2 border-sky-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-sky-200 transition" placeholder="?">
+                        <span>) 개</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="checkQ4()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-sm">
+                    정답 확인하기
+                </button>
+                <div id="feedback-q4" class="text-sm sm:text-base font-medium hidden"></div>
+            </div>
+        </section>
+
+        <!-- 전체 채점 및 초기화 바 -->
+        <footer class="bg-white rounded-3xl p-6 textbook-shadow border border-gray-100 flex flex-wrap items-center justify-between gap-4">
+            <div class="text-sm text-gray-500">
+                모든 문제를 푼 뒤 <strong>전체 채점하기</strong> 버튼을 눌러 확인해 보세요!
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="resetAll()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-xl transition">
+                    처음부터 다시 풀기
+                </button>
+                <button onclick="checkAll()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold px-7 py-3 rounded-xl transition shadow-md">
+                    전체 채점하기
+                </button>
+            </div>
+        </footer></main>
+<style>
+[hidden],.hidden{display:none!important}
+#success{margin:auto;text-align:center;padding:32px;border-radius:24px;color:#075e54;background:white;border:none;font-size:20px}
+#success::backdrop{background:#10233588}
+#evalPage button,#againEval{background:#075e54;color:white;padding:10px 18px;border-radius:24px;font-weight:bold}
+</style>
+<dialog id="success" aria-live="polite"><strong>🎉 네 문제 모두 맞혔어요!</strong><br>자동평가를 시작해요.</dialog>
+<section id="evalPage" hidden>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font:bold 30px Jua,sans-serif;color:#075e54">자동평가</h1><button onclick="backToWork()">문제로 돌아가기</button></div>
+<template id="frameSource">
+<!-- 자동평가: 쌓은규칙익힘 -->
+<div id="auto-evaluation-act-1797289019747" hidden style="margin:24px auto;max-width:1050px;">
+<iframe title="과제 참여 여부 확인하기"
+src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797289019747"
+loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+</template><div id="mount"></div></section>
+    </div>
+
+    <!-- 커스텀 알림 모달 (alert 대체) -->
+    <div id="customModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl transform transition-all text-center">
+            <div id="modalIcon" class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-emerald-100 text-emerald-600">
+                🎉
+            </div>
+            <h3 id="modalTitle" class="font-jua text-2xl text-gray-800 mb-2">채점 결과</h3>
+            <p id="modalMessage" class="text-gray-600 text-base leading-relaxed mb-6"></p>
+            <button onclick="closeModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 3D 등각투영(Isometric / Oblique) 정육면체 쌓기나무 SVG 생성 엔진
+         * 초등 수학 교과서의 나무 질감(베이지 원목색 & 주황/빨강 원목색)을 정밀하게 표현합니다.
+         */
+        const CUBE_CONFIG = {
+            s: 28,      // 정면 한 변 길이
+            dx: 11,     // 깊이 x 오프셋
+            dy: -8,     // 깊이 y 오프셋
+            wood: {
+                front: '#e6ccb2',
+                top: '#f3e3d3',
+                right: '#cfa987',
+                stroke: '#6b4423'
+            },
+            red: {
+                front: '#dc4c2e',
+                top: '#ef6c4d',
+                right: '#b5351b',
+                stroke: '#5c1a0c'
+            }
+        };
+
+        /**
+         * 단일 정육면체 SVG 문자열 반환
+         * (x, y)는 정면 왼쪽 하단 꼭짓점 좌표
+         */
+        function drawCube(x, y, colorType = 'wood', sizeScale = 1) {
+            const s = CUBE_CONFIG.s * sizeScale;
+            const dx = CUBE_CONFIG.dx * sizeScale;
+            const dy = CUBE_CONFIG.dy * sizeScale;
+            const c = CUBE_CONFIG[colorType] || CUBE_CONFIG.wood;
+
+            // 정면 (Front face)
+            const frontPts = `${x},${y} ${x + s},${y} ${x + s},${y - s} ${x},${y - s}`;
+            // 윗면 (Top face)
+            const topPts = `${x},${y - s} ${x + s},${y - s} ${x + s + dx},${y - s + dy} ${x + dx},${y - s + dy}`;
+            // 오른쪽 옆면 (Right face)
+            const rightPts = `${x + s},${y} ${x + s + dx},${y + dy} ${x + s + dx},${y - s + dy} ${x + s},${y - s}`;
+
+            return `
+                <g class="cube-unit">
+                    <polygon points="${frontPts}" fill="${c.front}" stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round"/>
+                    <polygon points="${topPts}" fill="${c.top}" stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round"/>
+                    <polygon points="${rightPts}" fill="${c.right}" stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round"/>
+                </g>
+            `;
+        }
+
+        /**
+         * 여러 개의 블록 좌표 배열 [{gx, gy, gz, color}]를 받아 화가 알고리즘(Painter's Algorithm)으로 정렬 후 SVG 반환
+         * gx: 왼쪽->오른쪽 (0, 1, 2...)
+         * gy: 앞쪽->뒤쪽 (0: 맨 앞, 1: 뒤...)
+         * gz: 아래->위 (0: 1층, 1: 2층, 2: 3층...)
+         */
+        function renderClusterSVG(blocks, width, height, originX, originY, scale = 1) {
+            const s = CUBE_CONFIG.s * scale;
+            const dx = CUBE_CONFIG.dx * scale;
+            const dy = CUBE_CONFIG.dy * scale;
+
+            // 뒤쪽(gy 큰 것) -> 아래쪽(gz 작은 것) -> 왼쪽(gx 작은 것) 순서로 그려야 가려짐이 정확함
+            const sorted = [...blocks].sort((a, b) => {
+                if (b.gy !== a.gy) return b.gy - a.gy;
+                if (a.gz !== b.gz) return a.gz - b.gz;
+                return a.gx - b.gx;
+            });
+
+            let inner = '';
+            for (const b of sorted) {
+                const px = originX + b.gx * s + b.gy * dx;
+                const py = originY - b.gz * s + b.gy * dy;
+                inner += drawCube(px, py, b.color || 'wood', scale);
+            }
+
+            return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block-svg overflow-visible">${inner}</svg>`;
+        }
+
+        // 1번 문제 렌더링: (1층, 2층, 3층) x 3회 반복 = 총 9열 (캡처 이미지처럼 일정 간격으로 떨어져 배치)
+        function initQ1SVG() {
+            const pattern = [1, 2, 3, 1, 2, 3, 1, 2, 3];
+            let html = '<div class="flex items-end justify-between gap-2 sm:gap-3 w-full px-2">';
+            pattern.forEach((h) => {
+                const blocks = [];
+                for (let z = 0; z < h; z++) {
+                    blocks.push({ gx: 0, gy: 0, gz: z, color: 'wood' });
+                }
+                html += renderClusterSVG(blocks, 44, 108, 2, 98, 0.95);
+            });
+            html += '</div>';
+            document.getElementById('svg-q1').innerHTML = html;
+        }
+
+        // 2번 문제 렌더링: 8개의 2개짜리 묶음
+        // 짝수 인덱스(0,2,4,6): 빨강 왼쪽(gx=0), 원목 오른쪽(gx=1)
+        // 홀수 인덱스(1,3,5,7): 빨강 아래(gz=0), 원목 위쪽(gz=1)
+        function initQ2SVG() {
+            let html = '<div class="flex items-end justify-between gap-2 sm:gap-4 w-full px-2">';
+            for (let i = 0; i < 8; i++) {
+                if (i % 2 === 0) {
+                    const b = [
+                        { gx: 0, gy: 0, gz: 0, color: 'red' },
+                        { gx: 1, gy: 0, gz: 0, color: 'wood' }
+                    ];
+                    html += renderClusterSVG(b, 72, 85, 4, 76, 0.95);
+                } else {
+                    const b = [
+                        { gx: 0, gy: 0, gz: 0, color: 'red' },
+                        { gx: 0, gy: 0, gz: 1, color: 'wood' }
+                    ];
+                    html += renderClusterSVG(b, 48, 85, 6, 76, 0.95);
+                }
+            }
+            html += '</div>';
+            document.getElementById('svg-q2').innerHTML = html;
+
+            // 문장 속 빨간 쌓기나무 1개 아이콘
+            document.getElementById('mini-red-cube').innerHTML = renderClusterSVG(
+                [{ gx: 0, gy: 0, gz: 0, color: 'red' }],
+                36, 36, 3, 32, 0.82
+            );
+        }
+
+        // 3번 문제 렌더링: 캡처 이미지처럼 6열이 한 덩어리로 붙어서 (2층, 3층, 2층, 3층, 2층, 3층) 성벽 모양으로 쌓인 형태
+        function initQ3SVG() {
+            const heights = [2, 3, 2, 3, 2, 3];
+            const blocks = [];
+            heights.forEach((h, x) => {
+                for (let z = 0; z < h; z++) {
+                    blocks.push({ gx: x, gy: 0, gz: z, color: 'wood' });
+                }
+            });
+            document.getElementById('svg-q3').innerHTML = renderClusterSVG(blocks, 220, 120, 10, 110, 1.05);
+        }
+
+        // 4번 문제 렌더링:
+        // 1단계: 바닥 3개 (총 3개)
+        // 2단계: 바닥 3개 + 맨 왼쪽 위 1개 (총 4개)
+        // 3단계: 바닥 3개 + 맨 왼쪽 위 2개 (총 5개)
+        // 4단계: 빈 네모 칸 (클릭 시 6개 미리보기 표시 가능)
+        let q4PreviewVisible = false;
+        function initQ4SVG() {
+            const arrowSVG = `
+                <svg width="28" height="28" viewBox="0 0 24 24" class="text-gray-400 shrink-0 mb-8">
+                    <path fill="currentColor" d="M13.172 12l-4.95-4.95 1.414-1.414L16 12l-6.364 6.364-1.414-1.414z"/>
+                </svg>
+            `;
+
+            const makeStep = (extraHeight) => {
+                const b = [
+                    { gx: 0, gy: 0, gz: 0, color: 'wood' },
+                    { gx: 1, gy: 0, gz: 0, color: 'wood' },
+                    { gx: 2, gy: 0, gz: 0, color: 'wood' }
+                ];
+                for (let z = 1; z <= extraHeight; z++) {
+                    b.push({ gx: 0, gy: 0, gz: z, color: 'wood' });
+                }
+                return renderClusterSVG(b, 105, 135, 6, 125, 0.92);
+            };
+
+            const boxContent = q4PreviewVisible
+                ? makeStep(3)
+                : `<span class="text-gray-400 text-sm font-medium">?</span>`;
+
+            const html = `
+                <div class="flex items-end justify-center gap-2 sm:gap-4 w-full">
+                    ${makeStep(0)}
+                    ${arrowSVG}
+                    ${makeStep(1)}
+                    ${arrowSVG}
+                    ${makeStep(2)}
+                    ${arrowSVG}
+                    <div class="w-36 h-36 border-2 border-amber-700/60 bg-white rounded-2xl flex items-center justify-center shadow-inner transition-all">
+                        ${boxContent}
+                    </div>
+                </div>
+            `;
+            document.getElementById('svg-q4').innerHTML = html;
+        }
+
+        function toggleQ4Preview() {
+            q4PreviewVisible = !q4PreviewVisible;
+            const btn = document.getElementById('btn-q4-preview');
+            btn.textContent = q4PreviewVisible ? '🙈 빈 네모 칸 숨기기' : '✨ 빈 네모 칸에 이어질 모양 미리 쌓아보기';
+            initQ4SVG();
+        }
+
+        // 상태 관리 및 채점 로직
+        const state = {
+            q1: false,
+            q2: false,
+            q3: false,
+            q4: false,
+            q3Selected: null
+        };
+
+        const byId=id=>document.getElementById(id);
+        let timer;
+        function backToWork(){
+            clearTimeout(timer);
+            if(byId('success').open) byId('success').close();
+            byId('evalPage').hidden=true;
+            byId('workbook').hidden=false;
+            window.scrollTo(0,0);
+        }
+        function lockEvaluation(){
+            if(!byId('evalPage').hidden) backToWork();
+            byId('mount').replaceChildren();
+            byId('againEval').hidden=true;
+        }
+        function invalidate(q){
+            state[q]=false;
+            lockEvaluation();
+            byId('feedback-'+q).classList.add('hidden');
+            byId(q+'-card').querySelectorAll('input,select').forEach(x=>x.classList.remove('wrong-ring','correct-ring'));
+            if(q==='q4'){
+                if(q4PreviewVisible) toggleQ4Preview();
+                byId('btn-q4-preview').hidden=true;
+            }
+            updateScore();
+        }
+        for(const q of ['q1','q2','q4']){
+            const card=byId(q+'-card');
+            for(const event of ['input','change']) card.addEventListener(event,()=>invalidate(q));
+        }
+        function showAutoEvaluation(){
+            if(!(state.q1 && state.q2 && state.q3 && state.q4) || !byId('evalPage').hidden)return;
+            byId('againEval').hidden=false;
+            byId('workbook').hidden=true;
+            byId('evalPage').hidden=false;
+            if(!byId('mount').firstChild) byId('mount').append(byId('frameSource').content.cloneNode(true));
+            const area=byId('auto-evaluation-act-1797289019747');
+            area.hidden=false;
+            window.scrollTo(0,0);
+            byId('success').showModal();
+            timer=setTimeout(()=>byId('success').close(),2000);
+        }
+        function updateScore() {
+            const count = [state.q1, state.q2, state.q3, state.q4].filter(Boolean).length;
+            document.getElementById('scoreDisplay').textContent = `${count} / 4`;
+            if(count===4) queueMicrotask(showAutoEvaluation);
+        }
+
+        function setInputStatus(el, isCorrect) {
+            el.classList.remove('correct-ring', 'wrong-ring');
+            el.classList.add(isCorrect ? 'correct-ring' : 'wrong-ring');
+        }
+
+        // 문제 1 채점: 1, 2, 3
+        function checkQ1(silent = false) {
+            const i1 = document.getElementById('q1_1');
+            const i2 = document.getElementById('q1_2');
+            const i3 = document.getElementById('q1_3');
+            const fb = document.getElementById('feedback-q1');
+
+            const c1 = i1.value.trim() === '1';
+            const c2 = i2.value.trim() === '2';
+            const c3 = i3.value.trim() === '3';
+
+            setInputStatus(i1, c1);
+            setInputStatus(i2, c2);
+            setInputStatus(i3, c3);
+
+            const allCorrect = c1 && c2 && c3;
+            state.q1 = allCorrect;
+            updateScore();
+
+            fb.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+            if (allCorrect) {
+                fb.textContent = '⭕ 정답입니다! 왼쪽부터 1층, 2층, 3층으로 쌓은 모양이 반복됩니다.';
+                fb.classList.add('text-emerald-700');
+            } else {
+                fb.textContent = '❌ 틀렸습니다.';
+                fb.classList.add('text-rose-600');
+            }
+            return allCorrect;
+        }
+
+        // 문제 2 채점: 오른쪽, 위쪽
+        function checkQ2(silent = false) {
+            const s1 = document.getElementById('q2_1');
+            const s2 = document.getElementById('q2_2');
+            const fb = document.getElementById('feedback-q2');
+
+            const c1 = s1.value === '오른쪽';
+            const c2 = s2.value === '위쪽';
+
+            setInputStatus(s1, c1);
+            setInputStatus(s2, c2);
+
+            const allCorrect = c1 && c2;
+            state.q2 = allCorrect;
+            updateScore();
+
+            fb.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+            if (allCorrect) {
+                fb.textContent = '⭕ 정답입니다! 빨간색 쌓기나무의 오른쪽과 위쪽에 번갈아 놓여 있습니다.';
+                fb.classList.add('text-emerald-700');
+            } else {
+                fb.textContent = '❌ 틀렸습니다.';
+                fb.classList.add('text-rose-600');
+            }
+            return allCorrect;
+        }
+
+        // 문제 3 선택 및 채점: 2번 어린이 (2개, 3개, 2개씩 반복)
+        function selectQ3(choice) {
+            invalidate('q3');
+            state.q3Selected = choice;
+            const opt1 = document.getElementById('q3-opt-1');
+            const opt2 = document.getElementById('q3-opt-2');
+            const m1 = document.getElementById('q3-mark-1');
+            const m2 = document.getElementById('q3-mark-2');
+
+            opt1.classList.remove('ring-4', 'ring-amber-400', 'correct-ring', 'wrong-ring');
+            opt2.classList.remove('ring-4', 'ring-sky-400', 'correct-ring', 'wrong-ring');
+            m1.textContent = '';
+            m2.textContent = '';
+
+            if (choice === 1) {
+                opt1.classList.add('ring-4', 'ring-amber-400');
+                m1.textContent = '○';
+            } else {
+                opt2.classList.add('ring-4', 'ring-sky-400');
+                m2.textContent = '○';
+            }
+        }
+
+        function checkQ3() {
+            const fb = document.getElementById('feedback-q3');
+            fb.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+
+            if (!state.q3Selected) {
+                fb.textContent = '⚠️ 먼저 규칙을 바르게 말한 어린이를 선택해 주세요.';
+                fb.classList.add('text-rose-600');
+                return false;
+            }
+
+            const opt1 = document.getElementById('q3-opt-1');
+            const opt2 = document.getElementById('q3-opt-2');
+
+            // 교과서 그림상 2개, 3개, 2개, 3개, 2개, 3개 구조이므로 왼쪽에서 오른쪽으로 2개, 3개씩 반복
+            // (참고: 2개, 3개씩 반복이 첫 번째 어린이의 말)
+            const isCorrect = state.q3Selected === 1;
+            state.q3 = isCorrect;
+            updateScore();
+
+            if (isCorrect) {
+                opt1.classList.add('correct-ring');
+                fb.textContent = '⭕ 정답입니다! 왼쪽에서 오른쪽으로 쌓기나무가 2개, 3개씩 반복되고 있습니다.';
+                fb.classList.add('text-emerald-700');
+            } else {
+                opt2.classList.add('wrong-ring');
+                fb.textContent = '❌ 틀렸습니다.';
+                fb.classList.add('text-rose-600');
+            }
+            return isCorrect;
+        }
+
+        // 문제 4 채점: 1개씩 늘어나고, 6개
+        function checkQ4() {
+            const i1 = document.getElementById('q4_1');
+            const i2 = document.getElementById('q4_2');
+            const fb = document.getElementById('feedback-q4');
+
+            const c1 = i1.value.trim() === '1';
+            const c2 = i2.value.trim() === '6';
+
+            setInputStatus(i1, c1);
+            setInputStatus(i2, c2);
+
+            const allCorrect = c1 && c2;
+            state.q4 = allCorrect;
+            updateScore();
+
+            fb.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+            if (allCorrect) {
+                fb.textContent = '⭕ 정답입니다! 맨 왼쪽 위에 1개씩 늘어나므로 3개 → 4개 → 5개 다음은 6개입니다.';
+                fb.classList.add('text-emerald-700');
+                byId('btn-q4-preview').hidden=false;
+            } else {
+                fb.textContent = '❌ 틀렸습니다.';
+                fb.classList.add('text-rose-600');
+            }
+            return allCorrect;
+        }
+
+        // 전체 채점
+        function checkAll() {
+            const r1 = checkQ1();
+            const r2 = checkQ2();
+            const r3 = checkQ3();
+            const r4 = checkQ4();
+
+            const score = [r1, r2, r3, r4].filter(Boolean).length;
+            const modal = document.getElementById('customModal');
+            const icon = document.getElementById('modalIcon');
+            const title = document.getElementById('modalTitle');
+            const msg = document.getElementById('modalMessage');
+
+            if (score === 4) return;
+            {
+                icon.textContent = '✏️';
+                icon.className = 'w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-sky-100 text-sky-600';
+                title.textContent = `채점 결과: ${score} / 4 문제 정답`;
+                msg.textContent = '틀린 문제를 다시 풀어 보세요.';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetAll() {
+            lockEvaluation();
+            byId('btn-q4-preview').hidden=true;
+            ['q1_1', 'q1_2', 'q1_3', 'q4_1', 'q4_2'].forEach(id => {
+                const el = document.getElementById(id);
+                el.value = '';
+                el.classList.remove('correct-ring', 'wrong-ring');
+            });
+            ['q2_1', 'q2_2'].forEach(id => {
+                const el = document.getElementById(id);
+                el.value = '';
+                el.classList.remove('correct-ring', 'wrong-ring');
+            });
+            ['feedback-q1', 'feedback-q2', 'feedback-q3', 'feedback-q4'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            state.q1 = state.q2 = state.q3 = state.q4 = false;
+            state.q3Selected = null;
+
+            const opt1 = document.getElementById('q3-opt-1');
+            const opt2 = document.getElementById('q3-opt-2');
+            opt1.classList.remove('ring-4', 'ring-amber-400', 'correct-ring', 'wrong-ring');
+            opt2.classList.remove('ring-4', 'ring-sky-400', 'correct-ring', 'wrong-ring');
+            document.getElementById('q3-mark-1').textContent = '';
+            document.getElementById('q3-mark-2').textContent = '';
+
+            if (q4PreviewVisible) toggleQ4Preview();
+            updateScore();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 초기 렌더링 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            initQ1SVG();
+            initQ2SVG();
+            initQ3SVG();
+            initQ4SVG();
+        });
+    </script>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id), toggle=el('staffToggle'), dialog=el('staffDialog'), pin=el('staffPin'), error=el('staffError');
+ const answers={q1_1:'1',q1_2:'2',q1_3:'3',q2_1:'오른쪽',q2_2:'위쪽',q4_1:'1',q4_2:'6'};
+ let saved=null, attempt=0;
+ function fill(values,choice){
+   resetAll();
+   for(const [key,value] of Object.entries(values)) el(key).value=value;
+   if(choice) selectQ3(choice);
+ }
+ toggle.onclick=()=>{
+   if(!saved){dialog.showModal();pin.focus();return}
+   fill(saved.values,saved.choice);
+   
+   saved=null;
+   toggle.textContent='교사 로그인';
+ };
+ el('cancelStaff').onclick=()=>dialog.close();
+ dialog.onclose=()=>{attempt++;pin.value='';error.textContent=''};
+ el('staffForm').onsubmit=async event=>{
+   event.preventDefault();
+   const token=++attempt, enc=new TextEncoder(), data=enc.encode(pin.value);
+   pin.value='';
+   try{
+     const key=await crypto.subtle.importKey('raw',data,'PBKDF2',false,['deriveBits']);
+     const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('math88-staff-c46d12'),iterations:210000,hash:'SHA-256'},key,256);
+     if(token!==attempt||!dialog.open)return;
+     if(btoa(String.fromCharCode(...new Uint8Array(bits)))!=='jOwSSJU9KAhJF7qTLD/lHJveZTrJPFkUbnGHB2rNUpw='){
+       error.textContent='비밀번호가 맞지 않습니다.';pin.focus();return;
+     }
+     saved={values:Object.fromEntries(Object.keys(answers).map(k=>[k,el(k).value])),choice:state.q3Selected,preview:q4PreviewVisible};
+     dialog.close();
+     fill(answers,1);
+     toggle.textContent='로그아웃';
+   }catch{error.textContent='파일을 크롬이나 웨일에서 열어 주세요.'}
+ };
+})();
+</script></body>
+</html>
