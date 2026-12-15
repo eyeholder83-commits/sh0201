@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>「우리 반 쉬는 시간」 시 감상 퀴즈</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 초등학생 눈높이에 맞는 둥글고 귀여운 폰트(주아체, 고운돋움) 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #fef9c3; /* 부드러운 파스텔 노랑 배경 */
+            color: #1f2937;
+        }
+        h1, h2, .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 인쇄 시 1페이지에 깔끔하게 들어가도록 설정 */
+        @media print {
+            body {
+                background-color: white !important;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .page-container {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 8mm 12mm !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .quiz-grid {
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 6px !important;
+            }
+            .quiz-card {
+                break-inside: avoid;
+                padding: 6px 10px !important;
+                border: 1px solid #d1d5db !important;
+                font-size: 11px !important;
+            }
+            .quiz-card h3 {
+                font-size: 12px !important;
+                margin-bottom: 3px !important;
+            }
+            .options-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 2px 10px !important;
+            }
+            .option-label {
+                padding: 1px 4px !important;
+                font-size: 10.5px !important;
+            }
+            .header-box {
+                padding: 6px 14px !important;
+                margin-bottom: 8px !important;
+            }
+            .poem-box {
+                padding: 6px 12px !important;
+                margin-bottom: 8px !important;
+                font-size: 11px !important;
+            }
+        }
+    </style>
+<style>
+body>.no-print:first-of-type{flex-wrap:wrap;gap:8px}
+#actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end}
+#actions button,#auth button{white-space:nowrap;border-radius:12px;padding:9px 12px;cursor:pointer}
+#teacher,#enter{background:#28594f;color:white;font-family:Jua,sans-serif}
+#auth{margin:auto;border:none;border-radius:20px;padding:24px;width:min(340px,90vw);color:#283934;box-shadow:0 12px 50px #0002}
+#auth::backdrop{background:#18282280}
+#pin{display:block;border:1px solid #8aa69c;border-radius:10px;width:100%;padding:10px;font-size:20px;letter-spacing:6px;margin-top:10px}
+#errorMsg{min-height:42px;color:#ac3226;font-size:14px;padding-top:5px}
+.hidden{display:none!important}
+</style><style>
+[hidden]{display:none!important}
+#evaluation{width:100%;max-width:1050px;margin:auto;text-align:center}
+#evaluation h2,#success h2{font:28px Jua,sans-serif;color:#21584c}
+#evaluation button{padding:10px 18px;color:white;background:#28594f;border-radius:14px}
+#success{margin:auto;padding:32px;border:3px solid #fbbf24;border-radius:24px;text-align:center;background:white;color:#714109}
+#success::backdrop{background:#12292399}
+</style></head>
+<body class="p-2 sm:p-6 flex flex-col items-center min-h-screen">
+
+    <!-- 상단 컨트롤 버튼 (인쇄 시 숨김) -->
+    <div class="no-print w-full max-w-4xl flex justify-between items-center mb-4 bg-white p-3 rounded-2xl shadow-sm border border-amber-200">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl">🎈</span>
+            <span class="font-jua text-lg text-amber-600">초등 2학년 국어 시 감상 퀴즈 (1페이지)</span>
+        </div>
+        <div id="actions">
+            <button onclick="resetQuiz()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-jua rounded-xl transition cursor-pointer text-sm sm:text-base">
+                다시 풀기 🔄
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 bg-amber-400 hover:bg-amber-500 text-white font-jua rounded-xl shadow transition cursor-pointer text-sm sm:text-base">
+                학습지 인쇄하기 🖨️
+            </button>
+            <button id="teacher" type="button">교사 로그인</button>
+        </div>
+    </div>
+
+    <dialog id="auth" aria-labelledby="loginTitle" class="no-print">
+      <form id="loginForm" autocomplete="off">
+        <h2 id="loginTitle" style="font-size:23px;margin-bottom:16px">교사 로그인</h2>
+        <label for="pin">비밀번호</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus>
+        <p id="errorMsg" role="alert"></p>
+        <div style="text-align:right"><button type="button" id="cancelLogin">취소</button> <button id="enter">로그인</button></div>
+      </form>
+    </dialog>
+    <!-- A4 1페이지 비율 컨테이너 -->
+    <div id="worksheet" class="page-container w-full max-w-4xl bg-white rounded-3xl shadow-xl border-4 border-amber-300 p-4 sm:p-8">
+        
+        <!-- 학습지 헤더 -->
+        <div class="header-box bg-amber-100 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row justify-between items-center border-2 border-amber-200">
+            <div>
+                <span class="inline-block bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-full mb-1">2학년 국어 · 장면 상상하며 시 읽기</span>
+                <h1 class="text-2xl sm:text-3xl text-amber-900">「우리 반 쉬는 시간」 퀴즈 10</h1>
+            </div>
+            <div class="mt-3 sm:mt-0 flex space-x-3 text-sm sm:text-base font-bold text-gray-700 bg-white px-4 py-2 rounded-xl border border-amber-200">
+                <span>2학년 ( &nbsp;&nbsp; )반</span>
+                <span>이름: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</span>
+            </div>
+        </div>
+
+        <!-- 시 본문 요약 박스 -->
+        <div class="poem-box bg-orange-50 rounded-2xl p-4 mb-6 border-2 border-orange-200 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-center md:text-left md:w-1/3">
+                <h2 class="text-xl text-orange-800 mb-1">📖 우리 반 쉬는 시간</h2>
+                <p class="text-xs text-orange-600 font-bold">군산서해초등학교 5학년 송은서</p>
+                <p class="text-xs text-gray-500 mt-2 hidden md:block">시를 다시 한 번 천천히 읽고,<br>머릿속으로 교실 모습을 그려보며<br>10개의 퀴즈를 풀어보세요!</p>
+            </div>
+            <div class="md:w-2/3 bg-white p-3.5 rounded-xl border border-orange-100 text-sm sm:text-base leading-relaxed text-gray-800 w-full text-center sm:text-left grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+                <div>
+                    쉬는 시간만 되면 우리 반은<br>
+                    아이들이 이야기하는 소리<br>
+                    떠드는 소리<br>
+                    웃는 소리
+                </div>
+                <div>
+                    뛰어다니는 소리로<br>
+                    가득 채워진다.<br>
+                    이러다가<br>
+                    우리 반이 터지겠다.
+                </div>
+            </div>
+        </div>
+
+        <!-- 10문항 4지선다형 퀴즈 그리드 (1단 배치) -->
+        <div id="quiz-container" class="quiz-grid grid grid-cols-1 gap-4">
+            <!-- 자바스크립트로 10개의 문제가 여기에 생성됩니다 -->
+        </div>
+
+        <!-- 채점 및 결과 확인 영역 (인쇄 시 숨김) -->
+        <div class="no-print mt-8 pt-6 border-t-2 border-dashed border-amber-200 flex flex-col items-center">
+            <button onclick="gradeQuiz()" class="px-8 py-3.5 bg-green-500 hover:bg-green-600 text-white font-jua text-xl rounded-2xl shadow-lg transform hover:scale-105 transition cursor-pointer">
+                채점하기! 짝짝짝 👏
+            </button>
+
+            <!-- 결과 메시지 박스 (alert 대신 사용) -->
+            <div id="result-box" class="hidden mt-5 w-full max-w-lg bg-green-50 border-2 border-green-300 rounded-2xl p-5 text-center">
+                <div id="score-emoji" class="text-5xl mb-2">🎉</div>
+                <h3 id="score-title" class="font-jua text-2xl text-green-800 mb-1">참 잘했어요!</h3>
+                <p id="score-text" class="text-lg font-bold text-gray-700 mb-2"></p>
+                <p id="score-desc" class="text-sm text-gray-600"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <section id="evaluation" hidden>
+      <h2>자동평가</h2>
+      <div id="auto-evaluation-act-1797376567118" hidden style="margin:24px auto;max-width:1050px;"></div>
+      <button onclick="returnToQuiz()">퀴즈로 돌아가기</button>
+    </section>
+    <template id="frameTemplate">
+      <iframe title="과제 참여 여부 확인하기"
+        src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797376567118"
+        loading="lazy" style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </template>
+    <dialog id="success" aria-labelledby="congrats"><h2 id="congrats">🏆 100점! 모두 맞혔어요!</h2><p>자동평가에서 참여 여부를 확인하세요.</p></dialog>
+    <script>
+        let popupTimer;
+        const area = document.getElementById('auto-evaluation-act-1797376567118');
+        function showAutoEvaluation() {
+            if (!quizData.every((item,i)=>document.querySelector('input[name="q'+i+'"]:checked')?.value === String(item.answer))) return;
+            el('worksheet').hidden = true;
+            el('evaluation').hidden = area.hidden = false;
+            area.replaceChildren(el('frameTemplate').content.cloneNode(true));
+            window.scrollTo(0,0);
+            el('success').showModal();
+            popupTimer = setTimeout(()=>el('success').close(),2000);
+        }
+        function returnToQuiz() {
+            clearTimeout(popupTimer);
+            if (el('success').open) el('success').close();
+            el('evaluation').hidden = area.hidden = true;
+            area.replaceChildren();
+            el('worksheet').hidden = false;
+            window.scrollTo(0,0);
+        }
+
+        // 초등학교 2학년 수준에 맞춘 시 분석 기반 10문항 데이터
+        const quizData = [
+            {
+                q: "1. 이 시의 제목은 무엇인가요?",
+                options: [
+                    "우리 반 공부 시간",
+                    "우리 반 쉬는 시간",
+                    "우리 반 점심 시간",
+                    "우리 반 청소 시간"
+                ],
+                answer: 1 // 0부터 시작 (2번째 보기)
+            },
+            {
+                q: "2. 이 시는 언제, 어디에서 일어난 일을 썼나요?",
+                options: [
+                    "아침 시간, 운동장",
+                    "점심 시간, 급식실",
+                    "쉬는 시간, 우리 반 교실",
+                    "방과 후, 놀이터"
+                ],
+                answer: 2
+            },
+            {
+                q: "3. 시에서 교실에 들리지 '않는' 소리는 무엇인가요?",
+                options: [
+                    "이야기하는 소리",
+                    "웃는 소리",
+                    "뛰어다니는 소리",
+                    "엉엉 우는 소리"
+                ],
+                answer: 3
+            },
+            {
+                q: "4. 시의 내용으로 보아 쉬는 시간 교실은 어떤 모습인가요?",
+                options: [
+                    "아무도 없어서 조용해요.",
+                    "친구들이 모두 엎드려 자고 있어요.",
+                    "시끌벅적하고 아주 신나는 모습이에요.",
+                    "선생님 말씀을 조용히 듣고 있어요."
+                ],
+                answer: 2
+            },
+            {
+                q: "5. 교실이 여러 가지 소리로 어떻게 된다고 했나요?",
+                options: [
+                    "가득 채워진다",
+                    "조금씩 비워진다",
+                    "조용히 잠이 든다",
+                    "깨끗이 청소된다"
+                ],
+                answer: 0
+            },
+            {
+                q: "6. '소리로 가득 채워진다'는 말은 어떤 뜻일까요?",
+                options: [
+                    "교실에 장난감 상자가 가득하다는 뜻",
+                    "친구들의 활기찬 소리가 교실에 꽉 찼다는 뜻",
+                    "교실에 물이 가득 찼다는 뜻",
+                    "교실 문이 고장 나서 열리지 않는다는 뜻"
+                ],
+                answer: 1
+            },
+            {
+                q: "7. 시의 마지막에 우리 반이 어떻게 될 것 같다고 했나요?",
+                options: [
+                    "하늘로 날아가겠다.",
+                    "물속으로 가라앉겠다.",
+                    "우리 반이 터지겠다.",
+                    "모두 얼음이 되겠다."
+                ],
+                answer: 2
+            },
+            {
+                q: "8. '우리 반이 터지겠다'는 표현을 쓴 까닭은 무엇인가요?",
+                options: [
+                    "교실에 진짜 폭탄이 있어서",
+                    "풍선을 너무 많이 불어서",
+                    "소리가 너무 크고 신나서 재미있게 표현하려고",
+                    "교실 벽이 오래되어 무너지려고 해서"
+                ],
+                answer: 2
+            },
+            {
+                q: "9. 이 시를 쓴 5학년 언니(누나)의 마음은 어떠했을까요?",
+                options: [
+                    "시끄러워서 화가 많이 났어요.",
+                    "친구들과 노는 교실이 즐겁고 재미있었어요.",
+                    "친구들이 미워서 집에 가고 싶었어요.",
+                    "교실이 터질까 봐 너무 무서웠어요."
+                ],
+                answer: 1
+            },
+            {
+                q: "10. 이 시를 가장 잘 읽는 방법은 무엇일까요?",
+                options: [
+                    "화난 목소리로 소리치며 읽어요.",
+                    "슬픈 표정으로 울면서 읽어요.",
+                    "신나는 교실 장면을 머릿속으로 그리며 읽어요.",
+                    "아무 생각 없이 아주 빠르게만 읽어요."
+                ],
+                answer: 2
+            }
+        ];
+
+        const circleNumbers = ["①", "②", "③", "④"];
+
+        // 퀴즈 화면 렌더링 함수
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+
+            quizData.forEach((item, qIndex) => {
+                const card = document.createElement('div');
+                card.className = 'quiz-card bg-gray-50 rounded-2xl p-4 border-2 border-gray-100 transition-all';
+                card.id = `card-${qIndex}`;
+
+                let optionsHtml = '';
+                item.options.forEach((opt, oIndex) => {
+                    optionsHtml += `
+                        <label id="label-${qIndex}-${oIndex}" class="option-label flex items-center space-x-2 p-1.5 rounded-lg hover:bg-amber-100/60 cursor-pointer transition text-sm sm:text-base">
+                            <input type="radio" name="q${qIndex}" value="${oIndex}" class="w-4 h-4 text-amber-500 focus:ring-amber-400 cursor-pointer">
+                            <span class="font-bold text-amber-700">${circleNumbers[oIndex]}</span>
+                            <span class="text-gray-800">${opt}</span>
+                        </label>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-gray-900 text-base sm:text-lg leading-snug">${item.q}</h3>
+                        <span id="mark-${qIndex}" class="font-jua text-lg ml-2 shrink-0"></span>
+                    </div>
+                    <div class="options-grid grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        ${optionsHtml}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 채점 함수
+        function gradeQuiz() {
+            let score = 0;
+            let unanswered = 0;
+
+            quizData.forEach((item, qIndex) => {
+                const selected = document.querySelector(`input[name="q${qIndex}"]:checked`);
+                const card = document.getElementById(`card-${qIndex}`);
+                const mark = document.getElementById(`mark-${qIndex}`);
+
+                // 기존 스타일 초기화
+                card.classList.remove('border-green-400', 'bg-green-50/40', 'border-red-400', 'bg-red-50/40');
+                for (let i = 0; i < 4; i++) {
+                    const lbl = document.getElementById(`label-${qIndex}-${i}`);
+                    lbl.classList.remove('bg-green-200', 'font-bold', 'bg-red-200', 'line-through');
+                }
+
+                if (!selected) {
+                    unanswered++;
+                }
+
+                const userAns = selected ? parseInt(selected.value) : -1;
+
+                if (userAns === item.answer) {
+                    score += 10;
+                    card.classList.add('border-green-400', 'bg-green-50/40');
+                    mark.innerHTML = '⭕';
+                    document.getElementById(`label-${qIndex}-${item.answer}`).classList.add('bg-green-200', 'font-bold');
+                } else {
+                    card.classList.add('border-red-400', 'bg-red-50/40');
+                    mark.innerHTML = '❌';
+
+                }
+            });
+
+            // 결과 박스 표시
+            const resultBox = document.getElementById('result-box');
+            const scoreEmoji = document.getElementById('score-emoji');
+            const scoreTitle = document.getElementById('score-title');
+            const scoreText = document.getElementById('score-text');
+            const scoreDesc = document.getElementById('score-desc');
+
+            resultBox.classList.remove('hidden');
+            scoreText.textContent = `100점 만점에 ${score}점입니다! (${score / 10}문제 정답)`;
+
+            if (unanswered > 0) {
+                scoreEmoji.textContent = '🤔';
+                scoreTitle.textContent = '아직 안 푼 문제가 있어요!';
+                scoreDesc.textContent = `아직 풀지 않은 ${unanswered}문제와 ❌ 표시를 다시 살펴보세요.`;
+            } else if (score === 100) {
+                scoreEmoji.textContent = '🏆';
+                scoreTitle.textContent = '와우! 완벽한 100점이에요!';
+                scoreDesc.textContent = '시의 장면을 아주 잘 상상하며 읽었네요. 최고예요!';
+            } else if (score >= 70) {
+                scoreEmoji.textContent = '🎉';
+                scoreTitle.textContent = '참 잘했어요!';
+                scoreDesc.textContent = '시 내용을 아주 잘 이해했네요. 틀린 문제도 한 번 다시 살펴봐요!';
+            } else {
+                scoreEmoji.textContent = '🌱';
+                scoreTitle.textContent = '조금만 더 힘내요!';
+                scoreDesc.textContent = '위의 시를 다시 한 번 소리 내어 읽고 도전해 볼까요?';
+            }
+
+            if (score === 100) return showAutoEvaluation();
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 초기화 함수
+        function resetQuiz() {
+            returnToQuiz();
+            if (teacherMode) { showAnswers(quizData.map(item=>item.answer)); window.scrollTo(0,0); return; }
+            renderQuiz();
+            document.getElementById('result-box').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 페이지 로드 시 퀴즈 생성
+
+        const el = id => document.getElementById(id);
+        const auth = el('auth'), pin = el('pin'), teacher = el('teacher');
+        let teacherMode = false, savedAnswers = [], attempt = 0;
+
+        function showAnswers(values) {
+            returnToQuiz();
+            renderQuiz();
+            el('result-box').classList.add('hidden');
+            values.forEach((value,i) => {
+                if (value != null) document.querySelector('input[name="q'+i+'"][value="'+value+'"]').checked = true;
+            });
+        }
+        teacher.onclick = () => {
+            if (!teacherMode) {
+                auth.showModal();
+                pin.focus();
+                return;
+            }
+            teacherMode = false;
+            teacher.textContent = '교사 로그인';
+            showAnswers(savedAnswers);
+            savedAnswers = [];
+        };
+        el('cancelLogin').onclick = () => auth.close();
+        auth.onclose = () => {
+            attempt++;
+            pin.value = '';
+            el('errorMsg').textContent = '';
+            el('enter').disabled = false;
+        };
+        el('loginForm').onsubmit = async event => {
+            event.preventDefault();
+            const token = ++attempt;
+            el('enter').disabled = true;
+            el('errorMsg').textContent = '';
+            try {
+                const enc = new TextEncoder();
+                const key = await crypto.subtle.importKey('raw',enc.encode(pin.value),'PBKDF2',false,['deriveBits']);
+                const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('27826e24e58048583cdaeeca5e1c2344'),iterations:180000,hash:'SHA-256'},key,256);
+                if (!auth.open || token !== attempt) return;
+                pin.value = '';
+                if (Array.from(new Uint8Array(bits), b=>b.toString(16).padStart(2,'0')).join('') !== 'e225067d88eadcf89711b24020a53d658c8c31d42205cfb8f2cf6f9f3cdf6b14') {
+                    el('errorMsg').textContent = '비밀번호가 맞지 않습니다.';
+                    pin.focus();
+                    return;
+                }
+                savedAnswers = quizData.map((_,i)=>document.querySelector('input[name="q'+i+'"]:checked')?.value);
+                showAnswers(quizData.map(item=>item.answer));
+                teacherMode = true;
+                teacher.textContent = '로그아웃';
+                auth.close();
+            } catch {
+                el('errorMsg').textContent = '파일을 내려받아 Chrome에서 열어 주세요.';
+            } finally {
+                if (token === attempt) el('enter').disabled = false;
+            }
+        };
+        window.onload = renderQuiz;
+    </script>
+</body>
+</html>
