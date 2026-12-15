@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>동시 빈칸 채우기 퀴즈 - 우리 반 쉬는 시간</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 폰트 (Noto Sans KR & Gowun Batang) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #f5efe6 50%, #eef5ec 100%);
+        }
+        .poem-font {
+            font-family: 'Gowun Batang', serif;
+        }
+        .watercolor-bg {
+            background-color: #fffdfa;
+            background-image: 
+                radial-gradient(at 10% 10%, rgba(254, 226, 226, 0.45) 0px, transparent 50%),
+                radial-gradient(at 90% 15%, rgba(254, 243, 199, 0.45) 0px, transparent 50%),
+                radial-gradient(at 15% 90%, rgba(220, 252, 231, 0.45) 0px, transparent 50%),
+                radial-gradient(at 85% 85%, rgba(224, 242, 254, 0.45) 0px, transparent 50%);
+        }
+        .blank-input {
+            transition: all 0.2s ease;
+        }
+        .blank-input:focus {
+            transform: scale(1.02);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-8 text-stone-800">
+
+    <style>body{padding-top:68px!important}#teacherLogin{position:absolute;top:12px;right:16px;padding:10px 18px;border-radius:30px;background:#175f51;color:white;font-size:14px;font-weight:bold;cursor:pointer;z-index:5}#teacherLogin:hover{background:#10473c}</style>
+    <button type="button" id="teacherLogin">교사 로그인</button>
+    <!-- 메인 카드 컨테이너 (더 크고 시원한 레이아웃) -->
+    <main id="quizCard" class="w-full max-w-4xl watercolor-bg rounded-3xl shadow-2xl border border-stone-200/80 overflow-hidden transition-all">
+        
+        <!-- 상단 상태 바 (제목, 연속 정답 현황, 타이머, 편집 뷰 전환 버튼) -->
+        <header class="bg-white/75 backdrop-blur-sm px-6 sm:px-8 py-5 border-b border-stone-200/60 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-100 text-amber-700 font-bold text-base">
+                    시
+                </span>
+                <h1 class="font-bold text-stone-800 text-lg sm:text-xl">동시 빈칸 채우기</h1>
+            </div>
+
+            <!-- 연속 정답 카운터, 타이머 & 편집 뷰 버튼 -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full text-sm sm:text-base font-bold text-amber-800">
+                    <span>연속 정답:</span>
+                    <span id="streakDisplay" class="text-emerald-600 text-base sm:text-lg">0</span>
+                    <span class="text-stone-500 font-medium">/ 10</span>
+                </div>
+
+                <div id="timerBadge" class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-4 py-2 rounded-full text-sm sm:text-base font-bold text-rose-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="timeLeftText">20</span>초
+                </div>
+
+                <button id="toggleEditBtn" type="button" class="flex items-center gap-1.5 bg-stone-100 hover:bg-stone-200 active:scale-95 border border-stone-300 px-3.5 py-2 rounded-full text-sm font-bold text-stone-700 transition-all cursor-pointer" title="편집 뷰 열기">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span id="toggleEditBtnText">편집</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 제한 시간 진행 바 -->
+        <div id="progressBarContainer" class="w-full bg-stone-200/60 h-2 invisible">
+            <div id="timeProgressBar" class="bg-rose-500 h-2 transition-all duration-1000 ease-linear" style="width: 100%;"></div>
+        </div>
+
+        <!-- ==================== 0. 시작 / 실패 재도전 대기 뷰 ==================== -->
+        <section id="startView" class="px-6 py-16 sm:px-12 sm:py-24 flex flex-col items-center justify-center text-center min-h-[420px]">
+            <div id="startIcon" class="w-24 h-24 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-5xl mb-6 shadow-inner">
+                ✏️
+            </div>
+            <h2 id="startTitle" class="text-3xl sm:text-4xl font-bold text-stone-800 mb-3">
+                우리 반 쉬는 시간
+            </h2>
+            <p id="startDesc" class="text-lg sm:text-xl text-stone-600 mb-3 max-w-lg leading-relaxed">
+                동시의 제목이나 각 행의 빈칸을 채워 보세요!<br>
+                제한 시간(<strong id="startTimeInfo" class="text-amber-700">20초</strong>) 내에 <strong class="text-emerald-600">연속으로 10문제</strong>를 맞히면 성공입니다.
+            </p>
+            <div id="failDetailBox" class="hidden mb-6 px-6 py-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-base sm:text-lg font-medium max-w-lg">
+                <!-- 틀렸을 때 정답 안내 -->
+            </div>
+            <button id="startQuizBtn" type="button" class="mt-4 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xl px-12 py-4 rounded-2xl shadow-lg transition-all cursor-pointer">
+                퀴즈 시작하기
+            </button>
+        </section>
+
+        <style>#gate{margin:auto;padding:24px;border:0;border-radius:18px;color:#292524}#gate::backdrop{background:#16151488}#gate input{display:block;border:1px solid #aaa;padding:10px;border-radius:8px;margin-top:12px;width:100%}#gate button{padding:9px 18px;border-radius:10px;background:#eee;cursor:pointer}#gate button:last-child{background:#16675c;color:white}</style>
+<dialog id="gate" aria-labelledby="gateTitle"><form autocomplete="off">
+<label id="gateTitle" for="pin"><b>편집 비밀번호</b></label>
+<input id="pin" aria-label="비밀번호" type="password" inputmode="numeric" autocomplete="off" autofocus required>
+<p role="alert" style="color:#be123c;font-size:14px;min-height:30px"></p>
+<div style="text-align:right"><button type="button">취소</button> <button type="submit">확인</button></div></form></dialog>
+<!-- ==================== 1. 편집 뷰 (설정 화면) ==================== -->
+        <section id="editView" class="hidden px-6 py-12 sm:px-12 sm:py-16 flex flex-col items-center justify-center min-h-[380px]">
+            <div class="w-full max-w-lg bg-white/90 rounded-3xl p-8 border border-stone-200 shadow-md">
+                <div class="flex items-center gap-2.5 mb-6 pb-4 border-b border-stone-100">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">⚙</span>
+                    <h2 class="text-xl font-bold text-stone-800">퀴즈 설정 (편집 뷰)</h2>
+                </div>
+
+                <!-- 제한 시간 설정 컨트롤 -->
+                <div class="mb-8">
+                    <label for="timeLimitInput" class="block text-base font-bold text-stone-700 mb-2">
+                        문제당 제한 시간 설정 (초)
+                    </label>
+                    <p class="text-sm text-stone-500 mb-4">
+                        학생이 빈칸을 입력해야 하는 제한 시간을 조절할 수 있습니다. (기본값: 20초)
+                    </p>
+
+                    <div class="flex items-center gap-4 mb-4">
+                        <input type="range" id="timeLimitRange" min="5" max="60" step="1" value="20" class="w-full accent-amber-500 cursor-pointer h-2 bg-stone-200 rounded-lg">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input type="number" id="timeLimitInput" min="5" max="120" value="20" class="w-20 text-center font-bold text-lg border-2 border-amber-300 rounded-xl py-1.5 px-2 focus:outline-none focus:border-amber-500">
+                            <span class="font-bold text-stone-600">초</span>
+                        </div>
+                    </div>
+
+                    <!-- 빠른 시간 선택 버튼 -->
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-stone-100 hover:bg-amber-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer" data-time="10">10초</button>
+                        <button type="button" class="preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300 transition-colors cursor-pointer" data-time="20">20초 (기본)</button>
+                        <button type="button" class="preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-stone-100 hover:bg-amber-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer" data-time="30">30초</button>
+                        <button type="button" class="preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-stone-100 hover:bg-amber-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer" data-time="45">45초</button>
+                    </div>
+                </div>
+
+                <!-- 안내 문구 -->
+                <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 mb-8 text-sm text-amber-900">
+                    <p class="font-bold mb-1">💡 성공 조건 안내</p>
+                    <p>학생이 제한 시간 내에 <strong>연속으로 10문제</strong>를 맞히면 최종 성공 화면이 나타납니다. 오답이나 시간 초과 시 연속 기록은 초기화됩니다.</p>
+                </div>
+
+                <!-- 저장 및 퀴즈로 돌아가기 버튼 -->
+                <div class="flex justify-end gap-3">
+                    <button id="saveSettingsBtn" type="button" class="w-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-base py-3.5 px-6 rounded-2xl shadow-md transition-all cursor-pointer">
+                        설정 적용하고 퀴즈 시작하기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 퀴즈 뷰 (학생 풀이 화면) ==================== -->
+        <div id="quizView" class="hidden">
+            <!-- 단일 문장 퀴즈 영역 (넓고 크게 확장) -->
+            <section class="px-6 py-16 sm:px-12 sm:py-24 poem-font flex flex-col items-center justify-center min-h-[360px]">
+                <!-- 현재 출제된 부분 안내 배지 -->
+                <span id="partBadge" class="inline-block mb-8 px-4 py-1.5 rounded-full bg-amber-100/90 border border-amber-300 text-amber-800 text-base font-sans font-bold shadow-sm">
+                    3행
+                </span>
+
+                <!-- 한 줄 문장 및 빈칸 입력창 컨테이너 -->
+                <div id="singleLineContainer" class="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-4 text-3xl sm:text-4xl md:text-5xl font-bold text-stone-800 leading-relaxed text-center">
+                    <!-- 자바스크립트로 동적 렌더링 -->
+                </div>
+
+                <!-- 입력 안내 문구 -->
+                <p class="mt-8 font-sans text-sm sm:text-base text-stone-500 bg-white/70 px-4 py-1.5 rounded-full border border-stone-200/70">
+                    ※ 띄어쓰기나 마침표(.) 등 문장부호는 쓰지 않거나 틀려도 정답으로 인정됩니다.
+                </p>
+            </section>
+
+            <!-- 피드백 메시지 영역 -->
+            <div id="feedbackBox" class="mx-6 sm:mx-10 mb-6 p-4 rounded-2xl text-center text-base sm:text-lg font-medium hidden transition-all">
+                <!-- 결과 및 정답 안내 메시지 -->
+            </div>
+
+            <!-- 하단 컨트롤 버튼 영역 -->
+            <footer class="bg-white/75 backdrop-blur-sm px-6 sm:px-8 py-5 border-t border-stone-200/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-sm text-stone-500 font-medium">
+                    현재 제한 시간: <strong id="currentSettingLabel" class="text-stone-700">20초</strong> (우측 상단 '편집'에서 변경)
+                </div>
+
+                <!-- 제출 및 다음 문제 버튼 -->
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-center">
+                    <button id="submitBtn" type="button" class="flex-1 sm:flex-initial bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-base px-8 py-3 rounded-2xl shadow-sm transition-all cursor-pointer">
+                        정답 확인
+                    </button>
+                    <button id="nextBtn" type="button" class="hidden flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-base px-8 py-3 rounded-2xl shadow-sm transition-all cursor-pointer">
+                        다음 문제 →
+                    </button>
+                </div>
+            </footer>
+        </div>
+
+        <!-- ==================== 3. 10연속 성공 축하 뷰 ==================== -->
+        <section id="successView" class="hidden px-6 py-16 sm:px-12 sm:py-24 flex flex-col items-center justify-center text-center min-h-[420px]">
+            <div class="w-24 h-24 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-5xl mb-6 shadow-inner animate-bounce">
+                🎉
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-stone-800 mb-3">
+                축하합니다! 도전에 성공했어요!
+            </h2>
+            <p class="text-lg sm:text-xl text-stone-600 mb-8 max-w-md leading-relaxed">
+                제한 시간 내에 <strong class="text-emerald-600">연속으로 10문제</strong>를 모두 정확하게 맞혔습니다!
+            </p>
+            <button id="restartBtn" type="button" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-lg px-8 py-4 rounded-2xl shadow-lg transition-all cursor-pointer">
+                처음부터 다시 도전하기
+            </button>
+        </section>
+
+    </main>
+<style>
+[hidden]{display:none!important}
+#evaluation{width:100%;max-width:1050px;text-align:center}
+#evaluation h1{font-size:28px;font-weight:800;color:#175f51}
+#evaluation button{padding:10px 22px;border-radius:24px;background:#175f51;color:white}
+#completed{margin:auto;border:0;border-radius:24px;padding:32px;text-align:center;color:#175f51;font-size:22px;font-weight:bold}
+#completed::backdrop{background:#102a2980}
+</style>
+<dialog id="completed" aria-label="퀴즈 완료">✓ 10문제 모두 정답이에요!<br>자동평가를 시작합니다.</dialog>
+<template id="evaluationTemplate">
+<section id="evaluation" aria-label="자동평가">
+<h1>자동평가</h1>
+<!-- 자동평가: 동시빈칸퀴즈 -->
+<div id="auto-evaluation-act-1797377396164" hidden style="margin:24px auto;max-width:1050px;">
+  <iframe title="과제 참여 여부 확인하기"
+    src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797377396164"
+    loading="lazy"
+    style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<button type="button" id="again">퀴즈 다시 풀기</button>
+</section>
+</template>
+
+    <script>
+        // 동시 데이터 정의 (한 페이지에 하나씩 출제될 단위와 각 단위별 빈칸 후보들)
+        const quizPool = [
+            {
+                label: "제목",
+                fullText: "우리 반 쉬는 시간",
+                variations: [
+                    { before: "", blank: "우리 반", after: " 쉬는 시간" },
+                    { before: "우리 반 ", blank: "쉬는 시간", after: "" }
+                ]
+            },
+            {
+                label: "1행",
+                fullText: "쉬는 시간만 되면 우리 반은",
+                variations: [
+                    { before: "", blank: "쉬는 시간만", after: " 되면 우리 반은" },
+                    { before: "쉬는 시간만 ", blank: "되면", after: " 우리 반은" },
+                    { before: "쉬는 시간만 되면 ", blank: "우리 반은", after: "" }
+                ]
+            },
+            {
+                label: "2행",
+                fullText: "아이들이 이야기하는 소리",
+                variations: [
+                    { before: "", blank: "아이들이", after: " 이야기하는 소리" },
+                    { before: "아이들이 ", blank: "이야기하는", after: " 소리" },
+                    { before: "아이들이 이야기하는 ", blank: "소리", after: "" }
+                ]
+            },
+            {
+                label: "3행",
+                fullText: "떠드는 소리",
+                variations: [
+                    { before: "", blank: "떠드는", after: " 소리" },
+                    { before: "떠드는 ", blank: "소리", after: "" }
+                ]
+            },
+            {
+                label: "4행",
+                fullText: "웃는 소리",
+                variations: [
+                    { before: "", blank: "웃는", after: " 소리" },
+                    { before: "웃는 ", blank: "소리", after: "" }
+                ]
+            },
+            {
+                label: "5행",
+                fullText: "뛰어다니는 소리로",
+                variations: [
+                    { before: "", blank: "뛰어다니는", after: " 소리로" },
+                    { before: "뛰어다니는 ", blank: "소리로", after: "" }
+                ]
+            },
+            {
+                label: "6행",
+                fullText: "가득 채워진다.",
+                variations: [
+                    { before: "", blank: "가득", after: " 채워진다." },
+                    { before: "가득 ", blank: "채워진다.", after: "" }
+                ]
+            },
+            {
+                label: "7·8행",
+                fullText: "이러다가 우리 반이 터지겠다.",
+                variations: [
+                    { before: "", blank: "이러다가", after: " 우리 반이 터지겠다." },
+                    { before: "이러다가 ", blank: "우리 반이", after: " 터지겠다." },
+                    { before: "이러다가 우리 반이 ", blank: "터지겠다.", after: "" }
+                ]
+            }
+        ];
+
+        // 게임 상태 변수
+        let currentQuiz = null;
+        let currentVariation = null;
+        let lastSignature = ""; // 직전 문제와 동일한 출제 방지
+        let timerInterval = null;
+        let maxTime = 20; // 기본 제한 시간 20초
+        let timeLeft = 20;
+        let streak = 0; // 연속 정답 수 (목표: 10)
+        const TARGET_STREAK = 10;
+        let isSolved = false;
+        let isEditMode = false;
+        let isStarted = false; // 퀴즈 진행 중 여부
+
+        // DOM 요소 참조
+        const startView = document.getElementById('startView');
+        const startIcon = document.getElementById('startIcon');
+        const startTitle = document.getElementById('startTitle');
+        const startDesc = document.getElementById('startDesc');
+        const startTimeInfo = document.getElementById('startTimeInfo');
+        const failDetailBox = document.getElementById('failDetailBox');
+        const startQuizBtn = document.getElementById('startQuizBtn');
+
+        const quizView = document.getElementById('quizView');
+        const editView = document.getElementById('editView');
+        const successView = document.getElementById('successView');
+        const progressBarContainer = document.getElementById('progressBarContainer');
+
+        const partBadge = document.getElementById('partBadge');
+        const singleLineContainer = document.getElementById('singleLineContainer');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const submitBtn = document.getElementById('submitBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const timeLeftText = document.getElementById('timeLeftText');
+        const timerBadge = document.getElementById('timerBadge');
+        const timeProgressBar = document.getElementById('timeProgressBar');
+        const streakDisplay = document.getElementById('streakDisplay');
+
+        // 편집 뷰 관련 DOM 요소
+        const toggleEditBtn = document.getElementById('toggleEditBtn');
+        const toggleEditBtnText = document.getElementById('toggleEditBtnText');
+        const timeLimitRange = document.getElementById('timeLimitRange');
+        const timeLimitInput = document.getElementById('timeLimitInput');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const currentSettingLabel = document.getElementById('currentSettingLabel');
+        const presetTimeBtns = document.querySelectorAll('.preset-time-btn');
+
+        /**
+         * 시작 / 실패 대기 화면 표시 함수
+         */
+        const card=document.getElementById('quizCard'), popup=document.getElementById('completed');
+        let evaluation=null;
+        popup.addEventListener('cancel',event=>event.preventDefault());
+        function showAutoEvaluation(){
+            if(streak<TARGET_STREAK || !isSolved || evaluation)return;
+            isStarted=false;
+            evaluation=document.getElementById('evaluationTemplate').content.firstElementChild.cloneNode(true);
+            card.hidden=true;
+            card.after(evaluation);
+            const area=document.getElementById('auto-evaluation-act-1797377396164');
+            area.hidden=false;
+            evaluation.querySelector('#again').onclick=()=>showStartScreen();
+            evaluation.scrollIntoView({behavior:'smooth',block:'start'});
+            popup.showModal();
+            finishTimer=setTimeout(()=>popup.close(),2000);
+        }
+        function showStartScreen(failInfo = null) {
+            if(evaluation){
+                clearTimeout(finishTimer);
+                popup.close();
+                evaluation.remove();
+                evaluation=null;
+                card.hidden=false;
+            }
+            clearInterval(timerInterval);
+            isStarted = false;
+            isSolved = false;
+            updateStreak(0);
+
+            timeLeft = maxTime;
+            updateTimerUI();
+
+            quizView.classList.add('hidden');
+            editView.classList.add('hidden');
+            successView.classList.add('hidden');
+            progressBarContainer.classList.add('invisible');
+            startView.classList.remove('hidden');
+
+            startTimeInfo.textContent = `${maxTime}초`;
+
+            if (failInfo) {
+                // 문제를 틀리거나 시간이 초과되어 다시 시작해야 할 때
+                startIcon.textContent = '✕';
+                startIcon.className = 'w-24 h-24 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-5xl mb-6 shadow-inner';
+                startTitle.textContent = failInfo.title;
+                startDesc.innerHTML = `연속 정답 기록이 초기화되었습니다.<br>아래 <strong>시작 버튼</strong>을 눌러 처음부터 다시 도전하세요!`;
+                failDetailBox.innerHTML = '';
+                failDetailBox.classList.add('hidden');
+                startQuizBtn.textContent = '처음부터 다시 시작하기';
+            } else {
+                // 초기 시작 화면
+                startIcon.textContent = '✏️';
+                startIcon.className = 'w-24 h-24 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-5xl mb-6 shadow-inner';
+                startTitle.textContent = '우리 반 쉬는 시간';
+                startDesc.innerHTML = `동시의 제목이나 각 행의 빈칸을 채워 보세요!<br>제한 시간(<strong id="startTimeInfo" class="text-amber-700">${maxTime}초</strong>) 내에 <strong class="text-emerald-600">연속으로 10문제</strong>를 맞히면 성공입니다.`;
+                failDetailBox.classList.add('hidden');
+                startQuizBtn.textContent = '퀴즈 시작하기';
+            }
+        }
+
+        /**
+         * 편집 뷰와 퀴즈 뷰 전환 함수
+         */
+        function toggleEditView() {
+            isEditMode = !isEditMode;
+            if (isEditMode) {
+                // 타이머 일시정지 후 편집 화면 표시
+                clearInterval(timerInterval);
+                timeLimitRange.value = maxTime;
+                timeLimitInput.value = maxTime;
+                updatePresetButtonStyles(maxTime);
+
+                startView.classList.add('hidden');
+                quizView.classList.add('hidden');
+                successView.classList.add('hidden');
+                progressBarContainer.classList.add('invisible');
+                editView.classList.remove('hidden');
+                toggleEditBtnText.textContent = '닫기';
+            } else {
+                // 편집 화면 닫기 -> 시작 대기 화면으로 복귀
+                editView.classList.add('hidden');
+                toggleEditBtnText.textContent = '편집';
+
+                if (streak >= TARGET_STREAK) {
+                    successView.classList.remove('hidden');
+                } else {
+                    showStartScreen();
+                }
+            }
+        }
+
+        /**
+         * 프리셋 시간 버튼 스타일 업데이트
+         */
+        function updatePresetButtonStyles(selectedTime) {
+            presetTimeBtns.forEach(btn => {
+                const btnTime = parseInt(btn.dataset.time, 10);
+                if (btnTime === selectedTime) {
+                    btn.className = 'preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300 transition-colors cursor-pointer';
+                } else {
+                    btn.className = 'preset-time-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-stone-100 hover:bg-amber-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer';
+                }
+            });
+        }
+
+        /**
+         * 편집 뷰에서 설정 저장 및 시작 대기 화면 복귀
+         */
+        function applySettings() {
+            let newTime = parseInt(timeLimitInput.value, 10);
+            if (isNaN(newTime) || newTime < 5) newTime = 5;
+            if (newTime > 120) newTime = 120;
+
+            maxTime = newTime;
+            timeLimitInput.value = maxTime;
+            timeLimitRange.value = Math.min(maxTime, 60);
+            currentSettingLabel.textContent = `${maxTime}초`;
+
+            isEditMode = false;
+            editView.classList.add('hidden');
+            toggleEditBtnText.textContent = '편집';
+
+            showStartScreen();
+        }
+
+        /**
+         * 퀴즈 시작 버튼 클릭 시 실행
+         */
+        function startQuiz() {
+            isStarted = true;
+            updateStreak(0);
+            startView.classList.add('hidden');
+            successView.classList.add('hidden');
+            editView.classList.add('hidden');
+            quizView.classList.remove('hidden');
+            progressBarContainer.classList.remove('invisible');
+            generateQuestion();
+        }
+
+        /**
+         * 새로운 문제 출제 및 화면 렌더링
+         */
+        function generateQuestion() {
+            // 타이머 초기화
+            clearInterval(timerInterval);
+            isSolved = false;
+            timeLeft = maxTime;
+
+            // UI 초기화 (정답 확인 버튼 표시, 다음 문제 버튼 숨김)
+            feedbackBox.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextBtn.classList.add('hidden');
+            updateTimerUI();
+
+            // 무작위로 행(또는 제목)과 빈칸 위치 선택
+            let selectedQuiz, selectedVariation, signature;
+            do {
+                const qIdx = Math.floor(Math.random() * quizPool.length);
+                selectedQuiz = quizPool[qIdx];
+                const vIdx = Math.floor(Math.random() * selectedQuiz.variations.length);
+                selectedVariation = selectedQuiz.variations[vIdx];
+                signature = `${qIdx}-${vIdx}`;
+            } while (signature === lastSignature && quizPool.length > 1);
+
+            lastSignature = signature;
+            currentQuiz = selectedQuiz;
+            currentVariation = selectedVariation;
+
+            // 상단 배지 표시 (제목, 1행 ~ 7·8행)
+            partBadge.textContent = currentQuiz.label;
+
+            // 한 줄 문장 및 빈칸 입력창 렌더링
+            singleLineContainer.innerHTML = '';
+
+            if (currentVariation.before) {
+                const beforeSpan = document.createElement('span');
+                beforeSpan.textContent = currentVariation.before.trimEnd();
+                singleLineContainer.appendChild(beforeSpan);
+            }
+
+            // 빈칸 입력 input 생성
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = 'blankInput';
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.placeholder = '빈칸 입력';
+            if(teacher) input.value=currentVariation.blank;
+
+            // 정답 글자 수에 비례하여 입력창 너비 자동 계산
+            const charCount = currentVariation.blank.replace(/\s/g, '').length;
+            const dynamicWidth = Math.max(150, charCount * 44 + 48);
+            input.style.width = `${dynamicWidth}px`;
+
+            input.className = 'blank-input text-center font-bold text-amber-900 bg-amber-50/90 border-b-4 border-amber-500 rounded-xl px-4 py-2 focus:outline-none focus:bg-white focus:border-amber-600 shadow-inner placeholder:text-stone-400 placeholder:font-normal placeholder:text-xl sm:placeholder:text-2xl';
+
+            // 엔터 키 입력 시 정답 제출
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !isSolved) {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            });
+
+            singleLineContainer.appendChild(input);
+
+            if (currentVariation.after) {
+                const afterSpan = document.createElement('span');
+                afterSpan.textContent = currentVariation.after.trimStart();
+                singleLineContainer.appendChild(afterSpan);
+            }
+
+            // 입력창에 자동 포커스 후 타이머 시작
+            setTimeout(() => input.focus(), 50);
+            startTimer();
+        }
+
+        /**
+         * 제한 시간 타이머 시작
+         */
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isSolved || isEditMode || !isStarted) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+
+                if(gate.open)return;
+                timeLeft--;
+                updateTimerUI();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        /**
+         * 타이머 텍스트 및 진행 바 UI 업데이트
+         */
+        function updateTimerUI() {
+            timeLeftText.textContent = Math.max(0, timeLeft);
+            const percentage = (Math.max(0, timeLeft) / maxTime) * 100;
+            timeProgressBar.style.width = `${percentage}%`;
+
+            // 남은 시간에 따른 색상 경고 표시
+            if (timeLeft <= 5 && isStarted && !isSolved) {
+                timerBadge.classList.remove('bg-rose-50', 'text-rose-600', 'border-rose-200');
+                timerBadge.classList.add('bg-rose-600', 'text-white', 'border-rose-700', 'animate-pulse');
+                timeProgressBar.classList.remove('bg-rose-500');
+                timeProgressBar.classList.add('bg-red-600');
+            } else {
+                timerBadge.classList.add('bg-rose-50', 'text-rose-600', 'border-rose-200');
+                timerBadge.classList.remove('bg-rose-600', 'text-white', 'border-rose-700', 'animate-pulse');
+                timeProgressBar.classList.add('bg-rose-500');
+                timeProgressBar.classList.remove('bg-red-600');
+            }
+        }
+
+        /**
+         * 연속 정답 수 업데이트
+         */
+        function updateStreak(newStreak) {
+            streak = newStreak;
+            streakDisplay.textContent = streak;
+        }
+
+        /**
+         * 문자열 정규화 (모든 띄어쓰기 및 문장부호 제거)
+         */
+        function normalizeText(str) {
+            return str
+                .replace(/\s+/g, '')
+                .replace(/[.,!?'"~·…\-_()\[\]{}]/g, '')
+                .trim();
+        }
+
+        /**
+         * 학생 답안 채점
+         */
+        function checkAnswer() {
+            if (isSolved || !isStarted) return;
+
+            const input = document.getElementById('blankInput');
+            if (!input) return;
+
+            const userAnswer = input.value.trim();
+
+            if (!userAnswer) {
+                input.classList.add('animate-shake');
+                setTimeout(() => input.classList.remove('animate-shake'), 300);
+                input.focus();
+                return;
+            }
+
+            const correctAnswer = currentVariation.blank;
+            const isCorrect = normalizeText(userAnswer) === normalizeText(correctAnswer);
+
+            if (isCorrect) {
+                isSolved = true;
+                clearInterval(timerInterval);
+
+                input.value = correctAnswer;
+                input.disabled = true;
+                input.classList.remove('bg-amber-50/90', 'border-amber-500', 'text-amber-900');
+                input.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+
+                updateStreak(streak + 1);
+                disableSubmitButton();
+                updateTimerUI();
+
+                // 연속 10문제 달성 여부 확인
+                if (streak >= TARGET_STREAK) {
+                    showFeedback(`정답입니다! 연속 ${TARGET_STREAK}문제를 모두 맞혔습니다!`, 'success');
+                    showAutoEvaluation();
+                } else {
+                    showFeedback(`정답입니다! (${streak}/${TARGET_STREAK} 연속 성공) 완성된 문장: "${currentQuiz.fullText}"`, 'success');
+                    submitBtn.classList.add('hidden');
+                    nextBtn.classList.remove('hidden');
+                    nextBtn.focus();
+                }
+            } else {
+                // 오답 처리 -> 즉시 실패 처리 및 시작 버튼 화면으로 이동
+                isSolved = true;
+                clearInterval(timerInterval);
+                showStartScreen({
+                    title: '틀렸어요.',
+
+                });
+            }
+        }
+
+        /**
+         * XSS 방지를 위한 HTML 이스케이프 헬퍼
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * 시간 초과 처리 -> 실패 처리 및 시작 버튼 화면으로 이동
+         */
+        function handleTimeOut() {
+            if (isSolved) return;
+            isSolved = true;
+            clearInterval(timerInterval);
+
+            const correctAnswer = currentVariation.blank;
+            showStartScreen({
+                title: '시간이 초과되었어요!',
+
+            });
+        }
+
+        /**
+         * 제출 버튼 비활성화
+         */
+        function disableSubmitButton() {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
+        /**
+         * 하단 피드백 메시지 표시
+         */
+        function showFeedback(message, type) {
+            feedbackBox.textContent = message;
+            feedbackBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'border-emerald-300', 'bg-rose-100', 'text-rose-800', 'border-rose-300');
+
+            if (type === 'success') {
+                feedbackBox.classList.add('bg-emerald-100', 'text-emerald-800', 'border', 'border-emerald-300');
+            } else {
+                feedbackBox.classList.add('bg-rose-100', 'text-rose-800', 'border', 'border-rose-300');
+            }
+        }
+
+        /**
+         * 처음부터 다시 도전하기 (10연속 성공 후 재시작 대기 화면으로 이동)
+         */
+        function restartGame() {
+            showStartScreen();
+        }
+
+        // 이벤트 리스너 등록
+        startQuizBtn.addEventListener('click', startQuiz);
+        submitBtn.addEventListener('click', checkAnswer);
+        nextBtn.addEventListener('click', generateQuestion);
+        restartBtn.addEventListener('click', restartGame);
+
+        // 편집 뷰 이벤트 리스너
+        const gate=document.querySelector('#gate'), pin=gate.querySelector('input'), msg=gate.querySelector('p');
+let attempt=0;
+let teacher=false, purpose='', finishTimer;
+const loginBtn=document.getElementById('teacherLogin');
+function askPassword(mode){
+ purpose=mode;
+ document.getElementById('gateTitle').textContent=mode==='teacher'?'교사 로그인':'편집 비밀번호';
+ pin.value=''; msg.textContent='';
+ gate.showModal();
+}
+toggleEditBtn.addEventListener('click',()=>isEditMode?toggleEditView():askPassword('edit'));
+loginBtn.onclick=()=>{
+ if(!teacher)return askPassword('teacher');
+ teacher=false;
+ loginBtn.textContent='교사 로그인';
+ clearTimeout(finishTimer);
+ isEditMode=false;
+ toggleEditBtnText.textContent='편집';
+ singleLineContainer.innerHTML='';
+ feedbackBox.innerHTML=failDetailBox.innerHTML='';
+ showStartScreen();
+};
+gate.querySelector('button').onclick=()=>gate.close();
+gate.onclose=()=>{attempt++;pin.value='';msg.textContent=''};
+gate.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const id=++attempt, enc=new TextEncoder();
+ try{
+ const key=await crypto.subtle.importKey('raw',enc.encode(pin.value),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('c7943d92e2b58a4e6730bb18753f76b5'),iterations:300000,hash:'SHA-256'},key,256);
+ if(id!==attempt||!gate.open)return;
+ pin.value='';
+ if(Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,'0')).join('')==='3f5f877ea900b6cb1ec31aaaf435aabeb8ada864e4334728e7490566c1d6ee64'){
+ gate.close();
+ if(purpose==='teacher'){
+   teacher=true;
+   loginBtn.textContent='로그아웃';
+   const field=document.getElementById('blankInput');
+   if(field && isStarted && !isSolved && !isEditMode)field.value=currentVariation.blank;
+ }else toggleEditView();
+ }else{msg.textContent='비밀번호가 일치하지 않습니다.';pin.focus()}
+ }catch{msg.textContent='HTTPS 또는 로컬 파일로 열어 주세요.'}
+};
+        saveSettingsBtn.addEventListener('click', applySettings);
+
+        timeLimitRange.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            timeLimitInput.value = val;
+            updatePresetButtonStyles(val);
+        });
+
+        timeLimitInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (!isNaN(val)) {
+                timeLimitRange.value = Math.min(Math.max(val, 5), 60);
+                updatePresetButtonStyles(val);
+            }
+        });
+
+        presetTimeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = parseInt(btn.dataset.time, 10);
+                timeLimitInput.value = val;
+                timeLimitRange.value = Math.min(val, 60);
+                updatePresetButtonStyles(val);
+            });
+        });
+
+        // 페이지 로드 시 시작 화면 표시
+        window.onload = function () {
+            showStartScreen();
+        };
+    </script>
+</body>
+</html>
