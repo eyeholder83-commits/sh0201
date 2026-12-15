@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>덧셈표에서 규칙을 찾아볼까요 (수학 138~139쪽)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f6f9;
+            color: #1f2937;
+            word-break: keep-all;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 숫자 스피너 완벽 제거 */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* 활동지 페이지 스타일 */
+        .worksheet-sheet {
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e5e7eb;
+        }
+
+        /* 덧셈표 셀 기본 스타일 */
+        .add-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+        }
+        .add-table th, .add-table td {
+            border: 1.5px solid #cbd5e1;
+            text-align: center;
+            vertical-align: middle;
+            font-weight: 700;
+            position: relative;
+        }
+
+        /* 활동 1 테이블 색상 (원본 교과서 재현) */
+        .t1-table th, .t1-table td {
+            width: 38px;
+            height: 38px;
+            font-size: 0.95rem;
+            border-color: #f59e0b;
+        }
+        @media (min-width: 640px) {
+            .t1-table th, .t1-table td {
+                width: 44px;
+                height: 44px;
+                font-size: 1.05rem;
+            }
+        }
+        .t1-header {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .t1-blue {
+            background-color: #d0ebff;
+        }
+        .t1-pink {
+            background-color: #ffdce5;
+        }
+        .t1-overlap {
+            background-color: #d8d5f5;
+        }
+
+        /* 활동 2 테이블 색상 (민트/연두 테마) */
+        .t2-table th, .t2-table td {
+            width: 48px;
+            height: 46px;
+            font-size: 1.05rem;
+            border-color: #84cc16;
+        }
+        @media (min-width: 640px) {
+            .t2-table th, .t2-table td {
+                width: 58px;
+                height: 52px;
+                font-size: 1.15rem;
+            }
+        }
+        .t2-header {
+            background-color: #ecfccb;
+            color: #3f6212;
+        }
+
+        /* 활동 3 테이블 색상 (하늘/파랑 테마) */
+        .t3-table th, .t3-table td {
+            width: 52px;
+            height: 48px;
+            font-size: 1.05rem;
+            border-color: #38bdf8;
+        }
+        @media (min-width: 640px) {
+            .t3-table th, .t3-table td {
+                width: 64px;
+                height: 54px;
+                font-size: 1.15rem;
+            }
+        }
+        .t3-header {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+
+        /* 표 내부 입력칸 스타일 */
+        .cell-input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-weight: 700;
+            background: transparent;
+            outline: none;
+            color: #1d4ed8;
+            transition: all 0.15s ease;
+        }
+        .cell-input:focus {
+            background-color: rgba(255, 255, 255, 0.85);
+            box-shadow: inset 0 0 0 2.5px #3b82f6;
+        }
+
+        /* 채점 피드백 스타일 (정답 미공개, 오답만 명확히 표시) */
+        .cell-correct {
+            background-color: #dcfce7 !important;
+            box-shadow: inset 0 0 0 2px #16a34a !important;
+            color: #15803d !important;
+        }
+        .cell-wrong {
+            background-color: #fee2e2 !important;
+            box-shadow: inset 0 0 0 2.5px #dc2626 !important;
+            color: #b91c1c !important;
+        }
+        .text-correct {
+            border-color: #16a34a !important;
+            background-color: #f0fdf4 !important;
+        }
+        .text-wrong {
+            border-color: #dc2626 !important;
+            background-color: #fef2f2 !important;
+        }
+
+        /* 말풍선 스타일 */
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border: 2px solid #94a3b8;
+            border-radius: 1.25rem;
+            padding: 0.75rem 1rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        [hidden] { display: none !important; }
+    [hidden]{display:none!important;}
+</style>
+</head>
+<body class="py-6 px-3 sm:px-6"><div style="display:flex;justify-content:flex-end;max-width:896px;margin:0 auto 12px"><button id="teacher-toggle" type="button" class="bg-white border rounded-lg px-4 py-2 font-bold text-sm" onclick="teacherToggle()">교사 로그인</button></div>
+<dialog id="teacher-dialog" style="margin:auto;padding:24px;border:1px solid #cbd5e1;border-radius:16px;max-width:90vw"><form id="teacher-form" class="space-y-3"><h2 class="font-bold text-lg">교사 로그인</h2><label for="teacher-password">비밀번호</label><input id="teacher-password" type="password" inputmode="numeric" autocomplete="off" class="border rounded-lg p-2 w-full" required><p id="teacher-error" role="alert" class="text-red-600 text-sm"></p><div class="flex gap-2"><button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">로그인</button><button type="button" onclick="document.getElementById('teacher-dialog').close()" class="border rounded-lg px-4 py-2">취소</button></div></form></dialog>
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        <!-- 상단 안내 배너 -->
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+                <span class="bg-amber-500 text-white font-bold px-3 py-1 rounded-full text-sm shrink-0">활동 안내</span>
+                <p class="text-sm sm:text-base text-amber-900 font-medium">
+                    종이 활동지에 먼저 문제를 푼 뒤, 빈칸에 정답을 옮겨 적고 아래의 <strong>[채점하기]</strong> 버튼을 눌러 확인해 보세요!
+                </p>
+            </div>
+            <button type="button" onclick="resetAll()" class="text-xs sm:text-sm bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold px-3 py-1.5 rounded-lg transition shrink-0">
+                초기화
+            </button>
+        </div>
+<nav class="flex gap-2 sticky top-0 z-20 bg-white p-3 rounded-2xl shadow" aria-label="페이지 선택">
+<button class="page-tab flex-1 p-3 rounded-xl font-bold" onclick="showPage(1)">1페이지 · 1번</button>
+<button class="page-tab flex-1 p-3 rounded-xl font-bold" onclick="showPage(2)">2페이지 · 2번</button>
+<button class="page-tab flex-1 p-3 rounded-xl font-bold" onclick="showPage(3)">3페이지 · 3번</button><button id="auto-tab" hidden class="page-tab flex-1 p-3 rounded-xl font-bold" onclick="showPage(4)">자동평가</button></nav><section id="page-1" class="worksheet-sheet rounded-3xl p-5 sm:p-9" >            <!-- 교과서 상단 헤더 -->
+            <div class="flex flex-wrap items-center justify-between border-b-2 border-amber-100 pb-4 mb-6 gap-2">
+                <div>
+                    <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-md mb-1">『수학 익힘』 90~91쪽</span>
+                    <h1 class="title-font text-2xl sm:text-3xl text-gray-800 tracking-tight">덧셈표에서 규칙을 찾아볼까요</h1>
+                </div>
+                <span class="bg-gray-100 text-gray-600 font-bold px-3 py-1 rounded-full text-sm">1페이지</span>
+            </div>
+            <!-- 활동 1 -->
+            <div class="space-y-5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-full bg-amber-500 text-white font-black flex items-center justify-center text-lg shadow-sm">1</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-900">덧셈표에서 규칙을 찾아봅시다.</h2>
+                    </div>
+                    <span class="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full">빈칸에 알맞은 수를 직접 입력하세요</span>
+                </div>
+
+                <!-- 활동 1 덧셈표 -->
+                <div class="overflow-x-auto pb-2">
+                    <table class="add-table t1-table" id="table-1">
+                        <!-- JS로 원본과 동일하게 생성 -->
+                    </table>
+                </div>
+
+                <!-- 보조 말풍선 -->
+                <div class="flex justify-end">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-amber-900 font-medium flex items-center gap-2">
+                        <span>💡</span>
+                        <span>규칙으로 찾은 수와 덧셈으로 찾은 수가 같을까?</span>
+                    </div>
+                </div>
+            </div>
+<div class="mt-6">            <!-- 활동 1 이어지는 질문들 (139쪽 상단) -->
+            <div class="bg-gray-50/80 border border-gray-200 rounded-2xl p-4 sm:p-6 mb-9 space-y-5">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-amber-500 font-bold text-lg leading-none mt-0.5">•</span>
+                    <p class="font-bold text-gray-800 text-base sm:text-lg">빈칸에 알맞은 수를 써넣으세요. <span class="text-xs font-normal text-gray-500">(위 덧셈표의 빈칸을 모두 채워주세요)</span></p>
+                </div>
+
+                <!-- 하늘색 규칙 질문 -->
+                <div class="space-y-2">
+                    <label for="rule-blue-direction" class="flex flex-wrap items-center gap-1.5 font-bold text-gray-800 text-base sm:text-lg">
+                        <span class="text-amber-500 font-bold">•</span>
+                        <span class="inline-block w-12 h-5 bg-[#d0ebff] border border-sky-300 rounded align-middle"></span>
+                        <span>으로 칠해진 수에는 어떤 규칙이 있는지 찾아보세요.</span>
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold"><select id="rule-blue-direction" aria-label="blue direction" class="px-3 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="위쪽으로 올라갈수록">위쪽으로 올라갈수록</option><option value="아래쪽으로 내려갈수록">아래쪽으로 내려갈수록</option><option value="왼쪽으로 갈수록">왼쪽으로 갈수록</option><option value="오른쪽으로 갈수록">오른쪽으로 갈수록</option></select><select id="rule-blue-number" aria-label="blue number" class="px-3 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select><span>씩 커지는 규칙이 있습니다.</span></div>
+                    <p id="feedback-rule-blue" class="text-xs font-semibold hidden"></p>
+                </div>
+
+                <!-- 분홍색 규칙 질문 -->
+                <div class="space-y-2">
+                    <label for="rule-pink-direction" class="flex flex-wrap items-center gap-1.5 font-bold text-gray-800 text-base sm:text-lg">
+                        <span class="text-amber-500 font-bold">•</span>
+                        <span class="inline-block w-12 h-5 bg-[#ffdce5] border border-rose-300 rounded align-middle"></span>
+                        <span>으로 칠해진 수에는 어떤 규칙이 있는지 찾아보세요.</span>
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold"><select id="rule-pink-direction" aria-label="pink direction" class="px-3 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="위쪽으로 올라갈수록">위쪽으로 올라갈수록</option><option value="아래쪽으로 내려갈수록">아래쪽으로 내려갈수록</option><option value="왼쪽으로 갈수록">왼쪽으로 갈수록</option><option value="오른쪽으로 갈수록">오른쪽으로 갈수록</option></select><select id="rule-pink-number" aria-label="pink number" class="px-3 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select><span>씩 커지는 규칙이 있습니다.</span></div>
+                    <p id="feedback-rule-pink" class="text-xs font-semibold hidden"></p>
+                </div>
+
+<div class="space-y-4"><h3 class="font-bold text-lg">덧셈표에서 또 다른 규칙을 찾아봅시다.</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-white rounded-xl border p-3 space-y-3"><p class="font-bold">① 색칠된 수를 살펴보세요.</p><div class="overflow-x-auto"><div style="position:relative;width:min(100%,330px);margin:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-weight:700;font-size:clamp(12px,2.5vw,17px)"><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">+</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">0</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">1</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">2</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">3</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">4</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">5</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">6</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">7</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">8</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">9</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">0</td><td style="border:1px solid #d6bc75;background:white;height:29px">0</td><td style="border:1px solid #d6bc75;background:white;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">5</td><td style="border:1px solid #d6bc75;background:#e9f4b9;height:29px">5</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">6</td><td style="border:1px solid #d6bc75;background:#eee7f5;height:29px">6</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">7</td><td style="border:1px solid #d6bc75;background:#d6eeee;height:29px">7</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">8</td><td style="border:1px solid #d6bc75;background:#f9d9d9;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td><td style="border:1px solid #d6bc75;background:white;height:29px">17</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td><td style="border:1px solid #d6bc75;background:white;height:29px">17</td><td style="border:1px solid #d6bc75;background:white;height:29px">18</td></tr></table></div></div><p class="font-bold leading-loose"><select id="diag-direction" aria-label="diag-direction" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="↘">↘</option><option value="↙">↙</option><option value="→">→</option><option value="↓">↓</option></select> 방향의 수는 모두 <select id="diag-same" aria-label="diag-same" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="같은">같은</option><option value="다른">다른</option></select> 수입니다.</p></div><div class="bg-white rounded-xl border p-3 space-y-3"><p class="font-bold">② 점선을 따라 접는다고 생각해 보세요.</p><div class="overflow-x-auto"><div style="position:relative;width:min(100%,330px);margin:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-weight:700;font-size:clamp(12px,2.5vw,17px)"><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">+</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">0</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">1</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">2</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">3</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">4</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">5</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">6</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">7</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">8</td><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">9</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">0</td><td style="border:1px solid #d6bc75;background:white;height:29px">0</td><td style="border:1px solid #d6bc75;background:white;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">1</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">2</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">3</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">4</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">5</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">6</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">7</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">8</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td><td style="border:1px solid #d6bc75;background:white;height:29px">17</td></tr><tr><td style="border:1px solid #d6bc75;background:#fef3c7;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">9</td><td style="border:1px solid #d6bc75;background:white;height:29px">10</td><td style="border:1px solid #d6bc75;background:white;height:29px">11</td><td style="border:1px solid #d6bc75;background:white;height:29px">12</td><td style="border:1px solid #d6bc75;background:white;height:29px">13</td><td style="border:1px solid #d6bc75;background:white;height:29px">14</td><td style="border:1px solid #d6bc75;background:white;height:29px">15</td><td style="border:1px solid #d6bc75;background:white;height:29px">16</td><td style="border:1px solid #d6bc75;background:white;height:29px">17</td><td style="border:1px solid #d6bc75;background:white;height:29px">18</td></tr></table><svg viewBox="0 0 110 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><line x1="10" y1="10" x2="110" y2="110" stroke="#16a34a" stroke-width="0.8" stroke-dasharray="2 1"/></svg></div></div><p class="font-bold leading-loose">점선(<span style="color:#16a34a">╲</span>)을 따라 접었을 때 만나는 수는 <select id="fold-same" aria-label="fold-same" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white font-bold text-blue-800"><option value="">선택</option><option value="다릅니다">다릅니다</option><option value="같습니다">같습니다</option></select>.</p></div></div></div>
+            </div>
+</div></section>
+<section id="page-2" class="worksheet-sheet rounded-3xl p-5 sm:p-9" hidden>            <!-- 활동 2 -->
+            <div class="mb-10 space-y-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-full bg-lime-600 text-white font-black flex items-center justify-center text-lg shadow-sm">2</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-900">다른 덧셈표에서 규칙을 찾아봅시다.</h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- 활동 2 덧셈표 -->
+                    <div class="lg:col-span-6 overflow-x-auto">
+                        <table class="add-table t2-table" id="table-2">
+                            <!-- JS로 원본과 동일하게 생성 -->
+                        </table>
+                    </div>
+
+                    <!-- 활동 2 질문 -->
+                    <div class="lg:col-span-6 space-y-4 bg-lime-50/60 border border-lime-200 rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-start gap-2">
+                            <span class="text-lime-600 font-bold">•</span>
+                            <p class="font-bold text-gray-800 text-sm sm:text-base">규칙을 찾아 빈칸에 알맞은 수를 써넣고 덧셈 결과와 비교해 보세요.</p>
+                        </div>
+                        <div class="space-y-2">
+                            <button type="button" id="t2-highlight" aria-pressed="false" onclick="toggleT2Pink()" class="rounded-xl border-2 border-rose-300 bg-white px-3 py-2 font-bold text-gray-800 text-left"><span style="display:inline-block;width:36px;height:20px;background:#f5c8cd;vertical-align:middle;border-radius:3px"></span> 으로 칠해진 수에는 어떤 규칙이 있는지 찾아보세요. (클릭하여 색칠하기)</button>
+<div class="flex flex-wrap items-center gap-2 font-bold"><select id="t2-direction" aria-label="방향" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>왼쪽</option><option>오른쪽</option><option>위쪽</option><option>아래쪽</option></select>으로 갈수록 <select id="t2-number" aria-label="커지는 수" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>씩 커지는 규칙이 있습니다.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+<div class="space-y-5 border-t-2 border-dashed border-gray-200 pt-5"><h3 class="font-bold text-xl">또 다른 규칙을 찾아봅시다.</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-2xl border border-gray-200 p-4"><div class="overflow-x-auto"><table class="add-table t2-table" id="extra-vertical"><thead><tr><th class="t2-header">+</th><th class="t2-header">1</th><th class="t2-header">3</th><th class="t2-header">5</th><th class="t2-header">7</th><th class="t2-header">9</th></tr></thead><tbody><tr><th class="t2-header">0</th><td data-r="0" data-c="0">1</td><td data-r="0" data-c="1">3</td><td data-r="0" data-c="2">5</td><td data-r="0" data-c="3">7</td><td data-r="0" data-c="4">9</td></tr><tr><th class="t2-header">2</th><td data-r="1" data-c="0">3</td><td data-r="1" data-c="1">5</td><td data-r="1" data-c="2">7</td><td data-r="1" data-c="3">9</td><td data-r="1" data-c="4">11</td></tr><tr><th class="t2-header">4</th><td data-r="2" data-c="0">5</td><td data-r="2" data-c="1">7</td><td data-r="2" data-c="2">9</td><td data-r="2" data-c="3">11</td><td data-r="2" data-c="4">13</td></tr><tr><th class="t2-header">6</th><td data-r="3" data-c="0">7</td><td data-r="3" data-c="1">9</td><td data-r="3" data-c="2">11</td><td data-r="3" data-c="3">13</td><td data-r="3" data-c="4">15</td></tr><tr><th class="t2-header">8</th><td data-r="4" data-c="0">9</td><td data-r="4" data-c="1">11</td><td data-r="4" data-c="2">13</td><td data-r="4" data-c="3">15</td><td data-r="4" data-c="4">17</td></tr></tbody></table></div><div class="space-y-3"><button type="button" aria-pressed="false" id="btn-vertical" onclick="toggleExtra('vertical')" class="rounded-xl border-2 border-gray-300 bg-white px-3 py-2 font-bold text-left"><span style="display:inline-block;width:32px;height:20px;background:#c5e3e5;vertical-align:middle"></span> 하늘색 규칙 찾기 (클릭하여 색칠하기)</button><div class="flex flex-wrap items-center gap-2 font-bold"><select id="t2-v-dir" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>위쪽으로 올라갈수록</option><option>아래쪽으로 내려갈수록</option><option>오른쪽으로 갈수록</option><option>왼쪽으로 갈수록</option></select> <select id="t2-v-num" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>씩 커지는 규칙이 있습니다.</div></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-2xl border border-gray-200 p-4"><div class="overflow-x-auto"><table class="add-table t2-table" id="extra-diagonal"><thead><tr><th class="t2-header">+</th><th class="t2-header">1</th><th class="t2-header">3</th><th class="t2-header">5</th><th class="t2-header">7</th><th class="t2-header">9</th></tr></thead><tbody><tr><th class="t2-header">0</th><td data-r="0" data-c="0">1</td><td data-r="0" data-c="1">3</td><td data-r="0" data-c="2">5</td><td data-r="0" data-c="3">7</td><td data-r="0" data-c="4">9</td></tr><tr><th class="t2-header">2</th><td data-r="1" data-c="0">3</td><td data-r="1" data-c="1">5</td><td data-r="1" data-c="2">7</td><td data-r="1" data-c="3">9</td><td data-r="1" data-c="4">11</td></tr><tr><th class="t2-header">4</th><td data-r="2" data-c="0">5</td><td data-r="2" data-c="1">7</td><td data-r="2" data-c="2">9</td><td data-r="2" data-c="3">11</td><td data-r="2" data-c="4">13</td></tr><tr><th class="t2-header">6</th><td data-r="3" data-c="0">7</td><td data-r="3" data-c="1">9</td><td data-r="3" data-c="2">11</td><td data-r="3" data-c="3">13</td><td data-r="3" data-c="4">15</td></tr><tr><th class="t2-header">8</th><td data-r="4" data-c="0">9</td><td data-r="4" data-c="1">11</td><td data-r="4" data-c="2">13</td><td data-r="4" data-c="3">15</td><td data-r="4" data-c="4">17</td></tr></tbody></table></div><div class="space-y-3"><button type="button" aria-pressed="false" id="btn-diagonal" onclick="toggleExtra('diagonal')" class="rounded-xl border-2 border-gray-300 bg-white px-3 py-2 font-bold text-left"><span style="display:inline-block;width:32px;height:20px;background:#ddefa5;vertical-align:middle"></span> 연두색 규칙 찾기 (클릭하여 색칠하기)</button><div class="flex flex-wrap items-center gap-2 font-bold"><select id="t2-d-dir" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>↗</option><option>↘</option><option>↙</option><option>↖</option></select> 방향으로 갈수록 <select id="t2-d-num" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>씩 커지는 규칙이 있습니다.</div></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-2xl border border-gray-200 p-4"><div class="overflow-x-auto"><table class="add-table t2-table" id="extra-same"><thead><tr><th class="t2-header">+</th><th class="t2-header">1</th><th class="t2-header">3</th><th class="t2-header">5</th><th class="t2-header">7</th><th class="t2-header">9</th></tr></thead><tbody><tr><th class="t2-header">0</th><td data-r="0" data-c="0">1</td><td data-r="0" data-c="1">3</td><td data-r="0" data-c="2">5</td><td data-r="0" data-c="3">7</td><td data-r="0" data-c="4">9</td></tr><tr><th class="t2-header">2</th><td data-r="1" data-c="0">3</td><td data-r="1" data-c="1">5</td><td data-r="1" data-c="2">7</td><td data-r="1" data-c="3">9</td><td data-r="1" data-c="4">11</td></tr><tr><th class="t2-header">4</th><td data-r="2" data-c="0">5</td><td data-r="2" data-c="1">7</td><td data-r="2" data-c="2">9</td><td data-r="2" data-c="3">11</td><td data-r="2" data-c="4">13</td></tr><tr><th class="t2-header">6</th><td data-r="3" data-c="0">7</td><td data-r="3" data-c="1">9</td><td data-r="3" data-c="2">11</td><td data-r="3" data-c="3">13</td><td data-r="3" data-c="4">15</td></tr><tr><th class="t2-header">8</th><td data-r="4" data-c="0">9</td><td data-r="4" data-c="1">11</td><td data-r="4" data-c="2">13</td><td data-r="4" data-c="3">15</td><td data-r="4" data-c="4">17</td></tr></tbody></table></div><div class="space-y-3"><button type="button" aria-pressed="false" id="btn-same" onclick="toggleExtra('same')" class="rounded-xl border-2 border-gray-300 bg-white px-3 py-2 font-bold text-left"><span style="display:inline-block;width:32px;height:20px;background:#e6ddec;vertical-align:middle"></span> 여러 색 규칙 찾기 (클릭하여 색칠하기)</button><div class="flex flex-wrap items-center gap-2 font-bold"><select id="t2-s-dir" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>↗</option><option>↘</option><option>↙</option><option>↖</option></select> 방향의 수는 모두 <select id="t2-s-word" aria-label="규칙 선택" class="px-2 py-2 rounded-lg border-2 border-gray-300 bg-white"><option value="">선택</option><option>같은</option><option>다른</option></select> 수입니다.</div></div></div></div>
+</section>
+<section id="page-3" class="worksheet-sheet rounded-3xl p-5 sm:p-9" hidden>            <!-- 활동 3 -->
+            <div class="space-y-5 pt-6 border-t-2 border-dashed border-gray-200">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-black flex items-center justify-center text-lg shadow-sm">3</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-900">덧셈표를 만들고 규칙을 찾아봅시다.</h2>
+                    </div>
+                </div>
+                <div class="overflow-x-auto"><table class="add-table t3-table" id="table-3"></table></div>
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-3">
+                    <h3 class="font-bold">덧셈표에서 찾은 규칙을 써 보세요.</h3>
+                    <div id="t3-rules" class="space-y-3"></div>
+                    <button type="button" onclick="addT3Rule()" class="border border-sky-500 rounded-xl px-4 py-2 bg-white text-sky-800 font-bold">＋ 규칙 추가하기</button>
+                </div>
+            </div>
+</section>
+        <section id="page-4" hidden class="worksheet-sheet rounded-3xl p-5 sm:p-9"><h2 class="title-font text-2xl">자동평가</h2><div id="auto-evaluation-act-1797376542326" hidden style="margin:24px auto;max-width:1050px;"></div></section>
+<dialog id="completion-modal" style="border:0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 12px 40px #0004"><h2 class="text-2xl font-bold">🎉 모든 페이지 완료!</h2><p>자동평가 페이지로 이동합니다.</p></dialog>
+<!-- 하단 제출 및 채점 결과 영역 -->
+        <div id="grading-panel" class="bg-white rounded-3xl p-6 shadow-lg border border-gray-200 text-center space-y-4">
+            <div id="result-banner" class="hidden rounded-2xl p-4 text-left border">
+                <div class="flex items-start gap-3">
+                    <span id="result-icon" class="text-2xl"></span>
+                    <div class="space-y-1">
+                        <h3 id="result-title" class="font-bold text-base sm:text-lg"></h3>
+                        <p id="result-desc" class="text-sm"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" onclick="gradeWorksheet()" 
+                        class="w-full sm:w-auto px-10 py-3.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-lg rounded-2xl shadow-md transition cursor-pointer">
+                    정답 제출 및 채점하기
+                </button>
+                <button type="button" onclick="resetAll()" 
+                        class="w-full sm:w-auto px-6 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base rounded-2xl transition cursor-pointer">
+                    다시 풀기
+                </button>
+            </div>
+            <p class="text-xs text-gray-500">※ 틀린 문제는 빨간색 테두리로 표시됩니다. 정답은 바로 알려주지 않으니 스스로 다시 생각해 보세요!</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. 원본 교과서 데이터 정의 (절대 변형 없이 원본 그대로 구현)
+         */
+
+        // 활동 1 원본 덧셈표 데이터 (null은 학생이 채워야 할 빈칸)
+        // 행: 0~9, 열: 0~9
+        const table1Data = [
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],             // 0 +
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],            // 1 +
+            [2, 3, 4, 5, null, null, 8, 9, 10, 11],     // 2 + (빈칸: 6, 7)
+            [3, 4, 5, 6, 7, 8, null, null, 11, 12],     // 3 + (빈칸: 9, 10)
+            [4, 5, 6, 7, 8, 9, 10, 11, 12, 13],         // 4 +
+            [5, 6, 7, null, null, 10, 11, 12, 13, 14],  // 5 + (빈칸: 8, 9)
+            [6, 7, 8, 9, null, null, 12, 13, 14, 15],   // 6 + (빈칸: 10, 11)
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],      // 7 + (분홍색 행)
+            [8, 9, 10, 11, 12, 13, 14, 15, null, null], // 8 + (빈칸: 16, 17)
+            [9, 10, 11, 12, 13, 14, 15, null, null, 18] // 9 + (빈칸: 16, 17)
+        ];
+
+        // 활동 2 원본 덧셈표 데이터
+        // 가로 헤더: 1, 3, 5, 7, 9 / 세로 헤더: 0, 2, 4, 6, 8
+        const t2Cols = [1, 3, 5, 7, 9];
+        const t2Rows = [0, 2, 4, 6, 8];
+        const table2Data = [
+            [1, 3, 5, 7, null],             // 0 + (빈칸: 9)
+            [3, 5, 7, null, null],          // 2 + (빈칸: 9, 11)
+            [5, 7, null, null, null],       // 4 + (빈칸: 9, 11, 13)
+            [7, null, null, null, null],    // 6 + (빈칸: 9, 11, 13, 15)
+            [null, null, null, null, null]    // 8 + (빈칸: 9, 11, 13, 15)
+        ];
+
+        // 활동 3 원본 덧셈표 데이터
+        // 가로 헤더: 2, 4, 6, 8 / 세로 헤더: 4개 모두 학생이 직접 정함
+        const t3Cols = [2, 4, 6, 8];
+
+        /**
+         * 2. 화면 렌더링 함수
+         */
+        function renderAllTables() {
+
+            renderTable1();
+            renderTable2();
+            renderTable3();
+        }
+
+        // 활동 1 덧셈표 생성
+        function renderTable1() {
+            const table = document.getElementById('table-1');
+            table.innerHTML = '';
+
+            // 헤더 행 (+, 0 ~ 9)
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            const cornerTh = document.createElement('th');
+            cornerTh.className = 't1-header';
+            cornerTh.textContent = '+';
+            headRow.appendChild(cornerTh);
+
+            for (let c = 0; c < 10; c++) {
+                const th = document.createElement('th');
+                th.className = 't1-header';
+                th.textContent = c;
+                headRow.appendChild(th);
+            }
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            // 본문 행 (0 ~ 9)
+            const tbody = document.createElement('tbody');
+            for (let r = 0; r < 10; r++) {
+                const tr = document.createElement('tr');
+                const rowTh = document.createElement('th');
+                rowTh.className = 't1-header';
+                rowTh.textContent = r;
+                tr.appendChild(rowTh);
+
+                for (let c = 0; c < 10; c++) {
+                    const td = document.createElement('td');
+                    // 교과서 색상 규칙: 열 2는 하늘색, 행 7은 분홍색, 교차점은 보라색
+                    if (c === 2 && r === 7) {
+                        td.className = 't1-overlap';
+                    } else if (c === 2) {
+                        td.className = 't1-blue';
+                    } else if (r === 7) {
+                        td.className = 't1-pink';
+                    } else {
+                        td.className = 'bg-white';
+                    }
+
+                    const val = table1Data[r][c];
+                    if (val !== null) {
+                        td.textContent = val;
+                    } else {
+                        const input = createNumberInput(`t1-${r}-${c}`, r + c);
+                        td.appendChild(input);
+                    }
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+        }
+
+        // 활동 2 덧셈표 생성
+        function renderTable2() {
+            const table = document.getElementById('table-2');
+            table.innerHTML = '';
+
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            const cornerTh = document.createElement('th');
+            cornerTh.className = 't2-header';
+            cornerTh.textContent = '+';
+            headRow.appendChild(cornerTh);
+
+            t2Cols.forEach(colVal => {
+                const th = document.createElement('th');
+                th.className = 't2-header';
+                th.textContent = colVal;
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            for (let r = 0; r < t2Rows.length; r++) {
+                const tr = document.createElement('tr');
+                const rowTh = document.createElement('th');
+                rowTh.className = 't2-header';
+                rowTh.textContent = t2Rows[r];
+                tr.appendChild(rowTh);
+
+                for (let c = 0; c < t2Cols.length; c++) {
+                    const td = document.createElement('td');
+                    td.className = 'bg-white';
+                    const val = table2Data[r][c];
+                    if (val !== null) {
+                        td.textContent = val;
+                    } else {
+                        const expected = t2Rows[r] + t2Cols[c];
+                        const input = createNumberInput(`t2-${r}-${c}`, expected);
+                        td.appendChild(input);
+                    }
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+        }
+
+        // 활동 3 덧셈표 생성 (세로 수 4칸 + 내부 16칸 모두 입력)
+        function renderTable3() {
+            const table = document.getElementById('table-3');
+            table.innerHTML = '';
+
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            const cornerTh = document.createElement('th');
+            cornerTh.className = 't3-header';
+            cornerTh.textContent = '+';
+            headRow.appendChild(cornerTh);
+
+            t3Cols.forEach(colVal => {
+                const th = document.createElement('th');
+                th.className = 't3-header';
+                th.textContent = colVal;
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            for (let r = 0; r < 4; r++) {
+                const tr = document.createElement('tr');
+
+                // 세로의 수 입력칸 (학생이 규칙을 정해 쓰는 칸)
+                const rowTh = document.createElement('th');
+                rowTh.className = 't3-header';
+                const rowInput = document.createElement('input');
+                rowInput.type = 'number';
+                rowInput.inputMode = 'numeric';
+                rowInput.id = `t3-row-${r}`;
+                rowInput.placeholder = '?';
+                rowInput.className = 'cell-input text-sky-900 placeholder:text-sky-400/70';
+                rowInput.setAttribute('aria-label', `활동 3 세로 ${r + 1}번째 수`);
+                rowInput.addEventListener('input', clearInputState);
+                rowTh.appendChild(rowInput);
+                tr.appendChild(rowTh);
+
+                // 덧셈 결과 입력칸 4개
+                for (let c = 0; c < t3Cols.length; c++) {
+                    const td = document.createElement('td');
+                    td.className = 'bg-white';
+                    const cellInput = document.createElement('input');
+                    cellInput.type = 'number';
+                    cellInput.inputMode = 'numeric';
+                    cellInput.id = `t3-cell-${r}-${c}`;
+                    cellInput.dataset.rowIdx = r;
+                    cellInput.dataset.colVal = t3Cols[c];
+                    cellInput.className = 'cell-input';
+                    cellInput.setAttribute('aria-label', `활동 3 ${r + 1}번째 줄 ${t3Cols[c]} 열 빈칸`);
+                    cellInput.addEventListener('input', clearInputState);
+                    td.appendChild(cellInput);
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+        }
+
+        // 숫자 입력 요소 헬퍼 (스피너 없음)
+        function createNumberInput(id, expectedValue) {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.inputMode = 'numeric';
+            input.id = id;
+            input.dataset.answer = expectedValue;
+            input.className = 'cell-input';
+            input.addEventListener('input', clearInputState);
+            return input;
+        }
+
+        // 수정 시 기존 채점 테두리 해제
+        function clearInputState(e) {
+            e.target.classList.remove('cell-correct', 'cell-wrong');
+        }
+
+        /**
+         * 3. 유연한 주관식 및 표 채점 로직
+         */
+        function normalizeText(str) {
+            return str.replace(/\s+/g, '').toLowerCase();
+        }
+
+        // 주관식 규칙 채점 (핵심 의미 포함 여부 확인, 띄어쓰기 무시)
+        function checkRuleAnswer(inputEl, feedbackEl, validPatterns, emptyHint, wrongHint) {
+            const raw = inputEl.value.trim();
+            inputEl.classList.remove('text-correct', 'text-wrong');
+            feedbackEl.classList.add('hidden');
+
+            if (!raw) {
+                inputEl.classList.add('text-wrong');
+                feedbackEl.textContent = emptyHint;
+                feedbackEl.className = 'text-xs font-semibold text-red-600 mt-1 block';
+                return false;
+            }
+
+            const clean = normalizeText(raw);
+            const isMatch = validPatterns.some(pattern => pattern.test(clean));
+
+            if (isMatch) {
+                inputEl.classList.add('text-correct');
+                return true;
+            } else {
+                inputEl.classList.add('text-wrong');
+                feedbackEl.textContent = wrongHint;
+                feedbackEl.className = 'text-xs font-semibold text-red-600 mt-1 block';
+                return false;
+            }
+        }
+
+
+function t3Rows(){return Array.from({length:4},(_,r)=>{const v=document.getElementById('t3-row-'+r)?.value;return v==null||v.trim()===''?NaN:Number(v);});}
+const t3Directions={'→':[0,1],'←':[0,-1],'↓':[1,0],'↑':[-1,0],'↘':[1,1],'↙':[1,-1],'↗':[-1,1],'↖':[-1,-1]};
+function t3Options(){const rows=t3Rows();const nums=new Set(Array.from({length:20},(_,i)=>i+1));for(let i=1;i<4;i++){const d=rows[i]-rows[i-1];for(const n of [Math.abs(d),Math.abs(d+2),Math.abs(d-2)])if(Number.isSafeInteger(n)&&n>0)nums.add(n);}return [...nums].sort((a,b)=>a-b);}
+function refreshT3Options(){document.querySelectorAll('.t3-step').forEach(el=>{const old=el.value;el.replaceChildren(new Option('선택',''),...t3Options().map(n=>new Option(n,n)));if(old&&!Array.from(el.options).some(o=>o.value===old))el.add(new Option(old,old));el.value=old;});}
+const t3Labels={'→':'오른쪽으로 갈수록','←':'왼쪽으로 갈수록','↓':'아래로 내려갈수록','↑':'위로 올라갈수록','↘':'↘ 방향으로 갈수록','↙':'↙ 방향으로 갈수록','↗':'↗ 방향으로 갈수록','↖':'↖ 방향으로 갈수록'};
+function syncT3Rule(row){const same=row.querySelector('.t3-change').value==='same';const n=row.querySelector('.t3-step');n.disabled=same;n.hidden=same;row.querySelector('.t3-unit').hidden=same;row.querySelector('.t3-subject').hidden=!same;if(same)n.value='';}
+function addT3Rule(){const host=document.getElementById('t3-rules');const row=document.createElement('div');row.className='t3-rule flex flex-wrap items-center gap-2 bg-white border rounded-xl p-3';row.innerHTML=`<span>덧셈표</span><select aria-label="방향" class="t3-direction border-2 rounded-lg p-2"><option value="">선택</option>${Object.entries(t3Labels).map(([d,label])=>`<option value="${d}">${label}</option>`).join('')}</select><span class="t3-subject" hidden>수가</span><select aria-label="변화량" class="t3-step border-2 rounded-lg p-2"></select><span class="t3-unit">씩</span><select aria-label="변화" class="t3-change border-2 rounded-lg p-2"><option value="">선택</option><option value="up">커지는</option><option value="down">작아지는</option><option value="same">변하지 않는</option></select><span>규칙이 있습니다.</span><button type="button" class="t3-remove text-sm text-red-700 border rounded-lg px-2 py-1">삭제</button>`;host.append(row);row.querySelector('.t3-remove').onclick=()=>{row.remove();updateT3Remove();};row.querySelectorAll('select').forEach(el=>el.onchange=()=>{syncT3Rule(row);row.querySelectorAll('select').forEach(x=>x.classList.remove('text-correct','text-wrong'));});refreshT3Options();syncT3Rule(row);updateT3Remove();}
+function updateT3Remove(){document.querySelectorAll('.t3-remove').forEach(b=>b.hidden=document.querySelectorAll('.t3-rule').length===1);}
+function validT3Rule(rows,dir,n){if(!t3Directions[dir]||!Number.isSafeInteger(n) )return false;const [dr,dc]=t3Directions[dir];let count=0;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const rr=r+dr,cc=c+dc;if(rr<0||rr>=4||cc<0||cc>=4)continue;count++;if(rows[rr]+t3Cols[cc]-rows[r]-t3Cols[c]!==n)return false;}return count>0;}
+window.addEventListener('DOMContentLoaded',()=>{addT3Rule();document.getElementById('table-3').addEventListener('input',e=>{if(e.target.id.startsWith('t3-row-'))refreshT3Options();document.querySelectorAll('.t3-rule select').forEach(el=>el.classList.remove('text-correct','text-wrong'));});});
+
+        function gradeWorksheet() {
+            if(currentPage===4)return;
+            let totalQuestions = 0;
+            let wrongCount = 0;
+
+            // 1) 활동 1 & 활동 2 숫자 빈칸 채점
+            const fixedInputs = document.querySelectorAll('#page-'+currentPage+' input[data-answer]');
+            fixedInputs.forEach(input => {
+                totalQuestions++;
+                const userVal = input.value.trim();
+                const correctVal = input.dataset.answer;
+
+                input.classList.remove('cell-correct', 'cell-wrong');
+                if (userVal !== '' && Number(userVal) === Number(correctVal)) {
+                    input.classList.add('cell-correct');
+                } else {
+                    input.classList.add('cell-wrong');
+                    wrongCount++;
+                }
+            });
+
+            if(currentPage===1){
+            // 활동 1 드롭다운 개별 채점
+            for (const [color, direction] of [['blue','아래쪽으로 내려갈수록'], ['pink','오른쪽으로 갈수록']]) {
+                for (const [kind, answer] of [['direction',direction],['number','1']]) {
+                    const el = document.getElementById(`rule-${color}-${kind}`);
+                    totalQuestions++;
+                    const ok = el.value === answer;
+                    el.classList.remove('text-correct','text-wrong');
+                    el.classList.add(ok ? 'text-correct' : 'text-wrong');
+                    if (!ok) wrongCount++;
+                }
+            }
+
+            for (const [id, answer] of [['diag-direction','↙'],['diag-same','같은'],['fold-same','같습니다']]) {
+                const el = document.getElementById(id);
+                totalQuestions++;
+                const ok = el.value === answer;
+                el.classList.remove('text-correct','text-wrong');
+                el.classList.add(ok ? 'text-correct' : 'text-wrong');
+                if (!ok) wrongCount++;
+            }
+
+            }
+            if(currentPage===2){
+            // 3) 활동 2 규칙 채점 (가로, 세로 각각 2씩 커짐)
+            for (const [id, answer] of [['t2-direction','오른쪽'],['t2-number','2'],['t2-v-dir','아래쪽으로 내려갈수록'],['t2-v-num','2'],['t2-d-dir','↘'],['t2-d-num','4'],['t2-s-dir','↙'],['t2-s-word','같은']]) {
+                const el = document.getElementById(id); totalQuestions++;
+                const ok = el.value === answer;
+                el.classList.remove('text-correct','text-wrong');
+                el.classList.add(ok ? 'text-correct' : 'text-wrong');
+                if (!ok) wrongCount++;
+            }
+
+            }
+            if(currentPage===3){
+            // 4) 활동 3 채점 (학생이 정한 세로의 수 4개 + 그에 따른 덧셈 결과 16칸)
+            const rowValues = [];
+            for (let r = 0; r < 4; r++) {
+                totalQuestions++;
+                const rInput = document.getElementById(`t3-row-${r}`);
+                rInput.classList.remove('cell-correct', 'cell-wrong');
+                const valStr = rInput.value.trim();
+
+                if (valStr === '' || !Number.isSafeInteger(Number(valStr)) || Number(valStr)<0) {
+                    rInput.classList.add('cell-wrong');
+                    rowValues.push(null);
+                    wrongCount++;
+                } else {
+                    rInput.classList.add('cell-correct');
+                    rowValues.push(Number(valStr));
+                }
+            }
+
+            // 활동 3 내부 16칸 채점 (세로 수 + 가로 수)
+            for (let r = 0; r < 4; r++) {
+                const baseRowVal = rowValues[r];
+                for (let c = 0; c < t3Cols.length; c++) {
+                    totalQuestions++;
+                    const cellInput = document.getElementById(`t3-cell-${r}-${c}`);
+                    cellInput.classList.remove('cell-correct', 'cell-wrong');
+                    const userCellStr = cellInput.value.trim();
+
+                    if (baseRowVal === null || userCellStr === '') {
+                        cellInput.classList.add('cell-wrong');
+                        wrongCount++;
+                    } else {
+                        const expected = baseRowVal + t3Cols[c];
+                        if (Number(userCellStr) === expected) {
+                            cellInput.classList.add('cell-correct');
+                        } else {
+                            cellInput.classList.add('cell-wrong');
+                            wrongCount++;
+                        }
+                    }
+                }
+            }
+
+            const validRows=rowValues.every(v=>v!==null);
+            const step=validRows?rowValues[1]-rowValues[0]:NaN;
+            if(validRows && (step===0 || !rowValues.every((v,i)=>i===0||v-rowValues[i-1]===step))){
+                for(let r=0;r<4;r++){const el=document.getElementById('t3-row-'+r);el.classList.remove('cell-correct');el.classList.add('cell-wrong');wrongCount++;}
+            }
+            const seen=new Set();
+            document.querySelectorAll('.t3-rule').forEach(row=>{
+                totalQuestions++;
+                const d=row.querySelector('.t3-direction'),n=row.querySelector('.t3-step'),v=row.querySelector('.t3-change');
+                const delta=v.value==='same'?0:v.value==='down'?-Number(n.value):Number(n.value);
+                const key=d.value+':'+delta;
+                const ok=validRows&&!!v.value&&(v.value==='same'||(n.value!==''&&Number(n.value)>0))&&validT3Rule(rowValues,d.value,delta)&&!seen.has(key);
+                if(!ok)wrongCount++;else seen.add(key);
+                [d,n,v].forEach(el=>{el.classList.remove('text-correct','text-wrong');if(!el.disabled)el.classList.add(ok?'text-correct':'text-wrong');});
+            });
+            // 결과 배너 업데이트 (정답은 알려주지 않고 틀린 개수와 안내만 표시)
+            }
+            completed[currentPage-1]=wrongCount===0;
+            updateCompletion();
+            showResultBanner(totalQuestions, wrongCount);
+            if(completed.every(Boolean)&&!autoUnlocked) unlockAuto();
+        }
+
+        function showResultBanner(total, wrong) {
+            const banner = document.getElementById('result-banner');
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+
+            banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+            if (wrong === 0) {
+                banner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                icon.textContent = '🎉';
+                title.textContent = '참 잘했어요! 모든 문제를 정확하게 해결했습니다.';
+                desc.textContent = `총 ${total}개 항목을 모두 바르게 입력했습니다. 스스로 만든 규칙도 훌륭해요!`;
+            } else {
+                banner.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                icon.textContent = '✏️';
+                title.textContent = `아쉬워요! 다시 확인해야 할 부분이 ${wrong}곳 있습니다.`;
+                desc.textContent = '빨간색 테두리로 표시된 칸을 다시 계산하거나 규칙을 살펴본 뒤 [정답 제출 및 채점하기]를 눌러 보세요.';
+            }
+
+            banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function toggleT2Pink(force) {
+            const btn = document.getElementById('t2-highlight');
+            const on = typeof force === 'boolean' ? force : btn.getAttribute('aria-pressed') !== 'true';
+            btn.setAttribute('aria-pressed', String(on));
+            document.querySelectorAll('#table-2 tbody tr:first-child td:nth-child(-n+5)').forEach(td => td.style.backgroundColor = on ? '#f5c8cd' : '');
+        }
+        function toggleExtra(key, force) {
+ const btn=document.getElementById('btn-'+key);
+ const on=typeof force==='boolean'?force:btn.getAttribute('aria-pressed')!=='true';
+ btn.setAttribute('aria-pressed',String(on));
+ document.querySelectorAll('#extra-'+key+' td').forEach(td=>{
+ const r=Number(td.dataset.r),c=Number(td.dataset.c);
+ const color=key==='vertical'?(c===0?'#c5e3e5':''):key==='diagonal'?(r===c?'#ddefa5':''):({2:'#ddefa5',3:'#e6ddec',4:'#c5e3e5'}[r+c]||'');
+ td.style.backgroundColor=on?color:'';
+ });
+}
+function resetAll() {
+ completed.fill(false); lockAuto(); updateCompletion(); showPage(1);
+ document.getElementById("t3-rules").replaceChildren(); addT3Rule();
+ ['vertical','diagonal','same'].forEach(key=>toggleExtra(key,false));
+            toggleT2Pink(false);
+            const allInputs = document.querySelectorAll('input, select');
+            allInputs.forEach(inp => {
+                inp.value = '';
+                inp.classList.remove('cell-correct', 'cell-wrong', 'text-correct', 'text-wrong');
+            });
+
+            ['feedback-rule-blue', 'feedback-rule-pink', 'feedback-rule-t2'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            refreshT3Options();
+            const banner = document.getElementById('result-banner');
+            banner.classList.add('hidden');
+        }
+
+        function showPage(n) {
+            if(n===4&&!autoUnlocked)return;
+            currentPage=n;
+            document.getElementById("grading-panel").hidden=n===4;
+            document.getElementById("result-banner").classList.add("hidden");
+            for(let i=1;i<=4;i++) {
+                document.getElementById('page-'+i).hidden = i!==n;
+                const tab=document.querySelectorAll('.page-tab')[i-1];
+                tab.style.backgroundColor=i===n?'#2563eb':'#f1f5f9';
+                tab.style.color=i===n?'white':'#334155';
+                tab.setAttribute('aria-current',i===n?'page':'false');
+            }
+        }
+        window.addEventListener('DOMContentLoaded',()=>{showPage(1); document.querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>el.classList.remove('text-correct','text-wrong')));});
+        // 초기 실행
+        window.addEventListener('DOMContentLoaded', renderAllTables);
+    
+
+let currentPage=1, completed=[false,false,false], autoUnlocked=false, modalTimer;
+function updateCompletion(){for(let i=0;i<3;i++){document.querySelectorAll('.page-tab')[i].textContent=`${i+1}페이지 · ${i+1}번${completed[i]?' ✓':''}`;}}
+function lockAuto(){autoUnlocked=false;clearTimeout(modalTimer);const m=document.getElementById('completion-modal');if(m.open)m.close();document.getElementById('auto-tab').hidden=true;const area=document.getElementById('auto-evaluation-act-1797376542326');area.hidden=true;area.replaceChildren();if(currentPage===4)showPage(1);}
+function showAutoEvaluation(){const area=document.getElementById('auto-evaluation-act-1797376542326');if(!autoUnlocked||!completed.every(Boolean))return;if(!area.firstChild){const f=document.createElement('iframe');f.title='과제 참여 여부 확인하기';f.src='https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797376542326';f.loading='lazy';f.style.cssText='display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;';f.referrerPolicy='strict-origin-when-cross-origin';area.append(f);}area.hidden=false;area.scrollIntoView({behavior:'smooth',block:'start'});}
+function unlockAuto(){autoUnlocked=true;document.getElementById('auto-tab').hidden=false;const m=document.getElementById('completion-modal');m.showModal();modalTimer=setTimeout(()=>{if(m.open)m.close();if(autoUnlocked){showPage(4);showAutoEvaluation();}},2000);}
+function invalidatePage(n){if(!n)return;completed[n-1]=false;lockAuto();updateCompletion();document.getElementById('result-banner').classList.add('hidden');}
+for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.matches('input,select'))return;const p=e.target.closest('section[id^="page-"]');if(p&&p.id!=='page-4')invalidatePage(Number(p.id.slice(5)));});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.closest('#page-3')&&(b.classList.contains('t3-remove')||(b.getAttribute('onclick')||'').includes('addT3Rule')))invalidatePage(3);},true);
+
+let teacherActive=false;
+function teacherToggle(){if(teacherActive){teacherActive=false;resetAll();document.getElementById('teacher-toggle').textContent='교사 로그인';return;}const d=document.getElementById('teacher-dialog');document.getElementById('teacher-password').value='';document.getElementById('teacher-error').textContent='';d.showModal();document.getElementById('teacher-password').focus();}
+function fillTeacherAnswers(){resetAll();document.querySelectorAll('input[data-answer]').forEach(el=>el.value=el.dataset.answer);
+const answers={'rule-blue-direction':'아래쪽으로 내려갈수록','rule-blue-number':'1','rule-pink-direction':'오른쪽으로 갈수록','rule-pink-number':'1','diag-direction':'↙','diag-same':'같은','fold-same':'같습니다','t2-direction':'오른쪽','t2-number':'2','t2-v-dir':'아래쪽으로 내려갈수록','t2-v-num':'2','t2-d-dir':'↘','t2-d-num':'4','t2-s-dir':'↙','t2-s-word':'같은'};
+Object.entries(answers).forEach(([id,v])=>document.getElementById(id).value=v);
+[1,3,5,7].forEach((v,r)=>{document.getElementById('t3-row-'+r).value=v;t3Cols.forEach((c,i)=>document.getElementById(`t3-cell-${r}-${i}`).value=v+c);});refreshT3Options();
+const rule=document.querySelector('.t3-rule');rule.querySelector('.t3-direction').value='→';rule.querySelector('.t3-step').value='2';rule.querySelector('.t3-change').value='up';syncT3Rule(rule);toggleT2Pink(true);['vertical','diagonal','same'].forEach(k=>toggleExtra(k,true));}
+// Local password check: digest only; no server authentication.
+async function teacherDigest(value){if(globalThis.crypto?.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');}return null;}
+document.getElementById('teacher-form').addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('teacher-password');const value=input.value;input.value='';const digest=await teacherDigest(value);if(digest!=='d283fc7ed27a618f0d8e673ffbd01c18ba8d472f095f375f93576d3ed40c4782'){document.getElementById('teacher-error').textContent=digest===null?'이 브라우저에서는 보안 기능을 사용할 수 없습니다.':'비밀번호가 올바르지 않습니다.';return;}teacherActive=true;document.getElementById('teacher-dialog').close();document.getElementById('teacher-toggle').textContent='로그아웃';fillTeacherAnswers();});
+</script>
+</body>
+</html>
