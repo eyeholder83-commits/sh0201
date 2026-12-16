@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>곱셈표에서 규칙을 찾아볼까요 - 수학익힘 92~93쪽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f6f4;
+            color: #222;
+            word-break: keep-all;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 숫자 입력칸 스피너 완전 제거 및 커스텀 스타일 */
+        input[type="text"].num-input {
+            -webkit-appearance: none;
+            -moz-appearance: textfield;
+            appearance: none;
+            text-align: center;
+            font-weight: 700;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        input[type="text"].num-input:focus {
+            background-color: #fef9c3 !important;
+            box-shadow: inset 0 0 0 2px #eab308;
+        }
+        /* 서술형 입력창 */
+        input[type="text"].text-input {
+            outline: none;
+            border-bottom: 2px solid #9ca3af;
+            background: transparent;
+            padding: 2px 6px;
+            transition: all 0.2s ease;
+        }
+        input[type="text"].text-input:focus {
+            border-bottom-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        /* 오답 및 정답 시각 피드백 (정답 값은 알려주지 않고 틀린 부분만 강조) */
+        .wrong-box {
+            background-color: #fee2e2 !important;
+            border: 2.5px solid #ef4444 !important;
+            color: #b91c1c !important;
+            animation: shake 0.35s ease-in-out;
+        }
+        .wrong-text-box {
+            background-color: #fee2e2 !important;
+            border-bottom: 2.5px solid #ef4444 !important;
+            color: #b91c1c !important;
+        }
+        .correct-box {
+            background-color: #dcfce7 !important;
+            border: 2px solid #22c55e !important;
+            color: #15803d !important;
+        }
+        .correct-text-box {
+            border-bottom: 2px solid #22c55e !important;
+            color: #15803d !important;
+        }
+        .pending-box {
+            background-color: #fffbeb !important;
+            border: 2px solid #d97706 !important;
+        }
+        .pending-section {
+            border-color: #d97706 !important;
+            background-color: #fffbeb !important;
+        }
+        /* 드롭다운 커스텀 스타일 */
+        select.rule-select {
+            border: 2px solid #cbd5e1;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+            color: #1d4ed8;
+            font-weight: 700;
+            padding: 2px 6px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        select.rule-select:focus {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* 곱셈표 스타일 */
+        .mult-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+        }
+        .mult-table th, .mult-table td {
+            border: 1.5px solid #9ac465;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .mult-table th.header-cell {
+            background-color: #e6f2d5;
+            font-weight: 700;
+            color: #2f4f1e;
+        }
+        /* 캡처 이미지 색상 */
+        .blue-col {
+            background-color: #cceefb !important;
+        }
+        .pink-row {
+            background-color: #f6d5e3 !important;
+        }
+        .purple-cross {
+            background-color: #d6cee8 !important;
+        }
+
+        /* 문항 번호 뱃지 */
+        .badge-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 0.65rem;
+            background-color: #8cc63f;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 1.05rem;
+            margin-right: 0.6rem;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(140, 198, 63, 0.3);
+        }
+
+        /* 규칙 뱃지 */
+        .rule-tag {
+            display: inline-block;
+            background-color: #fce7f3;
+            color: #be185d;
+            border: 1.5px solid #f472b6;
+            border-radius: 9999px;
+            padding: 1px 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* 계단형 테두리 보조 */
+        .w-18 { width: 4.25rem; }
+        .h-18 { height: 4.25rem; }
+
+        /* 확대 대상 빈칸 터치 표시 */
+        .table-zoom-target {
+            cursor: pointer;
+        }
+        .zoom-active-cell {
+            box-shadow: inset 0 0 0 3px #2563eb !important;
+            background-color: #dbeafe !important;
+        }
+        @keyframes zoomPopIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .zoom-modal-card {
+            animation: zoomPopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .teacher-only[hidden] { display: none !important; }
+        .teacher-login-button, .teacher-sim-button {
+            font: inherit; font-size: .82rem; font-weight: 700; white-space: nowrap;
+            border: 1px solid #8ab852; border-radius: .75rem; padding: .48rem .78rem;
+            color: #365b22; background: #f7fbf3; cursor: pointer;
+        }
+        .teacher-login-button[aria-pressed="true"] {
+            color: #fff; background: #356c34; border-color: #356c34;
+        }
+        .teacher-sim-button { color: #1e40af; background: #eff6ff; border-color: #93c5fd; }
+        .teacher-login-button:focus-visible, .teacher-sim-button:focus-visible,
+        .teacher-dialog button:focus-visible, .teacher-dialog select:focus-visible,
+        .teacher-dialog input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+        .teacher-dialog {
+            box-sizing: border-box; width: min(94vw, 32rem); max-height: 88vh;
+            border: 1px solid #c6d7bb; border-radius: 1.3rem; padding: 1.25rem;
+            color: #243222; background: #fff; box-shadow: 0 20px 60px #0003;
+            margin: auto; overflow: auto;
+        }
+        .teacher-dialog::backdrop { background: rgba(25, 38, 28, .5); }
+        .teacher-dialog h2 { margin: 0 0 .65rem; font-size: 1.25rem; font-weight: 800; }
+        .teacher-dialog label { display: block; margin: .75rem 0 .35rem; font-size: .9rem; font-weight: 700; }
+        .teacher-dialog input, .teacher-dialog select {
+            box-sizing: border-box; width: 100%; border: 1px solid #a6b7a0; border-radius: .65rem;
+            padding: .7rem .75rem; background: white; font: inherit;
+        }
+        .teacher-dialog input[type=password] { letter-spacing: .25em; }
+        .teacher-dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+        .teacher-dialog button {
+            border: 1px solid #cbd5e1; border-radius: .65rem; padding: .55rem .9rem;
+            background: #f8fafc; font: inherit; font-weight: 700; cursor: pointer;
+        }
+        .teacher-dialog button.primary { background: #16794d; color: #fff; border-color: #16794d; }
+        .teacher-dialog button:disabled { opacity: .5; cursor: default; }
+        .teacher-dialog .sim-cases { display: grid; gap: .5rem; margin-top: .75rem; }
+        .teacher-dialog .sim-case { text-align: left; line-height: 1.45; background: #f0fdf4; color: #166534; border-color: #86efac; }
+        .teacher-dialog .sim-case.wrong { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+        .teacher-dialog .sim-note { margin: .5rem 0; font-size: .8rem; color: #526251; line-height: 1.5; }
+        #teacher-login-error { color: #b91c1c; font-size: .85rem; min-height: 1.3rem; margin-top: .4rem; }
+    </style>
+</head>
+<body class="py-6 px-3 sm:px-6">
+
+    <!-- 전체 활동지 컨테이너 -->
+    <main class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border border-gray-200 overflow-hidden">
+        
+        <!-- 상단 교과서 단원 헤더 -->
+        <header class="bg-gradient-to-r from-[#eef7e3] via-[#f6faef] to-[#eef7e3] border-b-2 border-[#c5e0a5] px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <div class="flex items-center gap-2 text-xs font-bold text-[#4d7c2a] mb-1">
+                    <span class="bg-[#8cc63f] text-white px-2.5 py-0.5 rounded-full">6. 규칙 찾기</span>
+                    <span>『수학』 140~141쪽 · 수학익힘 92~93쪽</span>
+                </div>
+                <h1 class="title-font text-2xl sm:text-3xl text-gray-800 tracking-wide">곱셈표에서 규칙을 찾아볼까요</h1>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
+                <button type="button" onclick="resetAll()" class="text-xs sm:text-sm font-bold text-gray-600 bg-white hover:bg-gray-100 border border-gray-300 px-3.5 py-2 rounded-xl shadow-sm transition">
+                    다시 풀기 (초기화)
+                </button>
+                <button type="button" id="teacher-login-btn" class="teacher-login-button" aria-pressed="false" onclick="toggleTeacherLogin()">교사 로그인</button>
+            </div>
+        </header>
+
+        <!-- ==================== 92쪽 영역 ==================== -->
+        <section class="p-5 sm:p-8 border-b-4 border-dashed border-gray-200 relative">
+            
+            <!-- 혼자서도 잘해요 -->
+            <div class="mb-8 bg-[#f8fbf4] border-2 border-[#c9e2a9] rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-[#7cb342] text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full shadow-sm">혼자서도 잘해요</span>
+                        <p class="font-bold text-gray-800 text-base sm:text-lg">규칙에 따라 빈칸에 알맞은 수를 써넣으세요.</p>
+                    </div>
+
+                    <!-- 3단 패턴 미니 표: [3, 6, 9, (12), 15] -->
+                    <div class="overflow-x-auto">
+                        <table class="border-collapse border-2 border-[#8bc34a] bg-white text-center shadow-sm">
+                            <tr>
+                                <td class="w-12 h-12 sm:w-14 sm:h-14 border border-[#8bc34a] font-bold text-lg text-gray-800">3</td>
+                                <td class="w-12 h-12 sm:w-14 sm:h-14 border border-[#8bc34a] font-bold text-lg text-gray-800">6</td>
+                                <td class="w-12 h-12 sm:w-14 sm:h-14 border border-[#8bc34a] font-bold text-lg text-gray-800">9</td>
+                                <td class="w-12 h-12 sm:w-14 sm:h-14 border border-[#8bc34a] bg-yellow-50/70 p-0">
+                                    <input type="text" inputmode="numeric" id="q0_1" data-answer="12" aria-label="혼자서도 잘해요 빈칸" class="num-input table-zoom-target w-full h-12 sm:h-14 text-lg text-blue-700 bg-transparent">
+                                </td>
+                                <td class="w-12 h-12 sm:w-14 sm:h-14 border border-[#8bc34a] font-bold text-lg text-gray-800">15</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 문제 1번 -->
+            <div class="mb-4" id="problem-1">
+                <div class="flex items-start mb-4">
+                    <span class="badge-num">1</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug">곱셈표를 보고 물음에 답하세요.</h2>
+                </div>
+
+                <!-- 1번 8x8 곱셈표 -->
+                <div class="overflow-x-auto pb-3 mb-5">
+                    <table class="mult-table text-sm sm:text-base shadow-sm" id="table-q1">
+                        <!-- JS로 색칠 및 빈칸 생성 -->
+                    </table>
+                    <p class="text-xs text-gray-600 text-center mt-2">보라색 칸은 하늘색 줄과 분홍색 줄에 모두 포함됩니다.</p>
+                </div>
+
+                <!-- 1번 하위 문항들 -->
+                <div class="space-y-5 pl-2 sm:pl-4">
+                    <!-- 1-(1) -->
+                    <div class="flex items-center gap-2 text-gray-800 font-medium">
+                        <span class="text-emerald-600 font-bold">•</span>
+                        <span>빈칸에 알맞은 수를 써넣으세요.</span>
+                    </div>
+
+                    <!-- 1-(2) 하늘색(4열) 색칠한 수의 규칙 -->
+                    <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2.5 font-medium text-gray-800">
+                            <span class="text-emerald-600 font-bold">•</span>
+                            <span class="inline-block w-6 h-5 rounded bg-[#cceefb] border border-sky-300 align-middle"></span>
+                            <span>으로 색칠한 수의 규칙을 찾아 써 보세요.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pl-4 text-gray-800">
+                            <span class="rule-tag">규칙</span>
+                            <span>아래로 내려갈수록 (</span>
+                            <select id="q1_blue" aria-label="하늘색 수의 규칙 빈칸 선택" class="rule-select">
+                                <option value="">선택</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                            </select>
+                            <span>)씩 커지는 규칙이 있습니다.</span>
+                        </div>
+                    </div>
+
+                    <!-- 1-(3) 분홍색(5행) 색칠한 수의 규칙 (드롭다운 형태) -->
+                    <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2.5 font-medium text-gray-800">
+                            <span class="text-emerald-600 font-bold">•</span>
+                            <span class="inline-block w-6 h-5 rounded bg-[#f6d5e3] border border-pink-300 align-middle"></span>
+                            <span>으로 색칠한 수의 규칙을 찾아 써 보세요.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 pl-4 text-gray-800 leading-relaxed">
+                            <span class="rule-tag">규칙</span>
+                            <span>(</span>
+                            <select id="q1_pink_dir" aria-label="분홍색 칸 방향 선택" class="rule-select">
+                                <option value="">선택</option>
+                                <option value="오른쪽">오른쪽</option>
+                                <option value="왼쪽">왼쪽</option>
+                                <option value="위쪽">위쪽</option>
+                                <option value="아래쪽">아래쪽</option>
+                            </select>
+                            <span>)으로 갈수록 (</span>
+                            <select id="q1_pink_num" aria-label="분홍색 칸 커지는 수 선택" class="rule-select">
+                                <option value="">선택</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                            </select>
+                            <span>)씩 커지는 규칙이 있습니다.</span>
+                        </div>
+                    </div>
+
+                    <!-- 1-(4) 곱셈표에서 또 다른 규칙 (5문제 연속 정답 드롭다운 챌린지) -->
+                    <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200" id="q1-other-box">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 font-medium text-gray-800">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-emerald-600 font-bold">•</span>
+                                <span>곱셈표에서 또 다른 규칙을 찾아 써 보세요.</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="q1_streak_badge" class="text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full">
+                                    연속 정답: 0 / 5
+                                </span>
+                                <button type="button" id="q1-sim-btn" class="teacher-only teacher-sim-button" hidden onclick="openTeacherSimulation(1)">시뮬레이션</button>
+                            <button type="button" id="q1_next_rule_btn" onclick="checkAndNextOtherRule()" class="text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 py-1.5 rounded-xl shadow-sm transition cursor-pointer">
+                                    확인 및 다음 문제 ▶
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 무작위 드롭다운 문장이 렌더링되는 영역 -->
+                        <div id="q1_other_sentence_area" class="flex flex-wrap items-center gap-1.5 pl-4 text-gray-800 leading-relaxed min-h-[2.5rem]">
+                        </div>
+
+                        <!-- 진행 안내 메시지 -->
+                        <p id="q1_other_feedback" class="text-xs font-semibold text-gray-500 pl-4 mt-2">
+                            빈칸을 알맞게 고른 뒤 오른쪽 버튼을 누르세요. (5개를 연속으로 맞히면 완료!)
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-left text-xs font-bold text-gray-400 mt-6">92</div>
+        </section>
+
+        <!-- ==================== 93쪽 영역 ==================== -->
+        <section class="p-5 sm:p-8 bg-white relative">
+            
+            <!-- 문제 2번 -->
+            <div class="mb-10" id="problem-2">
+                <div class="flex items-start mb-4">
+                    <span class="badge-num">2</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug">빈칸에 알맞은 수를 써넣어 곱셈표를 완성해 보세요.</h2>
+                </div>
+
+                <!-- 2번 짝수(2, 4, 6, 8) 곱셈표 -->
+                <div class="overflow-x-auto pb-3 mb-4">
+                    <table class="mult-table text-base sm:text-lg shadow-sm" id="table-q2">
+                        <!-- JS로 원본 PDF와 동일한 짝수 곱셈표 생성 -->
+                    </table>
+                </div>
+
+                <!-- 2번 하위 문항 (5문제 연속 정답 드롭다운 & 초성 퀴즈 챌린지) -->
+                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200 ml-0 sm:ml-4" id="q2-rule-box">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 font-medium text-gray-800">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-emerald-600 font-bold">•</span>
+                            <span>곱셈표에서 규칙을 찾아 써 보세요.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="q2_streak_badge" class="text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full">
+                                연속 정답: 0 / 5
+                            </span>
+                            <button type="button" id="q2-sim-btn" class="teacher-only teacher-sim-button" hidden onclick="openTeacherSimulation(2)">시뮬레이션</button>
+                            <button type="button" id="q2_next_rule_btn" onclick="checkAndNextQ2Rule()" class="text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 py-1.5 rounded-xl shadow-sm transition cursor-pointer">
+                                확인 및 다음 문제 ▶
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 무작위 드롭다운/초성 퀴즈 문장이 렌더링되는 영역 -->
+                    <div id="q2_rule_sentence_area" class="flex flex-wrap items-center gap-1.5 pl-4 text-gray-800 leading-relaxed min-h-[2.5rem]">
+                    </div>
+
+                    <!-- 진행 안내 메시지 -->
+                    <p id="q2_rule_feedback" class="text-xs font-semibold text-gray-500 pl-4 mt-2">
+                        빈칸을 알맞게 고르거나 초성에 맞는 낱말을 입력한 뒤 오른쪽 버튼을 누르세요. (5개를 연속으로 맞히면 완료!)
+                    </p>
+                </div>
+            </div>
+
+            <!-- 문제 3번 -->
+            <div class="mb-4" id="problem-3">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+                    <div class="flex items-start">
+                        <span class="badge-num">3</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-800 leading-snug">곱셈표에서 규칙을 찾아 빈칸에 알맞은 수를 써넣으세요.</h2>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <span class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">문제 해결</span>
+                        <span class="text-xs font-bold bg-purple-100 text-purple-800 px-2.5 py-1 rounded-full">추론</span>
+                    </div>
+                </div>
+
+                <!-- 3번 그래픽 영역: 좌측 돋보기 곱셈표 SVG + 우측 입력 계단 표 -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-slate-50/80 border border-slate-200 rounded-3xl p-4 sm:p-6">
+                    
+                    <!-- 좌측: 원본 PDF 페이지 2의 돋보기 곱셈표 일러스트 (SVG 재현) -->
+                    <div class="md:col-span-7 flex justify-center">
+                        <svg viewBox="0 0 430 410" class="w-full max-w-[390px] h-auto drop-shadow-sm select-none" aria-label="1부터 9까지의 곱셈표 오른쪽 아래 부분을 돋보기로 확대한 그림">
+                            <defs>
+                                <clipPath id="lensClip">
+                                    <circle cx="280" cy="272" r="126" />
+                                </clipPath>
+                            </defs>
+
+                            <!-- 배경 연한 전체 곱셈표 (1~9) -->
+                            <g opacity="0.48">
+                                <rect x="12" y="12" width="300" height="300" fill="#ffffff" stroke="#8ab852" stroke-width="2"/>
+                                <!-- 헤더 배경 -->
+                                <rect x="12" y="12" width="300" height="30" fill="#eef6e3"/>
+                                <rect x="12" y="12" width="30" height="300" fill="#eef6e3"/>
+                                <!-- 격자선 및 숫자 -->
+                                <g id="bg-mini-grid" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="700" fill="#4b5563" text-anchor="middle"></g>
+                            </g>
+
+                            <!-- 돋보기 확대 영역 (5~9단 부분) -->
+                            <g clip-path="url(#lensClip)">
+                                <rect x="140" y="135" width="280" height="280" fill="#ffffff"/>
+                                <!-- 확대된 5×5 격자 (5~9단), 격자와 숫자를 중앙에 맞춤 -->
+                                <g stroke="#9ac465" stroke-width="1.8" fill="none">
+                                    <line x1="192.5" y1="184.5" x2="367.5" y2="184.5"/>
+                                    <line x1="192.5" y1="184.5" x2="192.5" y2="359.5"/>
+                                    <line x1="192.5" y1="219.5" x2="367.5" y2="219.5"/>
+                                    <line x1="227.5" y1="184.5" x2="227.5" y2="359.5"/>
+                                    <line x1="192.5" y1="254.5" x2="367.5" y2="254.5"/>
+                                    <line x1="262.5" y1="184.5" x2="262.5" y2="359.5"/>
+                                    <line x1="192.5" y1="289.5" x2="367.5" y2="289.5"/>
+                                    <line x1="297.5" y1="184.5" x2="297.5" y2="359.5"/>
+                                    <line x1="192.5" y1="324.5" x2="367.5" y2="324.5"/>
+                                    <line x1="332.5" y1="184.5" x2="332.5" y2="359.5"/>
+                                    <line x1="192.5" y1="359.5" x2="367.5" y2="359.5"/>
+                                    <line x1="367.5" y1="184.5" x2="367.5" y2="359.5"/>
+                                </g>
+                                <g font-family="Noto Sans KR, sans-serif" font-size="19" font-weight="700" fill="#1f2937" text-anchor="middle" dominant-baseline="central">
+                                    <text x="210.0" y="202.0">25</text>
+                                    <text x="245.0" y="202.0">30</text>
+                                    <text x="280.0" y="202.0">35</text>
+                                    <text x="315.0" y="202.0">40</text>
+                                    <text x="350.0" y="202.0">45</text>
+                                    <text x="210.0" y="237.0">30</text>
+                                    <text x="245.0" y="237.0">36</text>
+                                    <text x="280.0" y="237.0">42</text>
+                                    <text x="315.0" y="237.0">48</text>
+                                    <text x="210.0" y="272.0">35</text>
+                                    <text x="245.0" y="272.0">42</text>
+                                    <text x="280.0" y="272.0">49</text>
+                                    <text x="315.0" y="272.0">56</text>
+                                    <text x="350.0" y="272.0">63</text>
+                                    <text x="210.0" y="307.0">40</text>
+                                    <text x="245.0" y="307.0">48</text>
+                                    <text x="280.0" y="307.0">56</text>
+                                    <text x="315.0" y="307.0">64</text>
+                                    <text x="210.0" y="342.0">45</text>
+                                    <text x="245.0" y="342.0">54</text>
+                                    <text x="315.0" y="342.0">72</text>
+                                    <text x="350.0" y="342.0">81</text>
+                                </g>
+                            </g>
+
+                            <!-- 돋보기 이중 청록색 테두리 -->
+                            <circle cx="280" cy="272" r="126" fill="none" stroke="#ffffff" stroke-width="10"/>
+                            <circle cx="280" cy="272" r="130" fill="none" stroke="#5ab4b8" stroke-width="4.5"/>
+                            <circle cx="280" cy="272" r="122" fill="none" stroke="#5ab4b8" stroke-width="4.5"/>
+                        </svg>
+                    </div>
+
+                    <!-- 우측: 계단 모양 잘라낸 곱셈표 입력 영역 -->
+                    <div class="md:col-span-5 flex flex-col items-center justify-center">
+                        <p class="text-xs text-gray-500 font-medium mb-3">돋보기 속 빈칸에 알맞은 수를 써넣으세요.</p>
+                        
+                        <div class="grid grid-cols-4 gap-0 select-none" aria-label="계단 모양 곱셈표 빈칸 입력">
+                            <!-- 1행: 빈, 빈, 빈, [54] -->
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-[#9ac465] bg-yellow-50/60">
+                                <input type="text" inputmode="numeric" id="q3_1" data-answer="54" aria-label="6곱하기 9 빈칸" class="num-input table-zoom-target w-full h-full text-xl text-blue-700 bg-transparent">
+                            </div>
+
+                            <!-- 2행: 빈, 빈, 56, 63 -->
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-b-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">56</div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-t-0 border-b-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">63</div>
+
+                            <!-- 3행: 빈, 56, 64, [72] -->
+                            <div class="w-16 h-16 sm:w-18 sm:h-18"></div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-b-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">56</div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-b-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">64</div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-b-0 border-[#9ac465] bg-yellow-50/60">
+                                <input type="text" inputmode="numeric" id="q3_2" data-answer="72" aria-label="8곱하기 9 빈칸" class="num-input table-zoom-target w-full h-full text-xl text-blue-700 bg-transparent">
+                            </div>
+
+                            <!-- 4행: 54, [63], 72, 81 -->
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">54</div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-[#9ac465] bg-yellow-50/60">
+                                <input type="text" inputmode="numeric" id="q3_3" data-answer="63" aria-label="9곱하기 7 빈칸" class="num-input table-zoom-target w-full h-full text-xl text-blue-700 bg-transparent">
+                            </div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-r-0 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">72</div>
+                            <div class="w-16 h-16 sm:w-18 sm:h-18 border-2 border-[#9ac465] bg-white flex items-center justify-center text-xl font-bold text-gray-800">81</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="text-right text-xs font-bold text-gray-400 mt-6">93</div>
+        </section>
+
+        <!-- ==================== 하단 제출 및 피드백 영역 ==================== -->
+        <footer class="bg-gray-50 border-t border-gray-200 p-6 sm:p-8 text-center">
+            <!-- 결과 알림 메시지 박스 (alert 대신 사용) -->
+            <div id="result-banner" class="hidden max-w-2xl mx-auto mb-5 p-4 rounded-2xl border text-left transition-all">
+                <div class="flex items-start gap-3">
+                    <div id="result-icon" class="text-2xl mt-0.5"></div>
+                    <div>
+                        <h3 id="result-title" class="font-bold text-base sm:text-lg"></h3>
+                        <p id="result-desc" class="text-sm mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="gradeWorksheet()" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-lg px-10 py-3.5 rounded-2xl shadow-md transition-all cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>답안 제출 및 채점하기</span>
+            </button>
+        </footer>
+    </main>
+
+    <!-- ==================== 태블릿/터치용 빈칸 확대 입력창 (표를 가리지 않도록 화면 상단/하단 여백에 배치) ==================== -->
+    <div id="zoom-floating-panel" class="fixed z-50 hidden pointer-events-auto" style="top: 16px; right: 16px;">
+        <div class="zoom-modal-card bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl border-4 border-[#9ac465] p-3.5 flex flex-col items-center gap-2.5">
+            <!-- 큼직하게 확대된 빈칸 자체 -->
+            <div id="zoom-cell-box" class="w-36 h-28 sm:w-40 sm:h-32 border-4 border-[#9ac465] rounded-2xl bg-yellow-50/80 shadow-inner flex items-center justify-center overflow-hidden">
+                <input type="text" inputmode="numeric" id="zoom-modal-input" maxlength="4" autocomplete="off"
+                       aria-label="확대된 빈칸 입력"
+                       class="num-input w-full h-full text-5xl text-blue-700 bg-transparent">
+            </div>
+
+            <button type="button" onclick="confirmZoomInput()" class="w-full py-2 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow transition">
+                확인
+            </button>
+            <button type="button" onclick="closeZoomModal()" class="w-full py-1.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-600 text-sm">취소</button>
+        </div>
+    </div>
+
+    <dialog id="teacher-login-dialog" class="teacher-dialog" aria-labelledby="teacher-login-title">
+        <h2 id="teacher-login-title">교사 로그인</h2>
+        <form id="teacher-login-form" onsubmit="event.preventDefault(); submitTeacherLogin()">
+            <label for="teacher-password">비밀번호</label>
+            <input type="password" id="teacher-password" inputmode="numeric" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+            <p id="teacher-login-error" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button type="button" onclick="closeTeacherLogin()">취소</button>
+                <button id="teacher-submit-btn" type="submit" class="primary">로그인</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="teacher-sim-dialog" class="teacher-dialog" aria-labelledby="teacher-sim-title">
+        <h2 id="teacher-sim-title">채점 시뮬레이션</h2>
+        <label for="teacher-sim-question">검증할 문제</label>
+        <select id="teacher-sim-question" onchange="renderTeacherCases()"></select>
+        <p class="sim-note">정답 또는 오답 예시를 선택하면 실제 문제에 입력되고 채점됩니다. 적용 후 답안을 직접 수정할 수도 있습니다.</p>
+        <div id="teacher-sim-cases" class="sim-cases"></div>
+        <div class="dialog-actions">
+            <button type="button" onclick="closeTeacherSimulation()">닫기</button>
+        </div>
+    </dialog>
+
+    <script>
+        let teacherMode = false;
+        let simulationKind = null;
+
+        /**
+         * 1. 1번 8x8 곱셈표 생성 (캡처 이미지와 동일한 색칠 및 빈칸 배치)
+         */
+        function buildTableQ1() {
+            const table = document.getElementById('table-q1');
+            const blanks = new Set([
+                '2-6', '2-7',
+                '3-7', '3-8',
+                '4-6', '4-7',
+                '6-2', '6-7',
+                '7-2', '7-6', '7-8',
+                '8-6'
+            ]);
+
+            let html = '<thead><tr><th class="header-cell w-10 h-10 sm:w-12 sm:h-12">×</th>';
+            for (let c = 1; c <= 8; c++) {
+                html += `<th class="header-cell w-10 h-10 sm:w-12 sm:h-12">${c}</th>`;
+            }
+            html += '</tr></thead><tbody>';
+
+            for (let r = 1; r <= 8; r++) {
+                html += `<tr><th class="header-cell w-10 h-10 sm:w-12 sm:h-12">${r}</th>`;
+                for (let c = 1; c <= 8; c++) {
+                    const ans = r * c;
+                    const key = `${r}-${c}`;
+                    let bgClass = 'bg-white';
+                    if (r === 5 && c === 4) bgClass = 'purple-cross';
+                    else if (c === 4) bgClass = 'blue-col';
+                    else if (r === 5) bgClass = 'pink-row';
+
+                    if (blanks.has(key)) {
+                        html += `<td class="${bgClass} w-10 h-10 sm:w-12 sm:h-12 p-0">
+                            <input type="text" inputmode="numeric" id="q1_${r}_${c}" data-answer="${ans}" aria-label="${r}곱하기 ${c} 빈칸" class="num-input table-zoom-target w-full h-10 sm:h-12 text-base sm:text-lg text-blue-700 bg-transparent">
+                        </td>`;
+                    } else {
+                        html += `<td class="${bgClass} w-10 h-10 sm:w-12 sm:h-12 font-bold text-gray-800">${ans}</td>`;
+                    }
+                }
+                html += '</tr>';
+            }
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        /**
+         * 2. 2번 짝수(2, 4, 6, 8) 곱셈표 생성
+         */
+        function buildTableQ2() {
+            const table = document.getElementById('table-q2');
+            const nums = [2, 4, 6, 8];
+            const givens = new Set(['2-2', '2-8', '4-4', '4-6', '6-2', '6-6', '8-4', '8-8']);
+
+            let html = '<thead><tr><th class="header-cell w-14 h-12 sm:w-16 sm:h-14">×</th>';
+            nums.forEach(c => {
+                html += `<th class="header-cell w-14 h-12 sm:w-16 sm:h-14">${c}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            nums.forEach(r => {
+                html += `<tr><th class="header-cell w-14 h-12 sm:w-16 sm:h-14">${r}</th>`;
+                nums.forEach(c => {
+                    const ans = r * c;
+                    const key = `${r}-${c}`;
+                    if (givens.has(key)) {
+                        html += `<td class="bg-white w-14 h-12 sm:w-16 sm:h-14 font-bold text-gray-800">${ans}</td>`;
+                    } else {
+                        html += `<td class="bg-yellow-50/60 w-14 h-12 sm:w-16 sm:h-14 p-0">
+                            <input type="text" inputmode="numeric" id="q2_${r}_${c}" data-answer="${ans}" aria-label="${r}곱하기 ${c} 빈칸" class="num-input table-zoom-target w-full h-12 sm:h-14 text-lg text-blue-700 bg-transparent">
+                        </td>`;
+                    }
+                });
+                html += '</tr>';
+            });
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        /**
+         * 3. 3번 좌측 SVG 배경 전체 곱셈표(1~9) 격자 생성
+         */
+        function buildBgMiniGrid() {
+            const g = document.getElementById('bg-mini-grid');
+            if (!g) return;
+            const cell = 30;
+            const startX = 12;
+            const startY = 12;
+            let svgContent = '';
+
+            for (let i = 1; i < 10; i++) {
+                svgContent += `<line x1="${startX + i * cell}" y1="${startY}" x2="${startX + i * cell}" y2="${startY + 300}" stroke="#9ac465" stroke-width="1"/>`;
+                svgContent += `<line x1="${startX}" y1="${startY + i * cell}" x2="${startX + 300}" y2="${startY + i * cell}" stroke="#9ac465" stroke-width="1"/>`;
+            }
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cx = startX + c * cell + cell / 2;
+                    const cy = startY + r * cell + cell / 2 + 4.5;
+                    let label = '';
+                    if (r === 0 && c === 0) label = '×';
+                    else if (r === 0) label = String(c);
+                    else if (c === 0) label = String(r);
+                    else if (!((r === 6 && c === 9) || (r === 8 && c === 9) || (r === 9 && c === 7))) label = String(r * c);
+                    svgContent += `<text x="${cx}" y="${cy}">${label}</text>`;
+                }
+            }
+            g.innerHTML = svgContent;
+        }
+
+        /**
+         * 4. 1-(4) 곱셈표에서 또 다른 규칙: 5문제 연속 정답 드롭다운 챌린지 (가로줄/세로줄 + 방향 + 커지는 수)
+         */
+        const LINE_OPTS = ["가로줄", "세로줄"];
+        const DIR_OPTS = ["오른쪽", "왼쪽", "아래쪽", "위쪽"];
+        const NUM_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+        // 같은 문장의 서로 다른 정답을 한 문제로 통합합니다.
+        const OTHER_RULE_POOL = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
+            parts: [
+                "(",
+                { opts: LINE_OPTS },
+                `)의 ${n}단 곱셈구구는 (`,
+                { opts: DIR_OPTS },
+                ")으로 갈수록 (",
+                { opts: NUM_OPTS, ans: String(n) },
+                ")씩 커집니다."
+            ]
+        }));
+
+        let currentOtherRuleIdx = 0;
+        let otherRuleStreak = 0;
+        let otherRuleCompleted = false;
+        let otherRuleTimer = null;
+        let otherRuleUsed = new Set();
+        let otherRuleRecent = [];
+
+        // 문제를 모두 사용하기 전에는 재출제하지 않고, 새 순환에서도 직전 4문제와 중복 방지.
+        function drawUnique(pool, used, recent) {
+            if (used.size >= pool.length) {
+                used.clear();
+                recent.slice(-4).forEach(i => used.add(i));
+            }
+            const candidates = pool.map((_, i) => i).filter(i => !used.has(i));
+            const i = candidates[Math.floor(Math.random() * candidates.length)];
+            used.add(i);
+            recent.push(i);
+            if (recent.length > 4) recent.shift();
+            return i;
+        }
+
+        function clearFieldState(el) {
+            el.classList.remove('wrong-box', 'correct-box', 'pending-box');
+        }
+        function markField(el, correct) {
+            clearFieldState(el);
+            el.classList.add(correct ? 'correct-box' : 'wrong-box');
+        }
+        function hideResult() {
+            document.getElementById('result-banner').classList.add('hidden');
+        }
+        function checkMissing(fields, feedback) {
+            const missing = fields.filter(el => !el.value.trim());
+            if (!missing.length) return false;
+            fields.forEach(clearFieldState);
+            missing.forEach(el => el.classList.add('pending-box'));
+            feedback.textContent = '아직 비어 있는 칸이 있어요. 모두 채운 뒤 확인해 보세요. 연속 정답 횟수는 그대로 유지됩니다.';
+            feedback.className = 'text-xs font-bold text-amber-700 pl-4 mt-2';
+            return true;
+        }
+
+        function renderOtherRuleQuestion(idx) {
+            currentOtherRuleIdx = idx;
+            const item = OTHER_RULE_POOL[idx];
+            const container = document.getElementById('q1_other_sentence_area');
+            let html = '<span class="rule-tag">규칙</span>';
+
+            item.parts.forEach((part, pIdx) => {
+                if (typeof part === 'string') {
+                    html += `<span>${part}</span>`;
+                } else {
+                    html += `<select id="q1_dyn_sel_${pIdx}" class="rule-select q1-dyn-select">`;
+                    html += `<option value="">선택</option>`;
+                    part.opts.forEach(opt => {
+                        html += `<option value="${opt}">${opt}</option>`;
+                    });
+                    html += `</select>`;
+                }
+            });
+
+            container.innerHTML = html;
+            container.querySelectorAll('.q1-dyn-select').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    clearFieldState(sel);
+                    if (teacherMode) clearTeacherChallengeFeedback(1);
+                    hideResult();
+                });
+            });
+        }
+
+        function pickNextRandomRuleIdx() {
+            return drawUnique(OTHER_RULE_POOL, otherRuleUsed, otherRuleRecent);
+        }
+
+        function updateStreakUI() {
+            const badge = document.getElementById('q1_streak_badge');
+            const btn = document.getElementById('q1_next_rule_btn');
+            const box = document.getElementById('q1-other-box');
+
+            if (otherRuleCompleted) {
+                badge.textContent = '연속 정답: 5 / 5 (완료!)';
+                badge.className = 'text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-400 px-2.5 py-1 rounded-full';
+                btn.textContent = '완료됨 ✓';
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-default');
+                box.classList.remove('border-red-400', 'bg-red-50/40', 'pending-section');
+                box.classList.add('border-emerald-400', 'bg-emerald-50/40');
+            } else {
+                badge.textContent = `연속 정답: ${otherRuleStreak} / 5`;
+                badge.className = 'text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full';
+                btn.textContent = '확인 및 다음 문제 ▶';
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'cursor-default');
+                box.classList.remove('border-emerald-400', 'bg-emerald-50/40');
+            }
+        }
+
+        function scoreOtherRule(selects) {
+            const [line, direction, number] = selects;
+            const pairCorrect = (line.value === '가로줄' && direction.value === '오른쪽') ||
+                                (line.value === '세로줄' && direction.value === '아래쪽');
+            const numberCorrect = number.value === OTHER_RULE_POOL[currentOtherRuleIdx].parts[5].ans;
+            markField(line, pairCorrect);
+            markField(direction, pairCorrect);
+            markField(number, numberCorrect);
+            return pairCorrect && numberCorrect;
+        }
+
+        function checkAndNextOtherRule() {
+            if (teacherMode) {
+                hideResult();
+                gradeTeacherChallenge(1);
+                return;
+            }
+            if (otherRuleCompleted || otherRuleTimer !== null) return;
+            hideResult();
+
+            const container = document.getElementById('q1_other_sentence_area');
+            const selects = Array.from(container.querySelectorAll('.q1-dyn-select'));
+            const feedback = document.getElementById('q1_other_feedback');
+            if (checkMissing(selects, feedback)) return;
+            if (scoreOtherRule(selects)) {
+                otherRuleStreak++;
+                selects.forEach(el => el.disabled = true);
+                if (otherRuleStreak >= 5) {
+                    otherRuleCompleted = true;
+                    updateStreakUI();
+                    feedback.textContent = '🎉 5문제를 연속으로 모두 맞혔습니다! 이 문항이 완료되었습니다.';
+                    feedback.className = 'text-xs font-bold text-emerald-700 pl-4 mt-2';
+                } else {
+                    updateStreakUI();
+                    document.getElementById('q1_next_rule_btn').disabled = true;
+                    feedback.textContent = `정답입니다! (${otherRuleStreak}/5) 잠시 후 다음 문제가 나옵니다...`;
+                    feedback.className = 'text-xs font-bold text-emerald-700 pl-4 mt-2';
+                    otherRuleTimer = setTimeout(() => {
+                        otherRuleTimer = null;
+                        renderOtherRuleQuestion(pickNextRandomRuleIdx());
+                        updateStreakUI();
+                        feedback.textContent = `다음 문제입니다! 연속 ${5 - otherRuleStreak}문제 더 맞히면 완료됩니다.`;
+                        feedback.className = 'text-xs font-semibold text-gray-600 pl-4 mt-2';
+                    }, 550);
+                }
+            } else {
+                otherRuleStreak = 0;
+                updateStreakUI();
+                feedback.textContent = '틀린 부분이 있어요! 연속 정답이 0으로 초기화되었습니다. 빨간색 칸을 다시 고쳐 보세요.';
+                feedback.className = 'text-xs font-bold text-red-600 pl-4 mt-2';
+            }
+        }
+
+        /**
+         * 4-2. 2번 곱셈표 규칙 찾기: 5문제 연속 정답 챌린지 (드롭다운 + 초성 퀴즈 + 가로줄/세로줄 순서 무관)
+         */
+        const Q2_DIR_OPTS = ["오른쪽", "왼쪽", "아래쪽", "위쪽"];
+        const Q2_DAN_OPTS = ["2", "4", "6", "8"];
+        const Q2_STEP_OPTS = ["2", "4", "6", "8", "10", "12", "14", "16"];
+        const Q2_LINE_OPTS = ["가로줄", "세로줄"];
+
+        const Q2_RULE_POOL = [
+            // 1. 방향에 제한이 없는 규칙 (8문항, 오른쪽/아래쪽 모두 인정)
+            ...[
+                { n: "2", step: "4" },
+                { n: "4", step: "8" },
+                { n: "6", step: "12" },
+                { n: "8", step: "16" }
+            ].flatMap(({ n, step }) => [
+                {
+                    parts: [
+                        `${n}단 곱셈구구는 (`,
+                        { type: "select", opts: Q2_DIR_OPTS, ans: "오른쪽", alternate: "아래쪽" },
+                        ")으로 갈수록 (",
+                        { type: "select", opts: Q2_STEP_OPTS, ans: step },
+                        ")씩 커집니다."
+                    ]
+                },
+                {
+                    parts: [
+                        "(",
+                        { type: "select", opts: Q2_DAN_OPTS, ans: n },
+                        ")단 곱셈구구는 (",
+                        { type: "select", opts: Q2_DIR_OPTS, ans: "오른쪽", alternate: "아래쪽" },
+                        `)으로 갈수록 ${step}씩 커집니다.`
+                    ]
+                }
+            ]),
+
+            // 3. 가로줄과 세로줄의 공통 규칙 (8문항 - 가로줄/세로줄 순서 바뀌어도 정답)
+            ...[
+                { n: "2", step: "4" },
+                { n: "4", step: "8" },
+                { n: "6", step: "12" },
+                { n: "8", step: "16" }
+            ].flatMap(({ n, step }) => [
+                {
+                    parts: [
+                        "가로줄에 있는 (",
+                        { type: "select", opts: Q2_DAN_OPTS, ans: n },
+                        ")단 곱셈구구와 세로줄에 있는 (",
+                        { type: "select", opts: Q2_DAN_OPTS, ans: n },
+                        `)단 곱셈구구는 ${step}씩 커집니다.`
+                    ]
+                },
+                {
+                    unorderedPairGroup: "linePair",
+                    parts: [
+                        "(",
+                        { type: "select", opts: Q2_LINE_OPTS, group: "linePair" },
+                        `)에 있는 ${n}단 곱셈구구와 (`,
+                        { type: "select", opts: Q2_LINE_OPTS, group: "linePair" },
+                        `)에 있는 ${n}단 곱셈구구는 (`,
+                        { type: "select", opts: Q2_STEP_OPTS, ans: step },
+                        ")씩 커집니다."
+                    ]
+                }
+            ]),
+
+            // 4. 수의 특징 규칙 (초성 퀴즈 5문항)
+            {
+                parts: [
+                    "곱셈표를 왼쪽 위에서 오른쪽 아래로 (",
+                    { type: "chosung", hint: "ㄷㄱㅅ", ans: "대각선" },
+                    ")을 따라 접으면 서로 만나는 수가 같습니다."
+                ]
+            },
+            {
+                parts: [
+                    "곱하는 두 수의 (",
+                    { type: "chosung", hint: "ㅅㅅ", ans: "순서" },
+                    ")를 바꾸어도 곱의 결과는 같습니다."
+                ]
+            },
+            {
+                parts: [
+                    "2번 곱셈표의 곱은 모두 (",
+                    { type: "chosung", hint: "ㅉㅅ", ans: "짝수" },
+                    ")입니다."
+                ]
+            },
+            {
+                parts: [
+                    "2번 곱셈표의 곱에는 (",
+                    { type: "chosung", hint: "ㅎㅅ", ans: "홀수" },
+                    ")가 하나도 없습니다."
+                ]
+            },
+            {
+                parts: [
+                    "가로줄에 있는 곱셈구구와 세로줄에 있는 같은 단의 곱셈구구는 (",
+                    { type: "chosung", hint: "ㄱㅇ", ans: "같은" },
+                    ") 수만큼씩 커집니다."
+                ]
+            }
+        ];
+
+        let currentQ2RuleIdx = 0;
+        let q2RuleStreak = 0;
+        let q2RuleCompleted = false;
+        let q2RuleTimer = null;
+        let q2RuleUsed = new Set();
+        let q2RuleRecent = [];
+
+        function renderQ2RuleQuestion(idx) {
+            currentQ2RuleIdx = idx;
+            const item = Q2_RULE_POOL[idx];
+            const container = document.getElementById('q2_rule_sentence_area');
+            let html = '<span class="rule-tag">규칙</span>';
+
+            item.parts.forEach((part, pIdx) => {
+                if (typeof part === 'string') {
+                    html += `<span>${part}</span>`;
+                } else if (part.type === 'select') {
+                    const ansAttr = part.ans ? `data-ans="${part.ans}"` : '';
+                    const grpAttr = part.group ? `data-group="${part.group}"` : '';
+                    const altAttr = part.alternate ? `data-alternate="${part.alternate}"` : '';
+                    html += `<select id="q2_dyn_field_${pIdx}" ${ansAttr} ${grpAttr} ${altAttr} class="rule-select q2-dyn-input">`;
+                    html += `<option value="">선택</option>`;
+                    part.opts.forEach(opt => {
+                        html += `<option value="${opt}">${opt}</option>`;
+                    });
+                    html += `</select>`;
+                } else if (part.type === 'chosung') {
+                    html += `<input type="text" id="q2_dyn_field_${pIdx}" data-ans="${part.ans}" placeholder="${part.hint}" autocomplete="off" aria-label="초성 ${part.hint} 낱말 입력" class="q2-dyn-input border-2 border-slate-300 focus:border-blue-600 focus:bg-blue-50 rounded-lg bg-white text-blue-700 font-bold text-center w-24 py-0.5 px-2 outline-none transition">`;
+                }
+            });
+
+            container.innerHTML = html;
+            container.querySelectorAll('.q2-dyn-input').forEach(el => {
+                const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+                el.addEventListener(evt, () => {
+                    clearFieldState(el);
+                    if (teacherMode) clearTeacherChallengeFeedback(2);
+                    hideResult();
+                });
+                if (el.tagName === 'INPUT') {
+                    el.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+                            e.preventDefault();
+                            checkAndNextQ2Rule();
+                        }
+                    });
+                }
+            });
+        }
+
+        function pickNextRandomQ2RuleIdx() {
+            return drawUnique(Q2_RULE_POOL, q2RuleUsed, q2RuleRecent);
+        }
+
+        function updateQ2StreakUI() {
+            const badge = document.getElementById('q2_streak_badge');
+            const btn = document.getElementById('q2_next_rule_btn');
+            const box = document.getElementById('q2-rule-box');
+
+            if (q2RuleCompleted) {
+                badge.textContent = '연속 정답: 5 / 5 (완료!)';
+                badge.className = 'text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-400 px-2.5 py-1 rounded-full';
+                btn.textContent = '완료됨 ✓';
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-default');
+                box.classList.remove('border-red-400', 'bg-red-50/40', 'pending-section');
+                box.classList.add('border-emerald-400', 'bg-emerald-50/40');
+            } else {
+                badge.textContent = `연속 정답: ${q2RuleStreak} / 5`;
+                badge.className = 'text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full';
+                btn.textContent = '확인 및 다음 문제 ▶';
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'cursor-default');
+                box.classList.remove('border-emerald-400', 'bg-emerald-50/40');
+            }
+        }
+
+        function scoreQ2Rule(fields) {
+            let allCorrect = true;
+
+            // 순서 무관 쌍(가로줄 / 세로줄) 먼저 판별
+            const linePairFields = fields.filter(el => el.getAttribute('data-group') === 'linePair');
+            if (linePairFields.length === 2) {
+                const vals = linePairFields.map(el => el.value);
+                const isPairValid = vals.includes('가로줄') && vals.includes('세로줄');
+                linePairFields.forEach(el => {
+                    clearFieldState(el);
+                    if (isPairValid) {
+                        el.classList.add('correct-box');
+                    } else {
+                        el.classList.add('wrong-box');
+                        allCorrect = false;
+                    }
+                });
+            }
+
+            // 일반 드롭다운 및 초성 입력 칸 판별 (띄어쓰기 무시)
+            fields.filter(el => !el.getAttribute('data-group')).forEach(el => {
+                clearFieldState(el);
+                const userVal = el.value.normalize('NFC').replace(/\s+/g, '');
+                const ansVal = (el.getAttribute('data-ans') || '').replace(/\s+/g, '');
+                const altVal = el.getAttribute('data-alternate');
+                if (userVal !== '' && (userVal === ansVal || userVal === altVal)) {
+                    el.classList.add('correct-box');
+                } else {
+                    el.classList.add('wrong-box');
+                    allCorrect = false;
+                }
+            });
+
+            return allCorrect;
+        }
+
+        function checkAndNextQ2Rule() {
+            if (teacherMode) {
+                hideResult();
+                gradeTeacherChallenge(2);
+                return;
+            }
+            if (q2RuleCompleted || q2RuleTimer !== null) return;
+            hideResult();
+
+            const container = document.getElementById('q2_rule_sentence_area');
+            const fields = Array.from(container.querySelectorAll('.q2-dyn-input'));
+            const feedback = document.getElementById('q2_rule_feedback');
+            if (checkMissing(fields, feedback)) return;
+
+            if (scoreQ2Rule(fields)) {
+                q2RuleStreak++;
+                fields.forEach(el => el.disabled = true);
+                if (q2RuleStreak >= 5) {
+                    q2RuleCompleted = true;
+                    updateQ2StreakUI();
+                    feedback.textContent = '🎉 5문제를 연속으로 모두 맞혔습니다! 이 문항이 완료되었습니다.';
+                    feedback.className = 'text-xs font-bold text-emerald-700 pl-4 mt-2';
+                } else {
+                    updateQ2StreakUI();
+                    document.getElementById('q2_next_rule_btn').disabled = true;
+                    feedback.textContent = `정답입니다! (${q2RuleStreak}/5) 잠시 후 다음 문제가 나옵니다...`;
+                    feedback.className = 'text-xs font-bold text-emerald-700 pl-4 mt-2';
+                    q2RuleTimer = setTimeout(() => {
+                        q2RuleTimer = null;
+                        renderQ2RuleQuestion(pickNextRandomQ2RuleIdx());
+                        updateQ2StreakUI();
+                        feedback.textContent = `다음 문제입니다! 연속 ${5 - q2RuleStreak}문제 더 맞히면 완료됩니다.`;
+                        feedback.className = 'text-xs font-semibold text-gray-600 pl-4 mt-2';
+                    }, 550);
+                }
+            } else {
+                q2RuleStreak = 0;
+                updateQ2StreakUI();
+                feedback.textContent = '틀린 부분이 있어요! 연속 정답이 0으로 초기화되었습니다. 빨간색 칸을 다시 고쳐 보세요.';
+                feedback.className = 'text-xs font-bold text-red-600 pl-4 mt-2';
+            }
+        }
+
+        /**
+         * 5. 전체 활동지 채점 (틀린 문제만 표시하고 정답은 알려주지 않음)
+         */
+        function gradeWorksheet() {
+            if (activeZoomTargetInput) confirmZoomInput();
+            const wrongSections = new Set();
+            const pendingSections = new Set();
+
+            function gradeField(el, section, correct) {
+                clearFieldState(el);
+                if (!el.value.trim()) {
+                    el.classList.add('pending-box');
+                    pendingSections.add(section);
+                } else if (correct) {
+                    el.classList.add('correct-box');
+                } else {
+                    el.classList.add('wrong-box');
+                    wrongSections.add(section);
+                }
+            }
+
+            document.querySelectorAll('input.num-input[data-answer]').forEach(input => {
+                // 자연수만 허용하고, 앞자리 0과 전각 숫자는 동일한 숫자로 처리.
+                const val = input.value.trim().replace(/[０-９]/g, ch => String(ch.charCodeAt(0) - 0xFF10));
+                const correct = /^[0-9]+$/.test(val) && Number(val) === Number(input.dataset.answer);
+                const section = input.id.startsWith('q0_') ? '혼자서도 잘해요' : input.id.charAt(1) + '번';
+                gradeField(input, section, correct);
+            });
+            [['q1_blue', '4'], ['q1_pink_dir', '오른쪽'], ['q1_pink_num', '5']].forEach(([id, answer]) => {
+                const el = document.getElementById(id);
+                gradeField(el, '1번', el.value === answer);
+            });
+
+            if (teacherMode) {
+                [1, 2].forEach(n => {
+                    const state = gradeTeacherChallenge(n);
+                    if (state === 'wrong') wrongSections.add(n + '번 규칙');
+                    if (state === 'pending') pendingSections.add(n + '번 규칙');
+                });
+            } else {
+                [[otherRuleCompleted, 'q1-other-box', '1번 규칙 도전'], [q2RuleCompleted, 'q2-rule-box', '2번 규칙 도전']].forEach(([done, id, section]) => {
+                    const box = document.getElementById(id);
+                    box.classList.remove('border-red-400', 'bg-red-50/40');
+                    box.classList.toggle('pending-section', !done);
+                    if (!done) pendingSections.add(section);
+                });
+            }
+
+            const banner = document.getElementById('result-banner');
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+            banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-red-50', 'border-red-300', 'text-red-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+
+            if (!wrongSections.size && !pendingSections.size) {
+                banner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                icon.textContent = '🎉';
+                title.textContent = '참 잘했어요! 모든 문제를 정확하게 해결했습니다.';
+                desc.textContent = '곱셈표의 규칙을 스스로 잘 찾아냈습니다.';
+            } else {
+                const hasWrong = wrongSections.size > 0;
+                banner.classList.add(...(hasWrong ? ['bg-red-50', 'border-red-300', 'text-red-900'] : ['bg-amber-50', 'border-amber-300', 'text-amber-900']));
+                icon.textContent = '✏️';
+                title.textContent = hasWrong ? `다시 생각해 볼 문제가 있어요! (${[...wrongSections].join(', ')})` : '아직 완료하지 않은 문제가 있어요!';
+                const messages = [];
+                if (hasWrong) messages.push('빨간색으로 표시된 칸을 이 활동지에서 다시 확인하고 고쳐 보세요.');
+                if (pendingSections.size) messages.push(`노란색으로 표시된 빈칸이나 미완료 도전을 마쳐 보세요. (${[...pendingSections].join(', ')})`);
+                desc.textContent = messages.join(' ');
+            }
+            banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        /**
+         * 6. 전체 초기화
+         */
+        function resetAll() {
+            closeZoomModal();
+            clearTimeout(otherRuleTimer);
+            clearTimeout(q2RuleTimer);
+            otherRuleTimer = q2RuleTimer = null;
+            otherRuleUsed.clear();
+            q2RuleUsed.clear();
+            otherRuleRecent = [];
+            q2RuleRecent = [];
+            document.querySelectorAll('input').forEach(input => {
+                input.value = '';
+                input.classList.remove('wrong-box', 'correct-box', 'wrong-text-box', 'correct-text-box', 'zoom-active-cell', 'pending-box');
+            });
+            document.querySelectorAll('select.rule-select').forEach(sel => {
+                sel.value = '';
+                clearFieldState(sel);
+            });
+
+            // 1-(4) 연속 정답 챌린지 초기화
+            otherRuleStreak = 0;
+            otherRuleCompleted = false;
+            updateStreakUI();
+            renderOtherRuleQuestion(pickNextRandomRuleIdx());
+            const otherBox = document.getElementById('q1-other-box');
+            otherBox.classList.remove('border-red-400', 'bg-red-50/40', 'border-emerald-400', 'bg-emerald-50/40', 'pending-section');
+            const feedback = document.getElementById('q1_other_feedback');
+            feedback.textContent = '빈칸을 알맞게 고른 뒤 오른쪽 버튼을 누르세요. (5개를 연속으로 맞히면 완료!)';
+            feedback.className = 'text-xs font-semibold text-gray-500 pl-4 mt-2';
+
+            // 2번 연속 정답 챌린지 초기화
+            q2RuleStreak = 0;
+            q2RuleCompleted = false;
+            updateQ2StreakUI();
+            renderQ2RuleQuestion(pickNextRandomQ2RuleIdx());
+            const q2RuleBox = document.getElementById('q2-rule-box');
+            q2RuleBox.classList.remove('border-red-400', 'bg-red-50/40', 'border-emerald-400', 'bg-emerald-50/40', 'pending-section');
+            const q2Feedback = document.getElementById('q2_rule_feedback');
+            q2Feedback.textContent = '빈칸을 알맞게 고르거나 초성에 맞는 낱말을 입력한 뒤 오른쪽 버튼을 누르세요. (5개를 연속으로 맞히면 완료!)';
+            q2Feedback.className = 'text-xs font-semibold text-gray-500 pl-4 mt-2';
+
+            const banner = document.getElementById('result-banner');
+            banner.classList.add('hidden');
+            if (teacherMode) populateTeacherAnswers();
+        }
+
+        /**
+         * 7. 태블릿/모바일 터치용 빈칸 확대 입력창 제어
+         * - 혼자서도 잘해요, 1번, 2번, 3번의 모든 빈칸을 크게 확대하여 입력
+         * - 선택한 표가 가려지지 않도록 표의 위치(화면 상단/하단)를 계산해 반대편 여백에 배치
+         */
+        let activeZoomTargetInput = null;
+
+        function openZoomModal(targetInput) {
+            // 같은 칸을 다시 탭하면 작성 중인 값을 유지하고, 다른 칸으로 이동할 때는 저장합니다.
+            if (activeZoomTargetInput === targetInput) {
+                document.getElementById('zoom-modal-input').focus();
+                return;
+            }
+            if (activeZoomTargetInput) confirmZoomInput();
+
+            activeZoomTargetInput = targetInput;
+            activeZoomTargetInput.classList.add('zoom-active-cell');
+
+            const panel = document.getElementById('zoom-floating-panel');
+            const modalInput = document.getElementById('zoom-modal-input');
+            const zoomCellBox = document.getElementById('zoom-cell-box');
+
+            // 선택한 칸의 배경색을 확대 칸에도 반영
+            const parentCell = targetInput.parentElement;
+            const bg = window.getComputedStyle(parentCell).backgroundColor;
+            zoomCellBox.style.backgroundColor = (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') ? bg : '#fefce8';
+
+            // 선택한 칸(표)이 화면 위쪽에 있으면 확대창을 아래쪽에, 아래쪽에 있으면 위쪽에 배치해 표를 가리지 않음
+            const rect = targetInput.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            if (rect.top < viewportHeight * 0.52) {
+                panel.style.top = 'auto';
+                panel.style.bottom = '16px';
+            } else {
+                panel.style.bottom = 'auto';
+                panel.style.top = '16px';
+            }
+            panel.style.right = '16px';
+
+            modalInput.value = targetInput.value;
+            panel.classList.remove('hidden');
+
+            // 확대된 빈칸에 바로 포커스하여 기기 키보드/필기 입력 지원
+            setTimeout(() => {
+                modalInput.focus();
+                modalInput.setSelectionRange(modalInput.value.length, modalInput.value.length);
+            }, 30);
+        }
+
+        function closeZoomModal() {
+            const panel = document.getElementById('zoom-floating-panel');
+            panel.classList.add('hidden');
+            if (activeZoomTargetInput) {
+                activeZoomTargetInput.classList.remove('zoom-active-cell');
+                activeZoomTargetInput = null;
+            }
+        }
+
+        function confirmZoomInput() {
+            if (activeZoomTargetInput) {
+                const modalInput = document.getElementById('zoom-modal-input');
+                const value = modalInput.value.trim();
+                if (activeZoomTargetInput.value !== value) {
+                    activeZoomTargetInput.value = value;
+                    activeZoomTargetInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+            closeZoomModal();
+        }
+
+        // 교사 모드는 브라우저 내 편의 기능입니다. 비밀번호 원문은 저장하지 않습니다.
+        const TEACHER_SALT = "efdd2e48ee03f45b94077490";
+        const TEACHER_DIGEST = "9e21a8110cd2778ff36905dec4c1f14dc7f4e1820bd6b68815a4abbb2d41a2c9";
+
+        // 4자리 숫자와 고정 길이 ASCII salt를 위한 단일 블록 SHA-256.
+        // file:// 등에서도 외부 서비스 없이 검증할 수 있습니다.
+        function teacherPasswordHash(value) {
+            if (!/^[0-9]{4}$/.test(value)) return '';
+            const bytes = new TextEncoder().encode(TEACHER_SALT + ':' + value);
+            const block = new Uint8Array(64);
+            block.set(bytes);
+            block[bytes.length] = 0x80;
+            new DataView(block.buffer).setUint32(60, bytes.length * 8);
+            const w = new Uint32Array(64);
+            const data = new DataView(block.buffer);
+            for (let i = 0; i < 16; i++) w[i] = data.getUint32(i * 4);
+            const rot = (x,n) => (x >>> n) | (x << (32-n));
+            for (let i = 16; i < 64; i++) {
+                const a = w[i-15], b = w[i-2];
+                const s0 = rot(a,7) ^ rot(a,18) ^ (a>>>3);
+                const s1 = rot(b,17) ^ rot(b,19) ^ (b>>>10);
+                w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+            }
+            const K = [
+                0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+                0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+                0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+                0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+                0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+                0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+                0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+                0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+            ];
+            const initial = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            let [a,b,c,d,e,f,g,h] = initial;
+            for (let i=0; i<64; i++) {
+                const s1=rot(e,6)^rot(e,11)^rot(e,25), ch=(e&f)^(~e&g);
+                const t1=(h+s1+ch+K[i]+w[i])>>>0;
+                const s0=rot(a,2)^rot(a,13)^rot(a,22), maj=(a&b)^(a&c)^(b&c);
+                const t2=(s0+maj)>>>0;
+                h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+            }
+            return [a,b,c,d,e,f,g,h].map((v,i)=>((v+initial[i])>>>0).toString(16).padStart(8,'0')).join('');
+        }
+
+        function toggleTeacherLogin() {
+            if (teacherMode) {
+                teacherMode = false;
+                closeTeacherSimulation();
+                updateTeacherControls();
+                resetAll(); // 정답과 교사 채점 결과가 학생 화면에 남지 않도록 초기화
+                return;
+            }
+            closeZoomModal();
+            const dialog = document.getElementById('teacher-login-dialog');
+            document.getElementById('teacher-password').value = '';
+            document.getElementById('teacher-login-error').textContent = '';
+            if (!dialog.open) dialog.showModal();
+            document.getElementById('teacher-password').focus();
+        }
+
+        function closeTeacherLogin() {
+            const dialog = document.getElementById('teacher-login-dialog');
+            document.getElementById('teacher-password').value = '';
+            document.getElementById('teacher-login-error').textContent = '';
+            if (dialog.open) dialog.close();
+        }
+
+        function submitTeacherLogin() {
+            const dialog = document.getElementById('teacher-login-dialog');
+            if (teacherMode || !dialog.open) return;
+            const input = document.getElementById('teacher-password');
+            const verified = teacherPasswordHash(input.value) === TEACHER_DIGEST;
+            input.value = '';
+            if (!verified) {
+                document.getElementById('teacher-login-error').textContent = '비밀번호가 올바르지 않습니다.';
+                input.focus();
+                return;
+            }
+            closeTeacherLogin();
+            teacherMode = true;
+            resetAll();
+            updateTeacherControls();
+        }
+
+        function updateTeacherControls() {
+            const button = document.getElementById('teacher-login-btn');
+            button.textContent = teacherMode ? '로그아웃' : '교사 로그인';
+            button.setAttribute('aria-pressed', String(teacherMode));
+            [1,2].forEach(n=>document.getElementById('q'+n+'-sim-btn').hidden = !teacherMode);
+        }
+
+        function teacherFields(kind) {
+            return Array.from(document.querySelectorAll(kind === 1 ? '.q1-dyn-select' : '.q2-dyn-input'));
+        }
+
+        function teacherPool(kind) {
+            return kind === 1 ? OTHER_RULE_POOL : Q2_RULE_POOL;
+        }
+
+        // 학생용 문제 은행에서 정답 조합을 만들며, 임의의 정답은 추가하지 않습니다.
+        function validTeacherCases(kind, idx) {
+            const item = teacherPool(kind)[idx];
+            if (kind === 1) {
+                const n = item.parts[5].ans;
+                return [['가로줄','오른쪽',n],['세로줄','아래쪽',n]];
+            }
+            const parts = item.parts.filter(part=>typeof part !== 'string');
+            const hasPair = parts.some(part=>part.group === 'linePair');
+            const hasAlternate = parts.some(part=>part.alternate);
+            const make = other => {
+                let pairIdx = 0;
+                return parts.map(part=>part.group === 'linePair'
+                    ? (other ? ['세로줄','가로줄'] : ['가로줄','세로줄'])[pairIdx++]
+                    : (other && part.alternate ? part.alternate : part.ans));
+            };
+            return hasPair || hasAlternate ? [make(false), make(true)] : [make(false)];
+        }
+
+        function wrongTeacherCase(kind, idx) {
+            const ans = validTeacherCases(kind, idx)[0].slice();
+            const parts = teacherPool(kind)[idx].parts.filter(p=>typeof p !== 'string');
+            if (kind === 1) ans[1] = '아래쪽'; // 가로줄+아래쪽: 의도적인 불일치
+            else {
+                const pair = parts.findIndex(p=>p.group === 'linePair');
+                const direction = parts.findIndex(p=>p.alternate);
+                if (pair >= 0) ans[pair + 1] = ans[pair];
+                else if (direction >= 0) ans[direction] = '왼쪽';
+                else if (parts[0].type === 'chosung') ans[0] = '틀린 낱말';
+                else ans[0] = parts[0].opts.find(v=>v !== ans[0]);
+            }
+            return ans;
+        }
+
+        function fillTeacherCase(kind, values) {
+            teacherFields(kind).forEach((el,i)=>{
+                el.disabled = false;
+                el.value = values[i] ?? '';
+                clearFieldState(el);
+            });
+        }
+
+        function populateTeacherAnswers() {
+            if (!teacherMode) return;
+            document.querySelectorAll('input.num-input[data-answer]').forEach(el=>{
+                el.value=el.dataset.answer; clearFieldState(el);
+            });
+            [['q1_blue','4'],['q1_pink_dir','오른쪽'],['q1_pink_num','5']].forEach(([id,val])=>{
+                const el=document.getElementById(id); el.value=val; clearFieldState(el);
+            });
+            fillTeacherCase(1,validTeacherCases(1,currentOtherRuleIdx)[0]);
+            fillTeacherCase(2,validTeacherCases(2,currentQ2RuleIdx)[0]);
+            [1,2].forEach(n=>{
+                const badge = document.getElementById('q'+n+'_streak_badge');
+                badge.textContent = '교사 검증 모드';
+                badge.className = 'text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300 px-2.5 py-1 rounded-full';
+                const btn = document.getElementById('q'+n+'_next_rule_btn');
+                btn.disabled = false;
+                btn.textContent = '정답 확인';
+                btn.classList.remove('opacity-60','cursor-default');
+                const feedback = document.getElementById(n===1?'q1_other_feedback':'q2_rule_feedback');
+                feedback.textContent = '정답이 입력되어 있습니다. 답을 변경하거나 시뮬레이션으로 채점 결과를 확인하세요.';
+                feedback.className = 'text-xs font-semibold text-blue-700 pl-4 mt-2';
+            });
+            updateTeacherControls();
+            hideResult();
+        }
+
+        function clearTeacherChallengeFeedback(kind) {
+            const feedback = document.getElementById(kind===1?'q1_other_feedback':'q2_rule_feedback');
+            const box = document.getElementById(kind===1?'q1-other-box':'q2-rule-box');
+            box.classList.remove('pending-section','border-red-400','bg-red-50/40','border-emerald-400','bg-emerald-50/40');
+            teacherFields(kind).forEach(clearFieldState);
+            feedback.textContent='수정한 답안을 다시 확인해 보세요.';
+            feedback.className='text-xs font-semibold text-blue-700 pl-4 mt-2';
+        }
+
+        // 학생과 같은 채점 함수 사용. 교사 모드에서는 연속 5문제 대신 현재 예시를 채점합니다.
+        function gradeTeacherChallenge(kind) {
+            const fields = teacherFields(kind);
+            const feedback = document.getElementById(kind===1?'q1_other_feedback':'q2_rule_feedback');
+            const box = document.getElementById(kind===1?'q1-other-box':'q2-rule-box');
+            box.classList.remove('pending-section', 'border-red-400', 'bg-red-50/40','border-emerald-400','bg-emerald-50/40');
+            if (checkMissing(fields,feedback)) {
+                feedback.textContent='미응답: 아직 비어 있는 칸이 있습니다.';
+                box.classList.add('pending-section');
+                return 'pending';
+            }
+            const correct = kind === 1 ? scoreOtherRule(fields) : scoreQ2Rule(fields);
+            feedback.textContent = correct ? '✓ 채점 결과: 정답입니다.' : '채점 결과: 틀린 부분이 있습니다.';
+            feedback.className = 'text-xs font-bold pl-4 mt-2 '+(correct?'text-emerald-700':'text-red-600');
+            box.classList.add(...(correct?['border-emerald-400','bg-emerald-50/40']:['border-red-400','bg-red-50/40']));
+            return correct?'correct':'wrong';
+        }
+
+        function teacherQuestionLabel(kind,idx) {
+            return teacherPool(kind)[idx].parts.map(p=>typeof p === 'string'?p:(p.type==='chosung'?p.hint:'　')).join('');
+        }
+
+        function openTeacherSimulation(kind) {
+            if (!teacherMode || ![1,2].includes(kind)) return;
+            simulationKind = kind;
+            const select = document.getElementById('teacher-sim-question');
+            select.replaceChildren();
+            teacherPool(kind).forEach((_,i)=>{
+                const opt = document.createElement('option');
+                opt.value=String(i); opt.textContent=teacherQuestionLabel(kind,i); select.appendChild(opt);
+            });
+            select.value=String(kind===1?currentOtherRuleIdx:currentQ2RuleIdx);
+            document.getElementById('teacher-sim-title').textContent=kind+'번 규칙 채점 시뮬레이션';
+            renderTeacherCases();
+            const dialog=document.getElementById('teacher-sim-dialog');
+            if (!dialog.open) dialog.showModal();
+        }
+
+        function renderTeacherCases() {
+            if (!teacherMode || simulationKind===null) return;
+            const kind=simulationKind;
+            const idx=Number(document.getElementById('teacher-sim-question').value);
+            if (!teacherPool(kind)[idx]) return;
+            const list=document.getElementById('teacher-sim-cases');
+            list.replaceChildren();
+            const cases=validTeacherCases(kind,idx);
+            const add=(values,label,isWrong)=>{
+                const b=document.createElement('button');
+                b.type='button';
+                b.className='sim-case'+(isWrong?' wrong':'');
+                b.textContent=label+' · '+values.join(' / ');
+                b.addEventListener('click',()=>applyTeacherSimulation(kind,idx,values));
+                list.appendChild(b);
+            };
+            cases.forEach((values,i)=>add(values,'정답 예시 '+(i+1),false));
+            add(wrongTeacherCase(kind,idx),'오답 예시',true);
+        }
+
+        function applyTeacherSimulation(kind,idx,values) {
+            if (!teacherMode || simulationKind!==kind || !teacherPool(kind)[idx]) return;
+            if (kind===1) renderOtherRuleQuestion(idx);
+            else renderQ2RuleQuestion(idx);
+            fillTeacherCase(kind,values);
+            hideResult();
+            closeTeacherSimulation();
+            gradeTeacherChallenge(kind);
+        }
+
+        function closeTeacherSimulation() {
+            simulationKind = null;
+            const dialog=document.getElementById('teacher-sim-dialog');
+            if (dialog.open) dialog.close();
+            document.getElementById('teacher-sim-question').replaceChildren();
+            document.getElementById('teacher-sim-cases').replaceChildren();
+        }
+
+        // 초기 렌더링 및 입력 시 오답 스타일 자동 해제 + 확대 창 연결
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('teacher-login-dialog').addEventListener('cancel', e => {
+                e.preventDefault(); closeTeacherLogin();
+            });
+            document.getElementById('teacher-sim-dialog').addEventListener('cancel',e=>{
+                e.preventDefault(); closeTeacherSimulation();
+            });
+            updateTeacherControls();
+            buildTableQ1();
+            buildTableQ2();
+            buildBgMiniGrid();
+            renderOtherRuleQuestion(pickNextRandomRuleIdx());
+            renderQ2RuleQuestion(pickNextRandomQ2RuleIdx());
+
+            // 혼자서도 잘해요, 1, 2, 3번의 빈칸을 클릭/터치하면 빈칸 자체를 크게 확대
+            document.querySelectorAll('.table-zoom-target').forEach(input => {
+                input.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openZoomModal(input);
+                });
+            });
+
+            // 확대 창 바깥 영역을 클릭/터치하면 자동 반영 후 닫기
+            document.addEventListener('click', (e) => {
+                const panel = document.getElementById('zoom-floating-panel');
+                if (!panel.classList.contains('hidden') && !panel.contains(e.target) && !e.target.classList.contains('table-zoom-target')) {
+                    confirmZoomInput();
+                }
+            });
+
+            // 확인/다른 칸 터치 시 반영. ESC 또는 취소는 기존 답안을 유지.
+            const zoomModalInput = document.getElementById('zoom-modal-input');
+            zoomModalInput.addEventListener('keydown', (e) => {
+                if (e.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmZoomInput();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeZoomModal();
+                }
+            });
+
+            document.querySelectorAll('input.num-input[data-answer]').forEach(input => {
+                input.addEventListener('input', () => {
+                    clearFieldState(input);
+                    hideResult();
+                });
+            });
+
+            ['q1_blue', 'q1_pink_dir', 'q1_pink_num'].forEach(id => {
+                const sel = document.getElementById(id);
+                sel.addEventListener('change', () => {
+                    clearFieldState(sel);
+                    hideResult();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
