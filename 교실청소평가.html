@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>조별 청소 평가</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        /* 탭 스크롤바 숨김 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex justify-between items-center sticky top-0 z-20">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">조별 청소 평가</h1>
+        <div class="flex items-center gap-2">
+            <button id="boardEntryBtn" onclick="openBoardView()" class="px-3 py-1.5 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">
+                칠판뷰
+            </button>
+            <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                로그아웃
+            </button>
+            <button id="teacherEntryBtn" onclick="openPasswordModal()" class="px-3 py-1.5 text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+                교사뷰
+            </button>
+        </div>
+    </header>
+
+    <div id="syncBanner" role="status" class="px-4 py-2 text-xs sm:text-sm bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+        <span id="syncMessage">저장 연결을 확인하고 있습니다.</span>
+        <div class="flex gap-2">
+            <button id="retrySyncBtn" onclick="retrySync()" class="hidden border rounded-lg bg-white px-3 py-1 font-semibold">다시 연결 / 전송</button>
+            <button id="endSimulationBtn" onclick="endSimulation()" class="hidden border rounded-lg bg-white px-3 py-1 font-semibold">시뮬레이션 종료</button>
+        </div>
+    </div>
+
+    <!-- 1. 로그인 화면 (홈화면) -->
+    <main id="loginView" class="flex-1 flex flex-col items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center">
+            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+            </div>
+            <h2 class="text-xl font-bold mb-2">학생 로그인</h2>
+            <p class="text-sm text-slate-500 mb-6">이름을 선택해 주세요.</p>
+            
+            <div class="flex flex-col sm:flex-row gap-2">
+                <select id="studentSelect" class="flex-1 bg-slate-50 border border-slate-300 text-slate-800 text-base rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 outline-none">
+                    <!-- JS로 학생 목록 렌더링 -->
+                </select>
+                <button onclick="handleLogin()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl transition shadow-sm active:scale-95">
+                    로그인
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 2. 학생 평가 화면 -->
+    <main id="evalView" class="hidden flex-1 flex flex-col max-w-3xl w-full mx-auto p-4">
+        <!-- 현재 로그인 정보 -->
+        <div class="mb-3 flex justify-between items-center text-sm text-slate-600 px-1">
+            <span id="currentStudentInfo" class="font-semibold text-slate-800"></span>
+            <span>다른 조의 청소 상태를 평가하세요.</span>
+        </div>
+
+        <!-- 상단 조별 탭 -->
+        <div id="groupTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-4 border-b border-slate-200">
+            <!-- JS로 탭 렌더링 -->
+        </div>
+
+        <!-- 선택된 조 평가 영역 -->
+        <div id="evalCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 flex flex-col items-center">
+            <h3 id="selectedGroupTitle" class="text-2xl font-bold text-slate-800 mb-1">1조</h3>
+            <p id="evalStatusText" class="text-sm text-slate-500 mb-6">5점 ~ 10점 중 선택 후 확인하기를 누르세요.</p>
+
+            <!-- 5~10점 점수 탭 버튼 -->
+            <div id="scoreGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3 w-full max-w-md mb-8">
+                <!-- JS로 1~10 버튼 렌더링 -->
+            </div>
+
+            <!-- 확인하기 / 취소하기 버튼 -->
+            <div class="flex gap-3 w-full max-w-md">
+                <button id="confirmBtn" onclick="confirmScore()" class="flex-1 py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition shadow-sm active:scale-95">
+                    확인하기
+                </button>
+                <button id="cancelBtn" onclick="cancelScore()" disabled class="flex-1 py-3.5 rounded-xl font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed transition active:scale-95">
+                    취소하기
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 3. 교사뷰 화면 -->
+    <main id="teacherView" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 space-y-6">
+        <div class="flex justify-between items-center">
+            <h2 class="text-xl font-bold text-slate-800">교사 관리 및 채점 결과</h2>
+            <button onclick="exitTeacherView()" class="px-4 py-2 text-sm font-medium bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl transition">
+                학생 화면으로
+            </button>
+        </div>
+
+        <!-- 채점 결과 요약 (중간 9명 평균) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">조별 평가 결과 <span id="roundLabel" class="ml-1 text-xs font-semibold text-slate-500">1회차</span></h3>
+                    <p class="text-xs text-slate-500">최고·최저 근방을 제외한 중간 9명의 평균 점수입니다.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="resetScoresBtn" onclick="requestResetScores()" class="px-3.5 py-2 text-sm font-semibold border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        평가 초기화
+                    </button>
+                    <button onclick="runSimulation()" class="px-3.5 py-2 text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition">
+                        시뮬레이션
+                    </button>
+                    <button onclick="addNewGroup()" class="px-3.5 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
+                        + 조 추가
+                    </button>
+                </div>
+            </div>
+            <div id="resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                <!-- JS로 조별 결과 카드 렌더링 -->
+            </div>
+            <div class="flex flex-wrap gap-2 mb-4 pt-4 border-t border-slate-100">
+                <input type="text" id="newStudentName" placeholder="학생 이름" class="flex-1 min-w-[120px] border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="newStudentGroup" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                    <!-- JS로 조 목록 렌더링 -->
+                </select>
+                <button onclick="addStudent()" class="px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">
+                    + 학생 추가
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <tr>
+                            <th class="py-2.5 px-3 font-semibold">이름</th>
+                            <th class="py-2.5 px-3 font-semibold">소속 조 변경</th>
+                            <th class="py-2.5 px-3 font-semibold">조별 부여 점수</th>
+                            <th class="py-2.5 px-3 font-semibold text-right">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody" class="divide-y divide-slate-100">
+                        <!-- JS 렌더링 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- 4. 칠판뷰 화면 -->
+    <main id="boardView" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-800">칠판뷰</h2>
+                <p class="text-sm text-slate-500">평가 완료 현황입니다. (점수 비공개)</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="finalEvalBtn" onclick="startFinalReveal()" class="px-5 py-2.5 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition active:scale-95">
+                    최종평가
+                </button>
+                <button onclick="exitBoardView()" class="px-4 py-2.5 text-sm font-medium bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl transition">
+                    돌아가기
+                </button>
+            </div>
+        </div>
+
+        <!-- 평가 완료 현황 그리드 -->
+        <section id="boardStatusSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800">학생 평가 완료 현황</h3>
+                <span id="boardProgressSummary" class="text-sm font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full"></span>
+            </div>
+            <div id="boardStudentGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                <!-- JS로 학생 완료 상태 렌더링 -->
+            </div>
+        </section>
+
+        <!-- 최종 순위 발표 영역 -->
+        <section id="revealSection" class="hidden bg-slate-900 text-white rounded-3xl shadow-xl p-6 sm:p-10 text-center space-y-6">
+            <div id="revealCountdown" class="text-7xl sm:text-8xl font-extrabold text-emerald-400 animate-pulse py-6 hidden"></div>
+            <h3 id="revealTitle" class="text-2xl font-bold text-slate-200">최종 순위 발표</h3>
+            <div id="revealList" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                <!-- JS로 꼴찌부터 순차 공개 -->
+            </div>
+            <div id="revealControls" class="pt-4">
+                <button id="resetRevealBtn" onclick="resetFinalReveal()" class="hidden px-5 py-2.5 text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-white rounded-xl transition">
+                    현황판으로 돌아가기
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 모달: 로그인 후 소속 조 안내 (2초 후 자동 닫힘) -->
+    <div id="groupNoticeModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl p-8 max-w-xs w-full text-center transform transition-all">
+            <p class="text-sm text-slate-500 mb-2">환영합니다</p>
+            <h3 id="modalStudentName" class="text-xl font-bold text-slate-800 mb-1"></h3>
+            <p id="modalStudentGroup" class="text-3xl font-extrabold text-indigo-600 my-3"></p>
+            <p class="text-xs text-slate-400">잠시 후 평가 화면으로 이동합니다.</p>
+        </div>
+    </div>
+
+    <!-- 모달: 교사뷰 비밀번호 입력 -->
+    <div id="passwordModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-xs w-full">
+            <h3 class="text-lg font-bold text-slate-800 mb-3 text-center">교사뷰 인증</h3>
+            <input type="password" id="teacherPasswordInput" placeholder="비밀번호 입력" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest mb-2 outline-none focus:ring-2 focus:ring-indigo-500" onkeydown="if(event.key==='Enter') verifyPassword()">
+            <p id="passwordError" class="hidden text-xs text-rose-500 text-center mb-3">비밀번호가 일치하지 않습니다.</p>
+            <div class="flex gap-2 mt-3">
+                <button onclick="closePasswordModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition">취소</button>
+                <button onclick="verifyPassword()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg z-50 transition-opacity"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, runTransaction, onSnapshot, serverTimestamp, getDocsFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================
+        // 초기 상태 데이터 (다중 접속 동기화 지원)
+        // =========================
+        const defaultGroups = ['1조', '2조', '3조'];
+        const defaultStudents = [
+            { id: 's9', name: '양수빈', group: '1조' },
+            { id: 's15', name: '이진서', group: '1조' },
+            { id: 's16', name: '이채원', group: '1조' },
+            { id: 's2', name: '김수현', group: '1조' },
+            { id: 's4', name: '김태영', group: '1조' },
+            { id: 's13', name: '이새봄', group: '1조' },
+            { id: 's11', name: '이대운', group: '2조' },
+            { id: 's19', name: '이하린', group: '2조' },
+            { id: 's23', name: '황지우', group: '2조' },
+            { id: 's6', name: '나예린', group: '2조' },
+            { id: 's17', name: '이초은', group: '2조' },
+            { id: 's8', name: '박선우', group: '2조' },
+            { id: 's20', name: '한규빈', group: '2조' },
+            { id: 's14', name: '이서율', group: '2조' },
+            { id: 's10', name: '유소영', group: '3조' },
+            { id: 's1', name: '김서아', group: '3조' },
+            { id: 's21', name: '한유은', group: '3조' },
+            { id: 's18', name: '이태환', group: '3조' },
+            { id: 's22', name: '현지우', group: '3조' },
+            { id: 's5', name: '김하랑', group: '3조' },
+            { id: 's7', name: '박민제', group: '3조' },
+            { id: 's3', name: '김윤아', group: '3조' }
+        ];
+        // 고정 학급 이름은 이 HTML에서 표시하고 Firebase에는 해당 학생 ID만 저장합니다.
+        const rosterLabels = new Map(defaultStudents.map(s => [s.id, s.name]));
+
+        let groups = [...defaultGroups];
+        let students = JSON.parse(JSON.stringify(defaultStudents));
+        // 평가 데이터: evaluations[studentId][groupName] = { score: number, confirmed: boolean }
+        let evaluations = {};
+
+        let currentUser = null;        // 기기별 독립 로그인 학생 객체
+        let activeTabGroup = null;     // 현재 선택된 조 탭 이름
+        let tempSelectedScore = null;  // 확인하기 전 임시 선택한 점수
+        let revealTimers = [];
+
+        // Firebase Hosting/GitHub Pages 등에 배포할 때 웹 앱 설정값 객체를 아래에 입력.
+        // 예: const MANUAL_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+        const MANUAL_FIREBASE_CONFIG = {
+            "apiKey": "AIzaSyAqbtbzqqCZlgDgA0PTL6cdYGOpqnO2jx4",
+            "authDomain": "my-font-a9445.firebaseapp.com",
+            "databaseURL": "https://my-font-a9445-default-rtdb.asia-southeast1.firebasedatabase.app",
+            "projectId": "my-font-a9445",
+            "storageBucket": "my-font-a9445.firebasestorage.app",
+            "messagingSenderId": "1052688185768",
+            "appId": "1:1052688185768:web:5c6a01c2211915acb8459d"
+};
+        const MANUAL_CLASS_ID = 'sh0201-cleaning-eval-2026-3groups';
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        const pairId = (studentId, group) => encodeURIComponent(studentId) + '~' + encodeURIComponent(group);
+        const getRecord = (map, studentId, group) => map[studentId]?.[group];
+        const putRecord = (map, studentId, group, record) => {
+            if (!Object.hasOwn(map, studentId)) map[studentId] = Object.create(null);
+            map[studentId][group] = record;
+        };
+        const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+        const validScore = score => Number.isInteger(score) && score >= 5 && score <= 10;
+        const validStoredScore = score => Number.isInteger(score) && score >= 1 && score <= 10;
+        const conflict = message => Object.assign(new Error(message), { isConflict: true });
+        const FIRST_ROUND = 'initial';
+        const metaDefaults = () => ({ groups: [...defaultGroups], students: clone(defaultStudents), retiredGroups: [], nextGroupNo: 4, activeRound: FIRST_ROUND, roundNumber: 1, resetToken: null });
+        let cloudMeta = metaDefaults();
+        let cloudScores = Object.create(null);
+        let scoreHistory = new Map([[FIRST_ROUND, cloudScores]]);
+        let displayedRound = FIRST_ROUND;
+        function scoreMapFor(round) {
+            if (!scoreHistory.has(round)) scoreHistory.set(round, Object.create(null));
+            return scoreHistory.get(round);
+        }
+        const roundOf = op => op?.roundId || FIRST_ROUND;
+        const currentRound = () => (localOnly ? localMeta.activeRound : cloudMeta.activeRound) || FIRST_ROUND;
+        const scoreDocId = (round, studentId, group) => round === FIRST_ROUND ? pairId(studentId, group) : `${round}~${pairId(studentId, group)}`;
+        let db = null, stateDocRef = null, scoresRef = null, eventsRef = null, roundsRef = null;
+        let legacyRef = null, storagePrefix = '', isConfigured = false, isCloudReady = false;
+        let metaFresh = false, scoresFresh = false, unsubscribers = [], connecting = false;
+        let connectionError = '', adminBusy = false, simulationBackup = null, localOnly = false;
+        let localMeta = metaDefaults();
+        const localKey = 'cleaning-eval-v2:standalone:sh0201-3groups';
+        const pending = new Map(), sending = new Set();
+        let retryTimer = null, lastConflict = '';
+        const visible = id => !document.getElementById(id).classList.contains('hidden');
+
+        function normalizeMeta(data) {
+            const groups = Array.isArray(data.groups) ? data.groups : [...defaultGroups];
+            const students = Array.isArray(data.students) ? data.students.map(s => ({ ...s, name: rosterLabels.get(s.id) || s.name || s.id })) : clone(defaultStudents);
+            const retiredGroups = Array.isArray(data.retiredGroups) ? data.retiredGroups : [];
+            const maxNumber = Math.max(0, ...[...groups, ...retiredGroups].map(g => parseInt(g, 10) || 0));
+            return { groups, students, retiredGroups, nextGroupNo: Math.max(maxNumber + 1, Number(data.nextGroupNo) || 1), activeRound: typeof data.activeRound === 'string' && /^[a-zA-Z0-9-]+$/.test(data.activeRound) ? data.activeRound : FIRST_ROUND, roundNumber: Number.isInteger(data.roundNumber) && data.roundNumber > 0 ? data.roundNumber : 1, resetToken: typeof data.resetToken === 'string' ? data.resetToken : null };
+        }
+        function toCloudMeta(meta) {
+            return { ...meta, students: meta.students.map(s => {
+                if (!rosterLabels.has(s.id)) return s;
+                // 실제 학급의 학생 이름이 서버와 기록에 들어가지 않도록 이름 필드를 제거합니다.
+                const { name, ...record } = s;
+                return record;
+            }) };
+        }
+        function refreshViews() {
+            updateSyncBanner();
+            if (visible('loginView')) renderStudentDropdown();
+            if (visible('teacherView')) {
+                renderTeacherResults(); renderTeacherStudentList(); renderNewStudentGroupSelect();
+            }
+            if (visible('boardView')) renderBoardStatus();
+            if (visible('evalView') && currentUser) {
+                const student = students.find(s => s.id === currentUser.id);
+                if (!student) { logout(); showToast('학생 명단이 변경되었습니다. 다시 로그인해 주세요.'); return; }
+                currentUser = student;
+                document.getElementById('currentStudentInfo').textContent = `${student.name} (${student.group})`;
+                if (!groups.includes(activeTabGroup) || activeTabGroup === student.group) {
+                    activeTabGroup = groups.find(g => g !== student.group) || null;
+                    tempSelectedScore = null;
+                }
+                renderGroupTabs(); renderScoreCard();
+            }
+        }
+        function exposeCloudState() {
+            cloudScores = scoreMapFor(cloudMeta.activeRound);
+            if (!simulationBackup) {
+                if (displayedRound !== cloudMeta.activeRound) {
+                    displayedRound = cloudMeta.activeRound;
+                    for (const round of scoreHistory.keys()) if (round !== displayedRound) scoreHistory.delete(round);
+                    tempSelectedScore = null; lastConflict = '';
+                    if (visible('boardView')) resetFinalReveal();
+                }
+                groups = clone(cloudMeta.groups); students = clone(cloudMeta.students); evaluations = cloudScores;
+            }
+            isCloudReady = metaFresh && scoresFresh && !connectionError && navigator.onLine !== false;
+            refreshViews();
+            if (isCloudReady) {
+                for(const op of [...pending.values()]) if(roundOf(op) !== cloudMeta.activeRound && !sending.has(op.id)) forgetPending(op);
+                if (!cloudMeta.resetToken) flushPending();
+            }
+        }
+        function updateSyncBanner() {
+            const banner = document.getElementById('syncBanner');
+            const msg = document.getElementById('syncMessage');
+            const retry = document.getElementById('retrySyncBtn');
+            document.getElementById('endSimulationBtn').classList.toggle('hidden', !simulationBackup);
+            let good = isCloudReady && !cloudMeta.resetToken && !pending.size && !lastConflict && !simulationBackup;
+            if (simulationBackup) msg.textContent = '시뮬레이션 모드 · 실제 평가 데이터에는 저장하지 않습니다.';
+            else if (localOnly) msg.textContent = '단독 기기 모드 · 이 브라우저에만 저장됩니다. 여러 태블릿 평가에는 Firebase 연결이 필요합니다.';
+            else if (cloudMeta.resetToken) msg.textContent = '평가 초기화 진행 중 · 모든 이전 점수를 삭제하는 동안 제출할 수 없습니다.';
+            else if (lastConflict) msg.textContent = lastConflict + (pending.size ? ` · 미전송 ${pending.size}건` : '');
+            else if (pending.size) msg.textContent = `미전송 평가 ${pending.size}건 · 기기에 보관 중 / 서버 확인 후 제출 완료`;
+            else if (isCloudReady) msg.textContent = 'Firebase 연결됨 · 평가별 독립 저장 및 실시간 동기화';
+            else msg.textContent = connectionError || '서버 연결 확인 중 · 실제 평가 저장을 기다려 주세요.';
+            banner.className = `px-4 py-2 text-xs sm:text-sm border-b flex flex-wrap items-center justify-between gap-2 ${good ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`;
+            retry.classList.toggle('hidden', localOnly || !!simulationBackup || (isCloudReady && !pending.size && !lastConflict));
+        }
+        function loadPending() {
+            if (!storagePrefix) return;
+            try {
+                for(let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key?.startsWith(storagePrefix)) {
+                        const op = JSON.parse(localStorage.getItem(key));
+                        if(op?.id && op.studentId && op.group) pending.set(op.id, op);
+                    }
+                }
+            } catch(e) { connectionError = '이 브라우저에서 임시 저장소를 읽을 수 없습니다.'; }
+        }
+        function keepPending(op) {
+            // 서버 요청에 앞서 먼저 브라우저에 저장. 실패하면 요청을 시작하지 않음.
+            try {
+                localStorage.setItem(storagePrefix + op.id, JSON.stringify(op));
+                pending.set(op.id, op);
+                return true;
+            } catch(e) { showToast('기기 임시 저장 실패 · 브라우저 저장공간을 확인해 주세요.'); return false; }
+        }
+        function forgetPending(op) {
+            try { localStorage.removeItem(storagePrefix + op.id); } catch(e) { /* 서버 이벤트 ID로 중복 전송 방지 */ }
+            pending.delete(op.id);
+        }
+        function saveLocalState(meta, scores) {
+            try {
+                localStorage.setItem(localKey, JSON.stringify({ ...meta, evaluations: scores }));
+                localMeta = clone(meta); groups = clone(meta.groups); students = clone(meta.students); evaluations = scores;
+                return true;
+            } catch(e) { showToast('기기 저장 실패 · 변경하지 않았습니다.'); return false; }
+        }
+        function stopListeners() { unsubscribers.forEach(fn => fn()); unsubscribers = []; }
+        async function initCloudSync() {
+            if (connecting) return;
+            connecting = true;
+            try {
+                const raw = (typeof __firebase_config !== 'undefined' && __firebase_config) || MANUAL_FIREBASE_CONFIG;
+                isConfigured = !!raw;
+                if (!raw) {
+                    localOnly = true;
+                    try {
+                        const state = JSON.parse(localStorage.getItem(localKey) || 'null');
+                        if (state) { localMeta = normalizeMeta(state); groups = clone(localMeta.groups); students = clone(localMeta.students); evaluations = state.evaluations || {}; }
+                    } catch(e) { showToast('기존 기기 저장 데이터를 읽지 못했습니다.'); }
+                    refreshViews(); return;
+                }
+                localOnly = false;
+                stopListeners(); metaFresh = scoresFresh = isCloudReady = false; connectionError = ''; refreshViews();
+                const appId = typeof __app_id !== 'undefined' ? __app_id : MANUAL_CLASS_ID;
+                const firebaseConfig = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                storagePrefix = `cleaning-eval-v2:${firebaseConfig.projectId}:${appId}:pending:`;
+                loadPending();
+                if (!db) {
+                    const app = initializeApp(firebaseConfig); const auth = getAuth(app);
+                    if (!auth.currentUser) {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                        else await signInAnonymously(auth);
+                    }
+                    db = getFirestore(app);
+                }
+                legacyRef = doc(db, 'artifacts', appId, 'public', 'data', 'cleaningState', 'shared');
+                stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cleaningState', 'shared-v2');
+                scoresRef = collection(stateDocRef, 'scores');
+                eventsRef = collection(stateDocRef, 'events');
+                roundsRef = collection(stateDocRef, 'rounds');
+                // 신규 구조 초기화 및 최초 1회만 기존 자료 이전. 구 버전 문서는 덮어쓰지 않음.
+                await runTransaction(db, async tx => {
+                    const existing = await tx.get(stateDocRef);
+                    if (existing.exists()) return;
+                    const legacy = await tx.get(legacyRef);
+                    const data = legacy.exists() ? legacy.data() : {};
+                    const meta = normalizeMeta(data);
+                    const entries = [];
+                    for (const [studentId, byGroup] of Object.entries(data.evaluations || {})) {
+                        for (const [group, record] of Object.entries(byGroup || {})) {
+                            if (validStoredScore(record?.score)) entries.push({ studentId, group, score: record.score, confirmed: !!record.confirmed, revision: 1, migrated: true });
+                        }
+                    }
+                    if (entries.length > 450) throw new Error('기존 점수가 너무 많아 개별 이전이 필요합니다.');
+                    tx.set(stateDocRef, { ...toCloudMeta(meta), schemaVersion: 2 });
+                    for (const record of entries) tx.set(doc(scoresRef, pairId(record.studentId, record.group)), record);
+                }, { maxAttempts: 10 });
+                function onError(error) { console.error(error); connectionError = 'Firebase 동기화 오류 · 권한과 연결을 확인하고 다시 시도하세요.'; metaFresh = scoresFresh = isCloudReady = false; refreshViews(); }
+                unsubscribers.push(onSnapshot(stateDocRef, { includeMetadataChanges: true }, snap => {
+                    if (!snap.exists()) { onError(new Error('평가 설정 없음')); return; }
+                    cloudMeta = normalizeMeta(snap.data());
+                    metaFresh = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+                    exposeCloudState();
+                }, onError));
+                unsubscribers.push(onSnapshot(scoresRef, { includeMetadataChanges: true }, snap => {
+                    if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) {
+                        const nextHistory = new Map();
+                        const getRoundMap = round => {
+                            if (!nextHistory.has(round)) nextHistory.set(round, Object.create(null));
+                            return nextHistory.get(round);
+                        };
+                        snap.forEach(docSnap => {
+                            const r = docSnap.data();
+                            if (validStoredScore(r.score) && Number.isInteger(r.revision)) putRecord(getRoundMap(roundOf(r)), r.studentId, r.group, r);
+                        });
+                        // 수신 지연으로 이미 서버에서 확인된 최신 점수가 이전 버전으로 되돌아가지 않게 합니다.
+                        for (const [round, records] of scoreHistory.entries()) {
+                            if (round !== cloudMeta.activeRound || cloudMeta.resetToken) continue;
+                            const next = getRoundMap(round);
+                            for (const [studentId, byGroup] of Object.entries(records)) {
+                                for (const [group, record] of Object.entries(byGroup)) {
+                                    if ((getRecord(next, studentId, group)?.revision || 0) < record.revision) putRecord(next, studentId, group, record);
+                                }
+                            }
+                        }
+                        scoreHistory = nextHistory;
+                    }
+                    scoresFresh = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+                    exposeCloudState();
+                }, onError));
+            } catch(e) {
+                console.error(e); connectionError = 'Firebase 연결 또는 기존 자료 이전 실패 · 실제 평가를 시작하지 마세요. 다시 연결하세요.';
+                metaFresh = scoresFresh = isCloudReady = false; refreshViews();
+            } finally { connecting = false; if(pending.size) scheduleRetry(); }
+        }
+        function validateScoreChange(meta, current, op) {
+            const student = meta.students.find(s => s.id === op.studentId);
+            if (!student || !meta.groups.includes(op.group) || student.group === op.group) throw conflict('학생 또는 조 구성이 변경됨 · 교사에게 확인하세요.');
+            if ((current?.revision || 0) !== op.expectedRevision) throw conflict('다른 기기에서 같은 평가가 변경됨 · 기존 기록을 유지했습니다.');
+            if (op.kind === 'submit' && (current?.confirmed || !validScore(op.score))) throw conflict('이미 제출되었거나 점수가 올바르지 않습니다.');
+            if (op.kind === 'cancel' && !current?.confirmed) throw conflict('이미 취소되었거나 아직 제출되지 않았습니다.');
+            return { roundId: roundOf(op), studentId: op.studentId, group: op.group, score: op.kind === 'submit' ? op.score : current.score, confirmed: op.kind === 'submit', revision: op.expectedRevision + 1, operationId: op.id };
+        }
+        async function sendOperation(op) {
+            if (!isCloudReady || cloudMeta.resetToken || sending.has(op.id) || !pending.has(op.id)) return;
+            sending.add(op.id); updateSyncBanner();
+            try {
+                const opRound = roundOf(op);
+                const scoreRef = doc(scoresRef, scoreDocId(opRound, op.studentId, op.group));
+                const eventRef = doc(eventsRef, op.id);
+                const confirmedRecord = await runTransaction(db, async tx => {
+                    const meta = await tx.get(stateDocRef);
+                    if (!meta.exists()) throw new Error('설정 없음');
+                    const roster = normalizeMeta(meta.data());
+                    if (roster.activeRound !== opRound) throw Object.assign(conflict('이미 초기화된 회차의 점수는 복원하지 않습니다.'), { resetDiscard: true });
+                    if (roster.resetToken) throw new Error('초기화 진행 중');
+                    const event = await tx.get(eventRef);
+                    const old = await tx.get(scoreRef);
+                    if (event.exists()) return old.exists() ? old.data() : null; // 재연결/재전송 중복 방지
+                    const current = old.exists() ? old.data() : null;
+                    const next = validateScoreChange(roster, current, op);
+                    tx.set(scoreRef, { ...next, updatedAt: serverTimestamp() });
+                    tx.set(eventRef, { ...op, roundId: opRound, previous: current, next, recordedAt: serverTimestamp() });
+                    return next;
+                }, { maxAttempts: 12 });
+                const points = scoreMapFor(cloudMeta.activeRound);
+                if (opRound === cloudMeta.activeRound && !cloudMeta.resetToken && confirmedRecord && (getRecord(points, op.studentId, op.group)?.revision || 0) <= confirmedRecord.revision) {
+                    putRecord(points, op.studentId, op.group, confirmedRecord);
+                    if (opRound === cloudMeta.activeRound) { cloudScores = points; if (!simulationBackup) evaluations = points; }
+                }
+                forgetPending(op);
+                showToast(opRound !== cloudMeta.activeRound ? '초기화된 이전 회차의 점수는 표시하지 않습니다.' : op.kind === 'submit' ? `${op.group} ${op.score}점 서버 저장 완료` : `${op.group} 제출 취소 완료 (기록 보존)`);
+            } catch(e) {
+                if (e.isConflict) {
+                    // 충돌한 요청은 재전송하지 않음. 기존 서버 점수는 변경하지 않음.
+                    forgetPending(op); if (e.resetDiscard) { showToast(e.message); } else { lastConflict = `${op.group}: ${e.message}`; showToast(lastConflict); }
+                } else {
+                    console.error(e); showToast('서버 저장 미확인 · 임시 저장된 평가를 다시 전송합니다.');
+                    scheduleRetry();
+                }
+            } finally { sending.delete(op.id); refreshViews(); }
+        }
+        function flushPending() {
+            if (!isCloudReady || cloudMeta.resetToken || simulationBackup) return;
+            for (const op of pending.values()) sendOperation(op);
+        }
+        function scheduleRetry() {
+            if (retryTimer || !pending.size) return;
+            retryTimer = setTimeout(() => { retryTimer = null; if (isCloudReady) flushPending(); else if (navigator.onLine !== false && !connecting) initCloudSync(); if(pending.size) scheduleRetry(); }, 8000);
+        }
+        function retrySync() {
+            lastConflict = '';
+            if (!isCloudReady || connectionError) initCloudSync();
+            else { flushPending(); refreshViews(); }
+        }
+        function pendingFor(studentId, group) { return [...pending.values()].find(op => roundOf(op) === currentRound() && op.studentId === studentId && op.group === group); }
+        async function submitOperation(kind) {
+            if (!currentUser || !activeTabGroup || currentUser.group === activeTabGroup) return;
+            if (!simulationBackup && !localOnly && cloudMeta.resetToken) { showToast('초기화 완료 후 평가해 주세요.'); return; }
+            const id = currentUser.id, group = activeTabGroup;
+            if (!simulationBackup && pendingFor(id, group)) { showToast('이미 전송 대기 중입니다.'); return; }
+            const previous = getRecord(evaluations, id, group);
+            const op = { id: makeId(), roundId: currentRound(), studentId: id, group, kind, score: kind === 'submit' ? tempSelectedScore : previous?.score ?? 0, expectedRevision: previous?.revision || 0 };
+            try {
+                const meta = simulationBackup ? { groups, students } : localOnly ? localMeta : cloudMeta;
+                if (!localOnly && !simulationBackup && (!metaFresh && !isCloudReady)) { showToast('먼저 서버 연결을 확인해 주세요.'); return; }
+                const next = validateScoreChange(meta, previous, op);
+                if (simulationBackup || localOnly) {
+                    const nextScores = clone(evaluations);
+                    putRecord(nextScores, id, group, next);
+                    if (simulationBackup) evaluations = nextScores;
+                    else if (!saveLocalState(localMeta, nextScores)) return;
+                    showToast(simulationBackup ? '연습 평가 반영' : '현재 기기에 저장됨');
+                } else {
+                    if (!keepPending(op)) return;
+                    lastConflict = '';
+                    flushPending(); scheduleRetry();
+                    showToast('전송 대기 중 · 서버 확인 후 완료됩니다.');
+                }
+                tempSelectedScore = kind === 'cancel' && validScore(op.score) ? op.score : null;
+                refreshViews();
+            } catch(e) { showToast(e.message); }
+        }
+        async function changeMeta(mutation, successMessage) {
+            if (adminBusy) return false;
+            if (!simulationBackup && !localOnly && (!isCloudReady || cloudMeta.resetToken)) { showToast('서버 연결 또는 초기화 완료 후 다시 시도하세요.'); return false; }
+            adminBusy = true;
+            try {
+                if (simulationBackup) {
+                    const next = normalizeMeta({ groups, students, retiredGroups: simulationBackup.retiredGroups });
+                    mutation(next); groups = next.groups; students = next.students; simulationBackup.retiredGroups = next.retiredGroups;
+                } else if(localOnly) {
+                    const next = clone(localMeta); mutation(next);
+                    if(!saveLocalState(next, evaluations)) return false;
+                } else {
+                    const eventRef = doc(eventsRef, makeId());
+                    await runTransaction(db, async tx => {
+                        const snap = await tx.get(stateDocRef);
+                        if(!snap.exists()) throw new Error('설정이 없습니다.');
+                        const previous = normalizeMeta(snap.data());
+                        if (previous.resetToken) throw conflict('평가 초기화 중입니다. 완료 후 변경해 주세요.');
+                        const next = clone(previous); mutation(next);
+                        tx.update(stateDocRef, toCloudMeta(next));
+                        tx.set(eventRef, { kind: 'roster', previous: toCloudMeta(previous), next: toCloudMeta(next), recordedAt: serverTimestamp() });
+                    }, { maxAttempts: 12 });
+                }
+                showToast(successMessage); return true;
+            } catch(e) { console.error(e); showToast(e.isConflict ? e.message : '변경 실패 · 저장되지 않았습니다. 다시 시도하세요.'); return false; }
+            finally { adminBusy = false; refreshViews(); }
+        }
+        function requestResetScores() {
+            if (!visible('teacherView') || adminBusy) return;
+            const text = simulationBackup
+                ? '시뮬레이션 점수만 초기화할까요? 실제 평가에는 영향을 주지 않습니다.'
+                : cloudMeta.resetToken && !localOnly
+                    ? '진행 중인 초기화를 계속하여 남은 점수를 삭제할까요?'
+                    : '모든 회차의 평가 점수, 취소 기록, 완료 표시를 삭제하고 새 평가를 시작할까요? 삭제된 점수는 이 앱에서 복구할 수 없습니다. 학생 명단과 조 편성은 유지됩니다.';
+            if (confirm(text)) resetScores();
+        }
+        // 각 삭제 묶음이 정확히 현재 초기화 작업에 속하는지 서버에서 다시 확인합니다.
+        async function purgeCollection(ref, token, predicate) {
+            const snapshot = await getDocsFromServer(ref);
+            const targets = snapshot.docs.filter(d => predicate(d.data()));
+            for (let start = 0; start < targets.length; start += 300) {
+                const chunk = targets.slice(start, start + 300);
+                await runTransaction(db, async tx => {
+                    const state = await tx.get(stateDocRef);
+                    if (!state.exists() || state.data().resetToken !== token) throw conflict('초기화 상태가 변경되었습니다. 현재 회차를 확인해 주세요.');
+                    for (const target of chunk) tx.delete(target.ref);
+                }, { maxAttempts: 12 });
+            }
+        }
+        async function finishReset(token) {
+            // 먼저 이전 회차를 닫아 지연된 이전 버전의 전송도 막습니다.
+            await purgeCollection(roundsRef, token, () => true);
+            await purgeCollection(scoresRef, token, r => roundOf(r) !== token);
+            await purgeCollection(eventsRef, token, r => (r.kind === 'submit' || r.kind === 'cancel') && roundOf(r) !== token);
+            // 초기 버전에서 사용했던 이 학급의 평가 필드만 비웁니다. 다른 앱 데이터는 건드리지 않습니다.
+            return runTransaction(db, async tx => {
+                const state = await tx.get(stateDocRef);
+                if (!state.exists()) throw new Error('평가 설정이 없습니다.');
+                const meta = normalizeMeta(state.data());
+                if (meta.resetToken !== token) {
+                    if (meta.activeRound === token && !meta.resetToken) return meta;
+                    throw conflict('초기화 상태가 변경되었습니다.');
+                }
+                const legacy = await tx.get(legacyRef);
+                if (legacy.exists() && 'evaluations' in legacy.data()) tx.update(legacyRef, { evaluations: {} });
+                tx.update(stateDocRef, { resetToken: null });
+                return { ...meta, resetToken: null };
+            }, { maxAttempts: 12 });
+        }
+        async function resetScores() {
+            if (adminBusy) return false;
+            if (!simulationBackup && !localOnly && !isCloudReady) { showToast('Firebase 연결을 먼저 확인해 주세요.'); return false; }
+            adminBusy = true; refreshViews();
+            let resetStarted = false;
+            try {
+                if (simulationBackup) {
+                    evaluations = Object.create(null); tempSelectedScore = null;
+                    showToast('시뮬레이션 점수만 초기화했습니다.'); return true;
+                }
+                const expectedRound = currentRound();
+                const newRound = makeId();
+                if (localOnly) {
+                    const previous = clone(localMeta);
+                    const next = { ...previous, activeRound: newRound, roundNumber: previous.roundNumber + 1, resetToken: null };
+                    if (!saveLocalState(next, Object.create(null))) return false;
+                    // 구 버전이 이 브라우저에 보존해 두었던 점수 기록도 삭제합니다.
+                    const archives = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key?.startsWith(`${localKey}:archive:`)) archives.push(key);
+                    }
+                    archives.forEach(key => localStorage.removeItem(key));
+                    displayedRound = newRound; tempSelectedScore = null;
+                } else {
+                    const eventRef = doc(eventsRef, makeId());
+                    const resumeToken = cloudMeta.resetToken;
+                    const started = await runTransaction(db, async tx => {
+                        const snap = await tx.get(stateDocRef);
+                        if (!snap.exists()) throw new Error('평가 설정이 없습니다.');
+                        const previous = normalizeMeta(snap.data());
+                        if (previous.resetToken && (resumeToken === previous.resetToken || previous.activeRound !== expectedRound)) return previous;
+                        if (previous.activeRound !== expectedRound) throw conflict('다른 교사 화면에서 이미 초기화했습니다.');
+                        const next = { ...previous, activeRound: newRound, roundNumber: previous.roundNumber + 1, resetToken: newRound };
+                        tx.update(stateDocRef, { activeRound: next.activeRound, roundNumber: next.roundNumber, resetToken: newRound });
+                        tx.set(eventRef, { kind: 'reset', previousRound: expectedRound, activeRound: newRound, roundNumber: next.roundNumber, recordedAt: serverTimestamp() });
+                        return next;
+                    }, { maxAttempts: 12 });
+                    resetStarted = true;
+                    if (cloudMeta.roundNumber <= started.roundNumber) cloudMeta = started;
+                    exposeCloudState();
+                    const newMeta = await finishReset(started.resetToken);
+                    if (cloudMeta.roundNumber <= newMeta.roundNumber) cloudMeta = newMeta;
+                    exposeCloudState();
+                }
+                if (visible('boardView')) resetFinalReveal();
+                showToast('평가 초기화 완료 · 이전 점수 삭제');
+                return true;
+            } catch(e) {
+                console.error(e);
+                showToast(e.isConflict ? e.message : (resetStarted || cloudMeta.resetToken) ? '초기화가 중단되었습니다. 초기화 계속 버튼을 눌러 남은 점수를 삭제하세요.' : '초기화하지 못했습니다. 연결을 확인해 주세요.');
+                return false;
+            } finally { adminBusy = false; refreshViews(); }
+        }
+
+        function endSimulation() {
+            if (!simulationBackup) return;
+            const backup = simulationBackup; simulationBackup = null;
+            if(localOnly) { groups = backup.groups; students = backup.students; evaluations = backup.evaluations; }
+            else { groups = clone(cloudMeta.groups); students = clone(cloudMeta.students); evaluations = cloudScores; }
+            refreshViews(); showToast('실제 평가 화면으로 돌아왔습니다.');
+        }
+
+        // 전역 함수 바인딩 (inline onclick 지원)
+        window.requestResetScores = requestResetScores;
+        window.retrySync = retrySync;
+        window.endSimulation = endSimulation;
+        window.handleLogin = handleLogin;
+        window.logout = logout;
+        window.openPasswordModal = openPasswordModal;
+        window.closePasswordModal = closePasswordModal;
+        window.verifyPassword = verifyPassword;
+        window.exitTeacherView = exitTeacherView;
+        window.addNewGroup = addNewGroup;
+        window.removeGroup = removeGroup;
+        window.runSimulation = runSimulation;
+        window.addStudent = addStudent;
+        window.changeStudentGroup = changeStudentGroup;
+        window.removeStudent = removeStudent;
+        window.confirmScore = confirmScore;
+        window.cancelScore = cancelScore;
+        window.openBoardView = openBoardView;
+        window.exitBoardView = exitBoardView;
+        window.startFinalReveal = startFinalReveal;
+        window.resetFinalReveal = resetFinalReveal;
+
+        // =========================
+        // 초기화 및 유틸리티
+        // =========================
+        window.onload = function() {
+            renderStudentDropdown();
+            initCloudSync();
+            window.addEventListener('online', () => { if (isConfigured) retrySync(); });
+            window.addEventListener('offline', () => { if (isConfigured) { isCloudReady = false; refreshViews(); } });
+            window.addEventListener('storage', e => { if (storagePrefix && e.key?.startsWith(storagePrefix)) { if (e.newValue === null) pending.delete(e.key.slice(storagePrefix.length)); else loadPending(); refreshViews(); flushPending(); } });
+            window.addEventListener('beforeunload', e => { if (pending.size || adminBusy) { e.preventDefault(); e.returnValue = ''; } });
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 1800);
+        }
+
+        function renderStudentDropdown() {
+            const select = document.getElementById('studentSelect');
+            const selected = select.value;
+            select.innerHTML = '';
+            if (students.length === 0) {
+                select.innerHTML = '<option value="">등록된 학생이 없습니다</option>';
+                return;
+            }
+            students.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = s.name;
+                select.appendChild(opt);
+            });
+            if (students.some(s => s.id === selected)) select.value = selected;
+        }
+
+        // =========================
+        // 로그인 / 로그아웃 로직
+        // =========================
+        function handleLogin() {
+            if (simulationBackup) endSimulation();
+            if (!localOnly && !simulationBackup && !isCloudReady) { showToast('서버 연결이 완료된 뒤 로그인해 주세요.'); return; }
+            const studentId = document.getElementById('studentSelect').value;
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            currentUser = student;
+
+
+            // 소속 조 안내 모달 띄우기 (2초 후 자동 닫힘)
+            document.getElementById('modalStudentName').textContent = `${student.name} 학생`;
+            document.getElementById('modalStudentGroup').textContent = student.group;
+            const modal = document.getElementById('groupNoticeModal');
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                enterEvalView();
+            }, 2000);
+        }
+
+        function enterEvalView() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('teacherView').classList.add('hidden');
+            document.getElementById('boardView').classList.add('hidden');
+            document.getElementById('evalView').classList.remove('hidden');
+            document.getElementById('logoutBtn').classList.remove('hidden');
+            document.getElementById('currentStudentInfo').textContent = `${currentUser.name} (${currentUser.group})`;
+
+            // 평가 가능한 조 목록 (자신 조 제외)
+            const targetGroups = groups.filter(g => g !== currentUser.group);
+            if (targetGroups.length > 0) {
+                activeTabGroup = targetGroups[0];
+            } else {
+                activeTabGroup = null;
+            }
+            renderGroupTabs();
+            renderScoreCard();
+        }
+
+        function logout() {
+            currentUser = null;
+            tempSelectedScore = null;
+            document.getElementById('evalView').classList.add('hidden');
+            document.getElementById('teacherView').classList.add('hidden');
+            document.getElementById('boardView').classList.add('hidden');
+            document.getElementById('logoutBtn').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+            if (simulationBackup) endSimulation();
+            renderStudentDropdown();
+        }
+
+        // =========================
+        // 학생 평가 화면 로직
+        // =========================
+        function renderGroupTabs() {
+            const tabContainer = document.getElementById('groupTabs');
+            tabContainer.innerHTML = '';
+
+            const targetGroups = groups.filter(g => g !== currentUser.group);
+            targetGroups.forEach(group => {
+                const isConfirmed = evaluations[currentUser.id]?.[group]?.confirmed;
+                const isActive = group === activeTabGroup;
+
+                const btn = document.createElement('button');
+                btn.onclick = () => switchGroupTab(group);
+                btn.className = `px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap transition flex items-center gap-1.5 ${
+                    isActive
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                }`;
+                btn.innerHTML = `${group}${isConfirmed ? ' <span class="text-xs opacity-90">✓</span>' : ''}`;
+                tabContainer.appendChild(btn);
+            });
+        }
+
+        function switchGroupTab(group) {
+            activeTabGroup = group;
+            tempSelectedScore = null;
+            renderGroupTabs();
+            renderScoreCard();
+        }
+
+        function renderScoreCard() {
+            document.getElementById('evalCard').classList.toggle('hidden', !activeTabGroup);
+            if (!activeTabGroup || !currentUser) return;
+            document.getElementById('selectedGroupTitle').textContent = activeTabGroup;
+
+            const record = evaluations[currentUser.id]?.[activeTabGroup];
+            const isConfirmed = record?.confirmed || false;
+            const inFlight = !simulationBackup && pendingFor(currentUser.id, activeTabGroup);
+            const currentScore = inFlight ? inFlight.score : isConfirmed ? record.score : tempSelectedScore;
+            const blocked = !!inFlight || (!localOnly && !simulationBackup && (cloudMeta.resetToken || (!isCloudReady && !scoresFresh)));
+
+            const statusText = document.getElementById('evalStatusText');
+            const confirmBtn = document.getElementById('confirmBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+
+            if (isConfirmed) {
+                statusText.textContent = `${currentScore}점으로 제출되었습니다.`;
+                statusText.className = 'text-sm font-semibold text-indigo-600 mb-6';
+                confirmBtn.disabled = true;
+                cancelBtn.disabled = false;
+            } else {
+                statusText.textContent = currentScore
+                    ? `선택한 점수: ${currentScore}점 (확인하기를 눌러주세요)`
+                    : '5점 ~ 10점 중 선택 후 확인하기를 누르세요.';
+                statusText.className = 'text-sm text-slate-500 mb-6';
+                confirmBtn.disabled = false;
+                cancelBtn.disabled = true;
+            }
+
+            if (inFlight) {
+                statusText.textContent = `미전송 / 저장 확인 중: ${inFlight.score}점 (${inFlight.kind === 'cancel' ? '취소' : '제출'})`;
+                statusText.className = 'text-sm font-semibold text-amber-700 mb-6';
+            }
+            if (blocked) { confirmBtn.disabled = true; cancelBtn.disabled = true; }
+            // 5~10점 버튼 생성
+            const scoreGrid = document.getElementById('scoreGrid');
+            scoreGrid.innerHTML = '';
+            for (let i = 5; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                btn.disabled = isConfirmed || blocked;
+                btn.onclick = () => selectScore(i);
+
+                const isSelected = currentScore === i;
+                btn.className = `h-14 sm:h-16 rounded-xl text-xl font-bold transition active:scale-95 ${
+                    isSelected
+                        ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300'
+                        : isConfirmed
+                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                            : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300'
+                }`;
+                scoreGrid.appendChild(btn);
+            }
+        }
+
+        function selectScore(score) {
+            tempSelectedScore = score;
+            renderScoreCard();
+        }
+
+        function confirmScore() {
+            if (!validScore(tempSelectedScore)) { showToast('5점부터 10점 중 선택해 주세요.'); return; }
+            submitOperation('submit');
+        }
+        function cancelScore() { submitOperation('cancel'); }
+
+        // =========================
+        // 교사뷰 인증 (비밀번호 비공개 검증)
+        // =========================
+        function openPasswordModal() {
+            document.getElementById('teacherPasswordInput').value = '';
+            document.getElementById('passwordError').classList.add('hidden');
+            document.getElementById('passwordModal').classList.remove('hidden');
+            document.getElementById('teacherPasswordInput').focus();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('teacherPasswordInput').value;
+            if (input === '5658') {
+                closePasswordModal();
+                enterTeacherView();
+            } else {
+                document.getElementById('passwordError').classList.remove('hidden');
+            }
+        }
+
+        // =========================
+        // 교사뷰 기능 및 중간 9명 평균 계산
+        // =========================
+        function enterTeacherView() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('evalView').classList.add('hidden');
+            document.getElementById('boardView').classList.add('hidden');
+            document.getElementById('teacherView').classList.remove('hidden');
+            renderTeacherResults();
+            renderTeacherStudentList();
+            renderNewStudentGroupSelect();
+        }
+
+        function exitTeacherView() {
+            document.getElementById('teacherView').classList.add('hidden');
+            if(simulationBackup) endSimulation();
+            if (currentUser) {
+                enterEvalView();
+            } else {
+                document.getElementById('loginView').classList.remove('hidden');
+                renderStudentDropdown();
+            }
+        }
+
+        // 최고·최저 근방을 제외한 중간 9명의 평균 계산 함수
+        function calculateTrimmedMean9(scores) {
+            const count = scores.length;
+            if (count === 0) return { avg: 0, used: [] };
+
+            const sorted = [...scores].sort((a, b) => a - b);
+            if (count <= 9) {
+                const sum = sorted.reduce((acc, v) => acc + v, 0);
+                return { avg: sum / count, used: sorted };
+            }
+
+            // 중간에 몰린 9명 추출
+            const dropTotal = count - 9;
+            const dropLow = Math.floor(dropTotal / 2);
+            const middle9 = sorted.slice(dropLow, dropLow + 9);
+            const sum = middle9.reduce((acc, v) => acc + v, 0);
+            return { avg: sum / 9, used: middle9 };
+        }
+
+        function renderTeacherResults() {
+            document.getElementById('roundLabel').textContent = simulationBackup ? '시뮬레이션' : `${(localOnly ? localMeta : cloudMeta).roundNumber}회차`;
+            document.getElementById('resetScoresBtn').disabled = adminBusy || (!simulationBackup && !localOnly && !isCloudReady);
+            document.getElementById('resetScoresBtn').textContent = !simulationBackup && !localOnly && cloudMeta.resetToken ? '초기화 계속' : '평가 초기화';
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = '';
+
+            groups.forEach(group => {
+                // 해당 조에 대해 확정된 모든 학생 점수 수집
+                const scores = [];
+                students.forEach(s => {
+                    const ev = evaluations[s.id]?.[group];
+                    if (ev && ev.confirmed && s.group !== group) {
+                        scores.push(ev.score);
+                    }
+                });
+
+                const { avg, used } = calculateTrimmedMean9(scores);
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-slate-800 text-lg">${group}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs bg-white border border-slate-200 px-2 py-0.5 rounded-full text-slate-500">참여 ${scores.length}명</span>
+                            ${groups.length > 2 ? `<button onclick="removeGroup('${group}')" class="text-xs text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg transition">삭제</button>` : ''}
+                        </div>
+                    </div>
+                    <div class="my-1">
+                        <span class="text-3xl font-extrabold text-indigo-600">${avg.toFixed(2)}</span>
+                        <span class="text-sm text-slate-500 font-medium">점</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 truncate" title="반영 점수: ${used.join(', ')}">
+                        ${scores.length > 9 ? '중간 9명 평균 적용' : scores.length > 0 ? '전체 참여 평균 적용' : '평가 데이터 없음'}
+                    </p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function addNewGroup() {
+            changeMeta(meta => {
+                let number = meta.nextGroupNo;
+                while(meta.groups.includes(`${number}조`) || meta.retiredGroups.includes(`${number}조`)) number++;
+                meta.groups.push(`${number}조`); meta.nextGroupNo = number + 1;
+            }, '새 조가 추가되었습니다.');
+        }
+        function runSimulation() {
+            if (groups.length < 2) { showToast('최소 2개 조가 필요합니다.'); return; }
+            if (!simulationBackup) simulationBackup = { groups: clone(groups), students: clone(students), evaluations: clone(evaluations), retiredGroups: [] };
+            groups = clone(groups); students = clone(students.length ? students : defaultStudents); evaluations = {};
+            students.forEach((student, idx) => {
+                student.group = groups[idx % groups.length];
+                groups.forEach(group => {
+                    if(group !== student.group) putRecord(evaluations, student.id, group, { score: Math.floor(Math.random()*6)+5, confirmed: true, revision: 1 });
+                });
+            });
+            refreshViews(); showToast('시뮬레이션 완료 · 실제 데이터에는 저장되지 않습니다.');
+        }
+        function removeGroup(groupName) {
+            if (groups.length <= 2) { showToast('최소 2개 조는 유지해야 합니다.'); return; }
+            if (!confirm(`${groupName}을 평가 대상에서 제외할까요? 기존 점수 기록은 보존됩니다.`)) return;
+            changeMeta(meta => {
+                if(meta.groups.length <= 2 || !meta.groups.includes(groupName)) throw conflict('조 구성이 변경되었습니다.');
+                meta.groups = meta.groups.filter(g => g !== groupName);
+                meta.retiredGroups.push(groupName);
+                meta.students.forEach(s => { if(s.group === groupName) s.group = meta.groups[0]; });
+            }, `${groupName}가 평가 대상에서 제외되었습니다. 기존 점수 보존`);
+        }
+
+        function renderNewStudentGroupSelect() {
+            const select = document.getElementById('newStudentGroup');
+            select.innerHTML = '';
+            groups.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g;
+                opt.textContent = g;
+                select.appendChild(opt);
+            });
+        }
+
+        async function addStudent() {
+            const nameInput = document.getElementById('newStudentName');
+            const name = nameInput.value.trim(); const group = document.getElementById('newStudentGroup').value;
+            if (!name) return;
+            const id = 's-' + makeId();
+            if(await changeMeta(meta => {
+                if (!meta.groups.includes(group)) throw conflict('선택한 조가 변경되었습니다.');
+                meta.students.push({ id, name, group });
+            }, `${name} 학생이 추가되었습니다.`)) nameInput.value = '';
+        }
+        function changeStudentGroup(studentId, newGroup) {
+            const old = students.find(s => s.id === studentId);
+            if(!old || old.group === newGroup) return;
+            if(!confirm(`${old.name} 학생의 소속 조를 변경할까요? 기존 평가 기록은 유지됩니다.`)) { renderTeacherStudentList(); return; }
+            const oldGroup = old.group;
+            changeMeta(meta => {
+                const student = meta.students.find(s => s.id === studentId);
+                if (!student || student.group !== oldGroup || !meta.groups.includes(newGroup)) throw conflict('다른 기기에서 학생 정보가 변경되었습니다.');
+                student.group = newGroup;
+            }, `${old.name} 학생이 ${newGroup}(으)로 이동했습니다.`);
+        }
+        function removeStudent(studentId) {
+            const target = students.find(s => s.id === studentId);
+            if (!target || !confirm(`${target.name} 학생을 평가 인원에서 제외할까요? 기존 점수 기록은 보존됩니다.`)) return;
+            changeMeta(meta => {
+                if (!meta.students.some(s => s.id === studentId)) throw conflict('이미 제외된 학생입니다.');
+                meta.students = meta.students.filter(s => s.id !== studentId);
+            }, `${target.name} 학생 결석/제외 처리 · 기존 점수 보존`);
+        }
+
+        function renderTeacherStudentList() {
+            const tbody = document.getElementById('studentTableBody');
+            tbody.innerHTML = '';
+
+            students.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+
+                const options = groups.map(g =>
+                    `<option value="${g}" ${s.group === g ? 'selected' : ''}>${g}</option>`
+                ).join('');
+
+                const scoreBadges = groups
+                    .filter(g => g !== s.group)
+                    .map(g => {
+                        const ev = evaluations[s.id]?.[g];
+                        return ev && ev.confirmed
+                            ? `<span class="inline-block bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-2 py-0.5 rounded-md mr-1 mb-1">${g}: ${ev.score}점</span>`
+                            : `<span class="inline-block bg-slate-100 text-slate-400 text-xs px-2 py-0.5 rounded-md mr-1 mb-1">${g}: -</span>`;
+                    }).join('');
+
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(s.name)}</td>
+                    <td class="py-2.5 px-3">
+                        <select onchange="changeStudentGroup('${s.id}', this.value)" class="border border-slate-200 rounded-lg px-2 py-1 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            ${options}
+                        </select>
+                    </td>
+                    <td class="py-2.5 px-3">${scoreBadges}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button onclick="removeStudent('${s.id}')" class="px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+                            결석/삭제
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // =========================
+        // 칠판뷰 (완료 현황 & 순위 카운트다운 발표)
+        // =========================
+        function openBoardView() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('evalView').classList.add('hidden');
+            document.getElementById('teacherView').classList.add('hidden');
+            document.getElementById('boardView').classList.remove('hidden');
+            resetFinalReveal();
+            renderBoardStatus();
+        }
+
+        function exitBoardView() {
+            clearRevealTimers();
+            document.getElementById('boardView').classList.add('hidden');
+            if(simulationBackup) endSimulation();
+            if (currentUser) {
+                enterEvalView();
+            } else {
+                document.getElementById('loginView').classList.remove('hidden');
+                renderStudentDropdown();
+            }
+        }
+
+        function clearRevealTimers() {
+            revealTimers.forEach(t => clearTimeout(t));
+            revealTimers = [];
+        }
+
+        function renderBoardStatus() {
+            const grid = document.getElementById('boardStudentGrid');
+            const summary = document.getElementById('boardProgressSummary');
+            grid.innerHTML = '';
+
+            let doneCount = 0;
+            students.forEach(s => {
+                const targetGroups = groups.filter(g => g !== s.group);
+                const confirmedCount = targetGroups.filter(g => evaluations[s.id]?.[g]?.confirmed).length;
+                const isComplete = targetGroups.length > 0 && confirmedCount === targetGroups.length;
+                if (isComplete) doneCount++;
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl border p-3.5 text-center transition ${
+                    isComplete
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`;
+                card.innerHTML = `
+                    <div class="font-bold text-base">${escapeHtml(s.name)}</div>
+                    <div class="text-xs opacity-75 mb-1.5">${s.group}</div>
+                    <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                        isComplete ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                    }">
+                        ${isComplete ? '평가 완료' : `진행중 (${confirmedCount}/${targetGroups.length})`}
+                    </span>
+                `;
+                grid.appendChild(card);
+            });
+
+            summary.textContent = `완료 ${doneCount} / ${students.length}명`;
+        }
+
+        function resetFinalReveal() {
+            clearRevealTimers();
+            document.getElementById('boardStatusSection').classList.remove('hidden');
+            document.getElementById('revealSection').classList.add('hidden');
+            document.getElementById('revealList').innerHTML = '';
+            document.getElementById('revealCountdown').classList.add('hidden');
+            document.getElementById('resetRevealBtn').classList.add('hidden');
+            document.getElementById('finalEvalBtn').disabled = false;
+        }
+
+        function startFinalReveal() {
+            if (!localOnly && !simulationBackup && (!isCloudReady || cloudMeta.resetToken)) { showToast('서버 연결 및 초기화 완료 후 최종평가를 시작해 주세요.'); return; }
+            if (!simulationBackup && [...pending.values()].some(op => roundOf(op) === currentRound())) { showToast('현재 회차의 미전송 평가를 먼저 저장해 주세요.'); return; }
+            if (students.some(s => groups.some(g => g !== s.group && !evaluations[s.id]?.[g]?.confirmed))) {
+                if (!confirm('아직 평가하지 않은 학생이 있습니다. 제출된 평가만 집계할까요?')) return;
+            }
+            clearRevealTimers();
+            document.getElementById('finalEvalBtn').disabled = true;
+            document.getElementById('boardStatusSection').classList.add('hidden');
+            document.getElementById('revealSection').classList.remove('hidden');
+            document.getElementById('revealList').innerHTML = '';
+            document.getElementById('resetRevealBtn').classList.add('hidden');
+
+            // 조별 점수 계산 후 내림차순 정렬 (1위 -> 꼴찌)
+            const ranked = groups.map(group => {
+                const scores = [];
+                students.forEach(s => {
+                    const ev = evaluations[s.id]?.[group];
+                    if (ev && ev.confirmed && s.group !== group) scores.push(ev.score);
+                });
+                const { avg } = calculateTrimmedMean9(scores);
+                return { group, avg, count: scores.length };
+            }).sort((a, b) => b.avg - a.avg);
+
+            const countdownEl = document.getElementById('revealCountdown');
+            const titleEl = document.getElementById('revealTitle');
+            const listEl = document.getElementById('revealList');
+
+            titleEl.textContent = '결과 집계 중...';
+            countdownEl.classList.remove('hidden');
+            let num = 3;
+            countdownEl.textContent = num;
+
+            const stepCountdown = () => {
+                num--;
+                if (num > 0) {
+                    countdownEl.textContent = num;
+                    revealTimers.push(setTimeout(stepCountdown, 900));
+                } else {
+                    countdownEl.classList.add('hidden');
+                    titleEl.textContent = '최종 순위 발표';
+                    revealFromLast(ranked);
+                }
+            };
+            revealTimers.push(setTimeout(stepCountdown, 900));
+        }
+
+        function revealFromLast(ranked) {
+            const listEl = document.getElementById('revealList');
+            const titleEl = document.getElementById('revealTitle');
+            const total = ranked.length;
+
+            // 꼴찌(total위)부터 3위까지 먼저 공개
+            const lowerCount = Math.max(0, total - 2);
+            let delay = 200;
+
+            for (let i = 0; i < lowerCount; i++) {
+                const rank = total - i;
+                const item = ranked[total - 1 - i];
+                revealTimers.push(setTimeout(() => {
+                    const card = createRevealCard(rank, item, false);
+                    listEl.prepend(card);
+                }, delay));
+                delay += 1400;
+            }
+
+            // 1위와 2위 후보를 남겨두고 마지막에 1위 발표 (남은 조는 자동으로 2위)
+            if (total >= 2) {
+                const first = ranked[0];
+                const second = ranked[1];
+
+                revealTimers.push(setTimeout(() => {
+                    titleEl.textContent = `남은 조: ${first.group} · ${second.group}`;
+                }, delay));
+                delay += 1600;
+
+                revealTimers.push(setTimeout(() => {
+                    titleEl.textContent = `🏆 최종 1위: ${first.group}`;
+                    const firstCard = createRevealCard(1, first, true);
+                    const secondCard = createRevealCard(2, second, false);
+                    listEl.prepend(secondCard);
+                    listEl.prepend(firstCard);
+                    document.getElementById('resetRevealBtn').classList.remove('hidden');
+                    document.getElementById('finalEvalBtn').disabled = false;
+                }, delay));
+            } else if (total === 1) {
+                revealTimers.push(setTimeout(() => {
+                    listEl.prepend(createRevealCard(1, ranked[0], true));
+                    document.getElementById('resetRevealBtn').classList.remove('hidden');
+                    document.getElementById('finalEvalBtn').disabled = false;
+                }, delay));
+            }
+        }
+
+        function createRevealCard(rank, item, isFirst) {
+            const div = document.createElement('div');
+            div.className = `rounded-2xl p-5 border flex items-center justify-between transition-all ${
+                isFirst
+                    ? 'bg-amber-400 text-slate-900 border-amber-300 shadow-lg sm:col-span-2 scale-105'
+                    : 'bg-slate-800 text-white border-slate-700'
+            }`;
+            div.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl font-extrabold ${isFirst ? 'text-slate-900' : 'text-emerald-400'}">${rank}위</span>
+                    <span class="text-xl font-bold">${item.group}</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-2xl font-extrabold">${item.avg.toFixed(2)}</span>
+                    <span class="text-xs opacity-75">점</span>
+                </div>
+            `;
+            return div;
+        }
+    </script>
+</body>
+</html>
