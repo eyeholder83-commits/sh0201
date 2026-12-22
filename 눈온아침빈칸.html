@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>눈 온 아침 - 동시 외우기 게임</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 가독성이 좋고 동시와 어울리는 귀여운 명조/고딕 조합 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 50%, #f1f5f9 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .poem-font {
+            font-family: 'Gowun Batang', serif;
+        }
+
+        /* 눈 내리는 애니메이션 배경 */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            user-select: none;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) translateX(0);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(110vh) translateX(20px);
+                opacity: 0.2;
+            }
+        }
+
+        /* 정답 맞혔을 때의 부드러운 효과 */
+        .solved-word {
+            background-color: #dcfce7;
+            border: 2px solid #86efac;
+            color: #166534;
+            padding: 2px 10px;
+            border-radius: 0.5rem;
+            display: inline-block;
+            font-weight: 700;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 현재 문제 입력칸 스타일 */
+        .active-input {
+            background-color: #ffffff;
+            border: 2px solid #3b82f6;
+            color: #1e3a8a;
+            border-radius: 0.5rem;
+            padding: 2px 8px;
+            text-align: center;
+            font-weight: 700;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .active-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.25);
+        }
+
+        /* 오답 시 흔들림 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-anim {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 버튼 입체감 */
+        .btn-3d {
+            transition: all 0.15s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(2px);
+        }
+    
+.hidden {display:none!important}
+body {padding-top:58px!important}
+#teacher, #login button {font-family:inherit;border-radius:12px;padding:9px 15px;cursor:pointer;font-size:14px;font-weight:600}
+#teacher {position:fixed;right:14px;top:12px;z-index:60;background:white;color:#075985;border:1px solid #bae6fd;box-shadow:0 2px 8px #07598516}
+#teacher.active,#login button[type=submit] {background:#0369a1;color:white}
+#teacher:hover,#login button:hover {filter:brightness(.94)}
+#login {margin:auto;width:min(320px,90vw);border:0;border-radius:20px;padding:24px;color:#164365;background:white}
+#login::backdrop {background:#0f274a66}
+#login label {font-size:19px;font-weight:bold}
+#pin {box-sizing:border-box;width:100%;margin-top:16px;padding:10px;border:1px solid #94b9d2;border-radius:10px;font-size:18px;letter-spacing:4px}
+#loginError {min-height:32px;color:#be123c;font-size:13px;padding-top:4px}
+#login button {background:#eef6ff;border:0}
+
+[hidden]{display:none!important}
+#evaluation {width:100%;max-width:1050px;position:relative;z-index:10}
+#evaluation h1{text-align:center;font-size:28px;font-weight:800;color:#075985}
+#evaluation button{display:block;margin:auto;background:#0369a1;color:white;border-radius:14px;padding:12px 24px;font-weight:bold}
+#victory-modal{margin:auto;padding:28px;width:min(90vw,380px);background:white;color:#164365;border:0;border-radius:26px;text-align:center;box-shadow:0 12px 60px #082f4955}
+#victory-modal::backdrop{background:#082f4966}
+#answer-input[aria-invalid=true]{border-color:#e11d48;background:#fff1f2;color:#9f1239}
+</style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6">
+
+    <!-- 눈 내리는 효과 컨테이너 -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- 메인 게임 카드 -->
+    <button id="teacher" type="button">교사 로그인</button>
+    <dialog id="login" aria-label="교사 로그인">
+      <form autocomplete="off">
+        <label for="pin">교사 비밀번호</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus>
+        <div id="loginError" role="alert"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" onclick="this.closest('dialog').close()">취소</button>
+          <button type="submit">로그인</button>
+        </div>
+      </form>
+    </dialog>
+    <main class="relative z-10 w-full max-w-3xl bg-white/85 backdrop-blur-md rounded-3xl shadow-2xl border border-white/60 overflow-hidden">
+        
+        <!-- 상단 헤더: 제목, 진행률, 스톱워치 -->
+        <header class="bg-gradient-to-r from-sky-600 to-blue-600 text-white p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2.5 rounded-2xl text-2xl">☃️</div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">동시 외우기 게임</h1>
+                    <p class="text-sky-100 text-xs sm:text-sm">빈칸을 모두 채워 시를 완성해보세요!</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 bg-white/15 px-4 py-2 rounded-2xl backdrop-blur-sm">
+                <!-- 진행률 -->
+                <div class="text-center border-r border-white/20 pr-4">
+                    <div class="text-[11px] text-sky-100 uppercase tracking-wider">진행률</div>
+                    <div class="text-lg font-bold"><span id="progress-current">0</span> / <span id="progress-total">0</span></div>
+                </div>
+                <!-- 스톱워치 -->
+                <div class="text-center min-w-[75px]">
+                    <div class="text-[11px] text-sky-100 uppercase tracking-wider">걸린 시간</div>
+                    <div id="stopwatch" class="text-lg font-bold font-mono">00:00.0</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 상태 알림 메시지 영역 (alert 대체) -->
+        <div id="feedback-banner" class="hidden px-6 py-3 text-center text-sm sm:text-base font-medium transition-all duration-300">
+            <!-- JS에서 동적으로 채워짐 -->
+        </div>
+
+        <!-- 동시 본문 영역 -->
+        <section class="p-6 sm:p-10 text-center">
+            <!-- 시 제목 및 작사/작곡 (빈칸 제외) -->
+            <div class="mb-8 pb-6 border-b border-slate-200/80">
+                <h2 class="poem-font text-3xl sm:text-4xl font-bold text-slate-800 mb-3 tracking-wide">눈 온 아침</h2>
+                <p class="poem-font text-sm sm:text-base text-slate-500 text-right max-w-md mx-auto">
+                    작사: 김종상, 작곡: 이수인
+                </p>
+            </div>
+
+            <!-- 시 본문 렌더링 영역 -->
+            <div id="poem-container" class="poem-font text-xl sm:text-2xl md:text-[26px] leading-[2.4] sm:leading-[2.6] text-slate-800 text-left max-w-2xl mx-auto space-y-2 select-none">
+                <!-- JavaScript로 각 행과 어절이 렌더링됩니다 -->
+            </div>
+        </section>
+
+        <!-- 하단 버튼 컨트롤 영역 -->
+        <footer class="bg-slate-50/90 border-t border-slate-200/80 p-5 sm:p-6 flex flex-wrap items-center justify-center gap-3">
+            <!-- 시작 버튼 -->
+            <button id="btn-start" onclick="startGame()" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-sky-200 text-base sm:text-lg flex items-center gap-2 cursor-pointer">
+                <span>▶️</span> 게임 시작하기
+            </button>
+
+            <!-- 문제풀기 버튼 -->
+            <button id="btn-quiz" onclick="startNextQuestion()" class="hidden btn-3d bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-indigo-200 text-base sm:text-lg flex items-center gap-2 cursor-pointer">
+                <span>✏️</span> 문제풀기
+            </button>
+
+            <!-- 정답확인 버튼 -->
+            <button id="btn-check" onclick="checkAnswer()" class="hidden btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-emerald-200 text-base sm:text-lg flex items-center gap-2 cursor-pointer">
+                <span>✅</span> 정답확인
+            </button>
+
+            <!-- 다시하기 버튼 -->
+            <button id="btn-restart" onclick="resetGame()" class="hidden btn-3d bg-slate-600 hover:bg-slate-700 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-slate-200 text-base sm:text-lg flex items-center gap-2 cursor-pointer">
+                <span>🔄</span> 처음부터 다시하기
+            </button>
+        </footer>
+    </main>
+
+
+    <section id="evaluation" hidden aria-labelledby="evaluation-title">
+        <h1 id="evaluation-title" tabindex="-1">자동평가</h1>
+        <!-- 자동평가: 눈온아침 빈칸퀴즈 -->
+        <div id="auto-evaluation-act-1797896940386" hidden style="margin:24px auto;max-width:1050px;"></div>
+        <template id="evaluation-frame">
+          <iframe title="과제 참여 여부 확인하기"
+            src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797896940386"
+            loading="lazy"
+            style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </template>
+        <button type="button" onclick="closeModalAndReset()">다시 도전하기</button>
+    </section>
+    <dialog id="victory-modal" aria-labelledby="win-title">
+        <div style="font-size:44px">🎉</div>
+        <h2 id="win-title" style="font-size:25px;font-weight:800">모두 맞혔어요!</h2>
+        <p style="margin:12px 0">「눈 온 아침」 빈칸 25개를 완성했어요.</p>
+        <div>걸린 시간 <strong id="final-time"></strong></div>
+    </dialog>
+
+    <script>
+        /**
+         * 동시 데이터 정의 (작사, 작곡은 빈칸에서 제외)
+         * 각 배열의 요소는 한 행(줄)을 의미하며, 공백을 기준으로 어절이 나뉩니다.
+         */
+
+        let teacherMode = false;
+        const toggle = document.getElementById('teacher');
+        const dialog = document.getElementById('login');
+        const pin = document.getElementById('pin');
+        const errorBox = document.getElementById('loginError');
+        const submitBtn = dialog.querySelector('[type=submit]');
+        let attempt = 0;
+        dialog.onclose = () => {
+            attempt++;
+            pin.value = errorBox.textContent = '';
+            submitBtn.disabled = false;
+        };
+        toggle.onclick = () => {
+            if (!teacherMode) return dialog.showModal();
+            teacherMode = false;
+            toggle.textContent = '교사 로그인';
+            toggle.classList.remove('active');
+            closeModalAndReset();
+        };
+        dialog.querySelector('form').onsubmit = async e => {
+            e.preventDefault();
+            if (submitBtn.disabled) return;
+            const id = ++attempt;
+            submitBtn.disabled = true;
+            const enc = new TextEncoder();
+            const bytes = enc.encode(pin.value);
+            pin.value = errorBox.textContent = '';
+            try {
+                const base = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveBits']);
+                const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('e31e34db18dd1e114420c231ecb76a83'),iterations:600000,hash:'SHA-256'},base,256);
+                if (!dialog.open || id !== attempt) return;
+                const hash = Array.from(new Uint8Array(bits), b=>b.toString(16).padStart(2,'0')).join('');
+                if (hash !== 'e53131bd5906ac74c3c73d93aca44d86af96000f60403931459de480016db58e') {
+                    errorBox.textContent = '비밀번호를 다시 확인해 주세요.';
+                    pin.focus();
+                    return;
+                }
+                dialog.close();
+                teacherMode = true;
+                toggle.textContent = '로그아웃';
+                toggle.classList.add('active');
+                if (gameState === 'FINISHED') closeModalAndReset();
+                if (gameState === 'IDLE') startGame();
+                else if (gameState === 'QUIZ') { renderPoem(); teacherHint(); }
+                else startNextQuestion();
+            } catch {
+                if (id === attempt) errorBox.textContent = '파일을 내려받아 브라우저에서 열어 주세요.';
+            } finally {
+                if (id === attempt) submitBtn.disabled = false;
+            }
+        };
+        function teacherHint() {
+            showFeedback('정답을 채웠습니다. 답을 바꾸거나 <strong>[정답확인]</strong>을 눌러 주세요.', 'info');
+        }
+        const POEM_LINES = [
+            "밤사이 눈이 내려 새하얀 들길",
+            "그 누가 이 길 따라 어디로 갔나",
+            "눈 위에 나란히 예쁜 발자국",
+            "예쁜 발자국 이른 아침 그 누가 어딜 갔을까"
+        ];
+
+        // 게임 상태 변수들
+        let wordsData = [];        // 모든 어절 객체 배열: { id, line, text, solved }
+        let gameState = 'IDLE';    // IDLE(시작전), MEMORIZE(외우기), QUIZ(문제풀이), FINISHED(완료)
+        let currentTarget = null;  // 현재 출제된 어절 객체
+        let lastTargetId = null;   // 바로 이전에 출제되었던 어절 ID (연속 출제 방지용)
+        let lastLineIndex = null;  // 바로 이전에 출제되었던 행 번호 (다른 행 우선 출제용)
+
+        // 스톱워치 변수
+        let startTime = 0;
+        let timerInterval = null;
+
+        /**
+         * 초기화: 어절 데이터 생성 및 UI 세팅
+         */
+        function initPoemData() {
+            wordsData = [];
+            let idCounter = 0;
+            POEM_LINES.forEach((lineStr, lineIdx) => {
+                const words = lineStr.split(' ');
+                words.forEach(word => {
+                    wordsData.push({
+                        id: idCounter++,
+                        line: lineIdx,
+                        text: word,
+                        solved: false
+                    });
+                });
+            });
+
+            document.getElementById('progress-current').textContent = '0';
+            document.getElementById('progress-total').textContent = wordsData.length;
+            renderPoem();
+        }
+
+        /**
+         * 화면에 눈 내리는 애니메이션 요소 생성
+         */
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const snowChars = ['❄', '•', '·', '❅'];
+            const count = 25;
+
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = snowChars[Math.floor(Math.random() * snowChars.length)];
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                flake.style.animationDuration = (Math.random() * 6 + 6) + 's';
+                flake.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(flake);
+            }
+        }
+
+        /**
+         * 스톱워치 시작 및 포맷팅
+         */
+        function startStopwatch() {
+            startTime = Date.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                document.getElementById('stopwatch').textContent = formatTime(elapsed);
+            }, 100);
+        }
+
+        function stopStopwatch() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const tenths = Math.floor((ms % 1000) / 100);
+            return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+        }
+
+        /**
+         * 상단 피드백 배너 표시
+         */
+        function showFeedback(message, type = 'info') {
+            const banner = document.getElementById('feedback-banner');
+            banner.classList.remove('hidden', 'bg-sky-50', 'text-sky-800', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800');
+            
+            if (type === 'success') {
+                banner.classList.add('bg-emerald-50', 'text-emerald-800');
+            } else if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'text-rose-800');
+            } else {
+                banner.classList.add('bg-sky-50', 'text-sky-800');
+            }
+            banner.innerHTML = message;
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback-banner').classList.add('hidden');
+        }
+
+        /**
+         * 동시 본문 렌더링
+         */
+        function renderPoem() {
+            const container = document.getElementById('poem-container');
+            container.innerHTML = '';
+
+            // 행별로 묶어서 렌더링
+            POEM_LINES.forEach((_, lineIdx) => {
+                const lineDiv = document.createElement('div');
+                lineDiv.className = 'flex flex-wrap items-center justify-start gap-x-2.5 sm:gap-x-3 gap-y-2';
+
+                const lineWords = wordsData.filter(w => w.line === lineIdx);
+                lineWords.forEach(wordObj => {
+                    if (gameState === 'QUIZ' && currentTarget && wordObj.id === currentTarget.id) {
+                        // 현재 출제된 빈칸 입력 필드
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.addEventListener('input', () => {
+                            if (input.hasAttribute('aria-invalid')) {
+                                input.removeAttribute('aria-invalid');
+                                hideFeedback();
+                            }
+                        });
+                        if (teacherMode) input.value = wordObj.text;
+                        input.id = 'answer-input';
+                        input.className = 'active-input';
+                        // 글자 수에 맞춰 적절한 너비 지정 (힌트가 너무 과하지 않게 최소 너비 보장)
+                        const widthCh = Math.max(wordObj.text.length * 1.9, 4.5);
+                        input.style.width = `${widthCh}ch`;
+                        input.setAttribute('autocomplete', 'off');
+                        input.setAttribute('aria-label', '빈칸 정답 입력');
+                        input.addEventListener('keydown', (e) => {
+                            if (!e.isComposing && !e.repeat && e.key === 'Enter') {
+                                checkAnswer();
+                            }
+                        });
+                        lineDiv.appendChild(input);
+                    } else if (wordObj.solved) {
+                        // 정답을 맞힌 어절은 '빈칸 안에 정답이 존재하는 형태'로 유지
+                        const span = document.createElement('span');
+                        span.className = 'solved-word';
+                        span.textContent = wordObj.text;
+                        lineDiv.appendChild(span);
+                    } else {
+                        // 일반 텍스트 (외우기 상태이거나 아직 출제되지 않은 어절)
+                        const span = document.createElement('span');
+                        span.className = 'inline-block py-0.5 px-1 rounded text-slate-800';
+                        span.textContent = wordObj.text;
+                        lineDiv.appendChild(span);
+                    }
+                });
+
+                container.appendChild(lineDiv);
+            });
+
+            // 문제풀이 상태일 경우 입력창에 자동 포커스
+            if (gameState === 'QUIZ') {
+                setTimeout(() => {
+                    const input = document.getElementById('answer-input');
+                    if (input && !dialog.open) { input.focus(); if (teacherMode) input.select(); }
+                }, 50);
+            }
+        }
+
+        /**
+         * 게임 시작 버튼 클릭
+         */
+        function startGame() {
+            gameState = 'MEMORIZE';
+            startStopwatch();
+            if (teacherMode) return startNextQuestion();
+            updateButtons();
+            showFeedback('시를 꼼꼼히 외운 뒤, 준비가 되면 <strong>[문제풀기]</strong> 버튼을 눌러주세요!', 'info');
+            renderPoem();
+        }
+
+        /**
+         * 다음 문제 출제 로직
+         * 규칙:
+         * 1. 이미 맞힌(solved) 어절 제외
+         * 2. 직전에 출제/틀렸던 어절과 똑같은 어절 연속 출제 방지
+         * 3. 웬만하면 직전과 다른 행(line)에서 출제
+         */
+        function startNextQuestion() {
+            const unsolved = wordsData.filter(w => !w.solved);
+            if (unsolved.length === 0) {
+                finishGame();
+                return;
+            }
+
+            let candidates = unsolved;
+
+            // 1. 직전 문제와 똑같은 문제가 연속으로 출제되지 않도록 필터링 (남은 문제가 2개 이상일 때)
+            if (unsolved.length > 1 && lastTargetId !== null) {
+                candidates = candidates.filter(w => w.id !== lastTargetId);
+            }
+
+            // 2. 웬만하면 다른 행에 있는 어절을 우선 선택
+            if (lastLineIndex !== null) {
+                const diffLineCandidates = candidates.filter(w => w.line !== lastLineIndex);
+                if (diffLineCandidates.length > 0) {
+                    candidates = diffLineCandidates;
+                }
+            }
+
+            // 후보 중 무작위 선택
+            currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
+            gameState = 'QUIZ';
+
+            updateButtons();
+            if (teacherMode) teacherHint();
+            else showFeedback('빈칸에 들어갈 알맞은 어절을 입력하고 <strong>[정답확인]</strong>을 눌러주세요!', 'info');
+            renderPoem();
+        }
+
+        /**
+         * 정답 확인 로직
+         */
+        function checkAnswer() {
+            const input = document.getElementById('answer-input');
+            if (!input || !currentTarget) return;
+
+            const userAnswer = input.value.trim();
+            if (!userAnswer) {
+                showFeedback('빈칸에 단어를 입력해 주세요! 😊', 'error');
+                input.focus();
+                return;
+            }
+
+            if (userAnswer === currentTarget.text) {
+                // 정답 처리
+                currentTarget.solved = true;
+                lastTargetId = currentTarget.id;
+                lastLineIndex = currentTarget.line;
+                currentTarget = null;
+
+                // 진행률 업데이트
+                const solvedCount = wordsData.filter(w => w.solved).length;
+                document.getElementById('progress-current').textContent = solvedCount;
+
+                // 모든 문제를 다 풀었는지 확인
+                if (solvedCount === wordsData.length) {
+                    finishGame();
+                } else if (teacherMode) {
+                    startNextQuestion();
+                    showFeedback('<strong>정답입니다!</strong> 다음 답도 수정할 수 있어요.', 'success');
+                } else {
+                    gameState = 'MEMORIZE';
+                    updateButtons();
+                    renderPoem();
+                    showFeedback('<strong>정답입니다!</strong> 🎉 계속 도전하려면 <strong>[문제풀기]</strong> 버튼을 눌러주세요.', 'success');
+                }
+            } else {
+                input.setAttribute('aria-invalid','true');
+                showFeedback('✗ 틀렸습니다.', 'error');
+                input.focus();
+                input.select();
+            }
+        }
+
+        const evaluationPage = document.getElementById('evaluation');
+        const area = document.getElementById('auto-evaluation-act-1797896940386');
+        const victory = document.getElementById('victory-modal');
+        victory.addEventListener('cancel', event => event.preventDefault());
+        let victoryTimer;
+
+        function showAutoEvaluation() {
+            if (gameState !== 'FINISHED' || !wordsData.length || !wordsData.every(w => w.solved)) return;
+            document.querySelector('main').hidden = true;
+            evaluationPage.hidden = false;
+            area.hidden = false;
+            area.replaceChildren(document.getElementById('evaluation-frame').content.cloneNode(true));
+            window.scrollTo(0,0);
+            victory.showModal();
+            victoryTimer = setTimeout(() => {
+                victory.close();
+                document.getElementById('evaluation-title').focus({preventScroll:true});
+            }, 2000);
+        }
+
+        function finishGame() {
+            if (gameState === 'FINISHED' || !wordsData.length || !wordsData.every(w => w.solved)) return;
+            stopStopwatch();
+            gameState = 'FINISHED';
+            currentTarget = null;
+            document.getElementById('final-time').textContent = document.getElementById('stopwatch').textContent;
+            showAutoEvaluation();
+        }
+
+        /**
+         * 게임 상태에 따라 하단 버튼 표시 전환
+         */
+        function updateButtons() {
+            const btnStart = document.getElementById('btn-start');
+            const btnQuiz = document.getElementById('btn-quiz');
+            const btnCheck = document.getElementById('btn-check');
+            const btnRestart = document.getElementById('btn-restart');
+
+            btnStart.classList.add('hidden');
+            btnQuiz.classList.add('hidden');
+            btnCheck.classList.add('hidden');
+            btnRestart.classList.add('hidden');
+
+            if (gameState === 'IDLE') {
+                btnStart.classList.remove('hidden');
+            } else if (gameState === 'MEMORIZE') {
+                btnQuiz.classList.remove('hidden');
+            } else if (gameState === 'QUIZ') {
+                btnCheck.classList.remove('hidden');
+            } else if (gameState === 'FINISHED') {
+                btnRestart.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * 게임 초기화
+         */
+        function resetGame() {
+            stopStopwatch();
+            gameState = 'IDLE';
+            currentTarget = null;
+            lastTargetId = null;
+            lastLineIndex = null;
+            document.getElementById('stopwatch').textContent = '00:00.0';
+            hideFeedback();
+            initPoemData();
+            updateButtons();
+        }
+
+        function closeModalAndReset() {
+            clearTimeout(victoryTimer);
+            if (victory.open) victory.close();
+            area.replaceChildren();
+            area.hidden = evaluationPage.hidden = true;
+            document.querySelector('main').hidden = false;
+            window.scrollTo(0,0);
+            resetGame();
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = function() {
+            createSnowflakes();
+            initPoemData();
+            updateButtons();
+        };
+    </script>
+</body>
+</html>
