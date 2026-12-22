@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수학 2-2 · 6단원 7차시 활동지 답안 제출</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #fbf8f1;
+      --ink: #1f2937;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --wrong: #dc2626;
+      --wrong-bg: #fef2f2;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(251, 191, 36, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(59, 130, 246, 0.13), transparent 38%),
+        var(--bg-paper);
+      color: var(--ink);
+    }
+
+    .hand {
+      font-family: 'Gaegu', 'Noto Sans KR', cursive;
+    }
+
+    /* 숫자 스피너 방지 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .answer-line {
+      border: none;
+      border-bottom: 2.5px solid #334155;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 6px 6px 0 0;
+      padding: 4px 10px;
+      font-weight: 700;
+      color: #0f172a;
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+    }
+    .answer-line:focus {
+      outline: none;
+      border-bottom-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 4px 12px -6px rgba(37, 99, 235, 0.45);
+    }
+
+    .question-card {
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .question-card.is-wrong {
+      border-color: var(--wrong);
+      background: linear-gradient(180deg, #ffffff 0%, var(--wrong-bg) 100%);
+      box-shadow: 0 10px 26px -12px rgba(220, 38, 38, 0.28);
+    }
+    .question-card.is-ok {
+      border-color: #6ee7b7;
+    }
+
+    .field-wrong {
+      border-color: var(--wrong) !important;
+      background-color: #fef2f2 !important;
+      color: #991b1b !important;
+    }
+    .field-ok {
+      border-color: #10b981 !important;
+      background-color: #ecfdf5 !important;
+    }
+
+    .locker-input {
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: #ffffff;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .locker-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .question-card { box-shadow: none; break-inside: avoid; }
+    }
+  
+    .rules,.choices {display:grid;gap:12px;word-break:keep-all;font-size:18px;font-weight:700}
+    .rules p,.choices label {background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin:0;line-height:1.8}
+    .rules select,.rules input {width:6em;border:2px solid #818cf8;border-radius:10px;background:white;padding:6px;text-align:center;font:inherit}
+    .choices label {display:flex;align-items:center;gap:10px;cursor:pointer}
+    .choices input {width:20px;height:20px;flex:none;accent-color:#4338ca}
+    .choices label:has(:checked) {background:#eef2ff;border-color:#4338ca;color:#3730a3}
+    .rules small {display:inline-block;color:#4338ca}
+    h2 strong {color:#be123c;text-decoration:underline;text-underline-offset:4px}
+    .hidden {display:none}
+  
+    .teacherBar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:0 auto 12px;max-width:56rem}
+    .teacherBar button,#loginBox button{padding:10px 16px;border-radius:12px;font-weight:700;cursor:pointer;background:#263456;color:white}
+    #teacher[aria-pressed=true]{background:#9f1239}
+    #loginBox{margin:auto;padding:24px;border:0;border-radius:20px;width:min(90vw,340px);color:#172554;background:white}
+    #loginBox::backdrop{background:#0f172a88}
+    #loginBox input{display:block;margin:12px 0;width:100%;box-sizing:border-box;padding:10px;border:2px solid #64748b;border-radius:10px;font-size:20px;letter-spacing:.3em}
+    #loginBox #cancelLogin{background:#e2e8f0;color:#334155}
+    #loginError{color:#b91c1c;margin-bottom:12px}
+    @media print{.teacherBar,#loginBox{display:none!important}}
+  
+    [hidden]{display:none!important}
+    #success{margin:auto;border:none;border-radius:24px;padding:32px;text-align:center;color:#172554;background:white;box-shadow:0 16px 60px #17255433}
+    #success::backdrop{background:#0f172a88}
+    #success b{display:block;font-size:24px;margin-bottom:8px}
+    #evaluation h1{font-size:28px;font-weight:900;color:#172554}
+    #backSheet{padding:10px 14px;background:#e0e7ff;border-radius:12px;color:#312e81;font-weight:bold;cursor:pointer}
+  </style>
+</head>
+<body class="min-h-screen py-6 px-3 sm:px-6 lg:px-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="teacherBar"><span id="mode" role="status"></span><button type="button" id="teacher" aria-pressed="false">교사 로그인</button></div>
+    <dialog id="loginBox" aria-labelledby="loginLabel">
+      <form id="loginForm" autocomplete="off">
+        <label id="loginLabel" for="pin"><strong>교사 비밀번호</strong></label>
+        <input type="password" id="pin" autofocus required inputmode="numeric" autocomplete="off" aria-describedby="loginError">
+        <p id="loginError" role="alert"></p>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelLogin">취소</button><button type="submit" id="loginSubmit">로그인</button></div>
+      </form>
+    </dialog>
+    <!-- 상단 헤더 -->
+    <main id="sheet" class="space-y-6">
+    <header class="bg-white border-2 border-slate-900 rounded-3xl p-5 sm:p-7 shadow-[0_8px_0_#0f172a]">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-dashed border-slate-300">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-rose-500 text-white font-black text-sm tracking-tight">
+            6. 규칙 찾기
+          </span>
+          <span class="text-sm sm:text-base font-bold text-slate-700">
+            수학 [7차시] 생활에서 규칙을 찾아볼까요
+          </span>
+        </div>
+        <span class="text-xs sm:text-sm text-slate-500 font-medium">
+          교과서 142-143쪽 / 수익 94-95쪽
+        </span>
+      </div>
+
+      <div class="mt-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            종이 활동지 답안 입력 &amp; 제출
+          </h1>
+          <p class="text-sm text-slate-600 mt-1">
+            종이 활동지에 푼 답을 아래 입력란에 옮겨 적은 뒤 <strong>정답 확인</strong>을 눌러 주세요. (틀린 문항만 표시되며 정답은 공개되지 않습니다.)
+          </p>
+        </div>
+
+        <!-- 학년/반/번/이름 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 shrink-0">
+          <label class="flex items-center gap-1 text-sm font-bold text-slate-700">
+            <input id="stu-grade" type="text" inputmode="numeric" maxlength="2" class="w-10 text-center bg-white border border-slate-300 rounded-lg py-1 font-bold" />
+            <span>학년</span>
+          </label>
+          <label class="flex items-center gap-1 text-sm font-bold text-slate-700">
+            <input id="stu-class" type="text" inputmode="numeric" maxlength="2" class="w-10 text-center bg-white border border-slate-300 rounded-lg py-1 font-bold" />
+            <span>반</span>
+          </label>
+          <label class="flex items-center gap-1 text-sm font-bold text-slate-700">
+            <input id="stu-num" type="text" inputmode="numeric" maxlength="2" class="w-10 text-center bg-white border border-slate-300 rounded-lg py-1 font-bold" />
+            <span>번</span>
+          </label>
+          <label class="flex items-center gap-1 text-sm font-bold text-slate-700 col-span-2 sm:col-span-1">
+            <span>이름:</span>
+            <input id="stu-name" type="text" class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold" />
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <form autocomplete="off" id="worksheet-form" class="space-y-6" novalidate>
+      <!-- 1번 문항 -->
+      <section id="card-q1" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            1. 무늬에서 규칙을 찾아 써 보세요.
+          </h2>
+          <span id="badge-q1" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <!-- SVG 무늬 재구성 (가로 2칸 + 세로 2칸 구성의 규칙 사각형 반복) -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 sm:p-4 mb-5 overflow-hidden">
+          <svg id="svg-pattern-q1" viewBox="0 0 840 240" class="w-full h-auto rounded-xl" role="img" aria-label="사각형 타일 무늬">
+            <rect x="0" y="0" width="840" height="240" fill="#fbd092" />
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <span>규칙 사각형이</span>
+          <input
+            id="q1-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            aria-label="1번 정답"
+            class="answer-line w-20 text-center text-xl"
+          />
+          <span>개씩 가로, 세로로 반복됩니다.</span>
+        </div>
+      </section>
+
+      <!-- 2번 문항 -->
+      <section id="card-q2" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            2. 달력에서 규칙을 찾아 써 보세요.
+          </h2>
+          <span id="badge-q2" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <!-- 달력 표 -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-300 mb-5">
+          <table class="w-full text-center border-collapse text-sm sm:text-base font-bold">
+            <thead>
+              <tr class="bg-sky-100 text-slate-900">
+                <th class="py-2.5 px-2 border border-slate-300 text-rose-600">일</th>
+                <th class="py-2.5 px-2 border border-slate-300">월</th>
+                <th class="py-2.5 px-2 border border-slate-300">화</th>
+                <th class="py-2.5 px-2 border border-slate-300">수</th>
+                <th class="py-2.5 px-2 border border-slate-300">목</th>
+                <th class="py-2.5 px-2 border border-slate-300">금</th>
+                <th class="py-2.5 px-2 border border-slate-300 text-blue-600">토</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white">
+              <tr>
+                <td class="py-2 border border-slate-300 text-rose-600"></td>
+                <td class="py-2 border border-slate-300">1</td>
+                <td class="py-2 border border-slate-300">2</td>
+                <td class="py-2 border border-slate-300">3</td>
+                <td class="py-2 border border-slate-300">4</td>
+                <td class="py-2 border border-slate-300">5</td>
+                <td class="py-2 border border-slate-300 text-blue-600">6</td>
+              </tr>
+              <tr>
+                <td class="py-2 border border-slate-300 text-rose-600">7</td>
+                <td class="py-2 border border-slate-300">8</td>
+                <td class="py-2 border border-slate-300">9</td>
+                <td class="py-2 border border-slate-300">10</td>
+                <td class="py-2 border border-slate-300">11</td>
+                <td class="py-2 border border-slate-300">12</td>
+                <td class="py-2 border border-slate-300 text-blue-600">13</td>
+              </tr>
+              <tr>
+                <td class="py-2 border border-slate-300 text-rose-600">14</td>
+                <td class="py-2 border border-slate-300">15</td>
+                <td class="py-2 border border-slate-300">16</td>
+                <td class="py-2 border border-slate-300">17</td>
+                <td class="py-2 border border-slate-300">18</td>
+                <td class="py-2 border border-slate-300">19</td>
+                <td class="py-2 border border-slate-300 text-blue-600">20</td>
+              </tr>
+              <tr>
+                <td class="py-2 border border-slate-300 text-rose-600">21</td>
+                <td class="py-2 border border-slate-300">22</td>
+                <td class="py-2 border border-slate-300">23</td>
+                <td class="py-2 border border-slate-300">24</td>
+                <td class="py-2 border border-slate-300">25</td>
+                <td class="py-2 border border-slate-300">26</td>
+                <td class="py-2 border border-slate-300 text-blue-600">27</td>
+              </tr>
+              <tr>
+                <td class="py-2 border border-slate-300 text-rose-600">28</td>
+                <td class="py-2 border border-slate-300">29</td>
+                <td class="py-2 border border-slate-300">30</td>
+                <td class="py-2 border border-slate-300">31</td>
+                <td class="py-2 border border-slate-300"></td>
+                <td class="py-2 border border-slate-300"></td>
+                <td class="py-2 border border-slate-300 text-blue-600"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-base sm:text-lg font-bold text-slate-800">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>• 일요일은</span>
+            <input
+              id="q2-sun"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="2번 일요일 반복 주기"
+              class="answer-line w-20 text-center text-xl"
+            />
+            <span>일마다 반복됩니다.</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span>• 모든 요일은</span>
+            <input
+              id="q2-all"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="2번 모든 요일 반복 주기"
+              class="answer-line w-20 text-center text-xl"
+            />
+            <span>일마다 반복됩니다.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3번 문항 -->
+      <section id="card-q3" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            3. 무늬를 보고 두 문장을 모두 완성해 보세요.
+          </h2>
+          <span id="badge-q3" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <!-- SVG 원 무늬 재구성 -->
+        <div class="bg-sky-200/80 border border-sky-300 rounded-2xl p-4 sm:p-5 mb-5">
+          <svg id="svg-dots-q3" viewBox="0 0 760 260" class="w-full h-auto" role="img" aria-label="흰색 원과 파란색 원이 번갈아 나타나는 무늬"></svg>
+        </div>
+
+        <div class="rules">
+          <p><select id="color1" aria-label="1번째 원의 색"><option value="">선택</option><option>흰색</option><option>파란색</option></select> 원과 <select id="color2" aria-label="2번째 원의 색"><option value="">선택</option><option>흰색</option><option>파란색</option></select> 원이 번갈아 반복됩니다.</p>
+          <p><input id="q3-input" aria-label="같은 색의 원이 반복되는 방향" aria-describedby="hint3" autocomplete="off" placeholder="ㄷㄱㅅ"> 방향으로 같은 색의 원이 반복됩니다. <small id="hint3">초성 힌트 ㄷㄱㅅ</small></p>
+        </div>
+      </section>
+
+      <!-- 4번 문항 -->
+      <section id="card-q4" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            4. 컴퓨터 자판에서 위로 한 칸씩 올라갈 때 수의 규칙에 <strong>맞지 않는 것</strong>을 하나 고르세요.
+          </h2>
+          <span id="badge-q4" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <!-- SVG 키패드 재구성 -->
+        <div class="flex justify-center mb-5">
+          <svg viewBox="0 0 330 330" class="w-64 sm:w-72 h-auto rounded-2xl shadow-inner border border-slate-300 bg-slate-200 p-2" role="img" aria-label="컴퓨터 숫자 키패드">
+            <g font-family="Noto Sans KR, sans-serif">
+              <!-- Row 1: 7, 8, 9 -->
+              <rect x="10" y="10" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="24" y="45" font-size="28" font-weight="800" fill="#0f172a">7</text>
+              <text x="24" y="72" font-size="14" font-style="italic" fill="#334155">Home</text>
+
+              <rect x="116" y="10" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="130" y="45" font-size="28" font-weight="800" fill="#0f172a">8</text>
+              <text x="130" y="74" font-size="20" fill="#334155">↑</text>
+
+              <rect x="222" y="10" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="236" y="45" font-size="28" font-weight="800" fill="#0f172a">9</text>
+              <text x="236" y="72" font-size="14" font-style="italic" fill="#334155">Pg Up</text>
+
+              <!-- Row 2: 4, 5, 6 -->
+              <rect x="10" y="116" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="24" y="151" font-size="28" font-weight="800" fill="#0f172a">4</text>
+              <text x="24" y="180" font-size="20" fill="#334155">←</text>
+
+              <rect x="116" y="116" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="130" y="151" font-size="28" font-weight="800" fill="#0f172a">5</text>
+
+              <rect x="222" y="116" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="236" y="151" font-size="28" font-weight="800" fill="#0f172a">6</text>
+              <text x="236" y="180" font-size="20" fill="#334155">→</text>
+
+              <!-- Row 3: 1, 2, 3 -->
+              <rect x="10" y="222" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="24" y="257" font-size="28" font-weight="800" fill="#0f172a">1</text>
+              <text x="24" y="284" font-size="14" font-style="italic" fill="#334155">End</text>
+
+              <rect x="116" y="222" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="130" y="257" font-size="28" font-weight="800" fill="#0f172a">2</text>
+              <text x="130" y="286" font-size="20" fill="#334155">↓</text>
+
+              <rect x="222" y="222" width="98" height="98" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+              <text x="236" y="257" font-size="28" font-weight="800" fill="#0f172a">3</text>
+              <text x="236" y="284" font-size="14" font-style="italic" fill="#334155">Pg Dn</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="choices" role="radiogroup" aria-label="4번 보기">
+          <label><input type="radio" name="q4" value="1">1. 수가 3씩 커집니다.</label>
+          <label><input type="radio" name="q4" value="2">2. 수가 3씩 늘어납니다.</label>
+          <label><input type="radio" name="q4" value="3">3. 아래 수에 3을 더한 수가 됩니다.</label>
+          <label><input type="radio" name="q4" value="4">4. 수가 3씩 작아집니다.</label>
+        </div>
+      </section>
+
+      <!-- 5번 문항 -->
+      <section id="card-q5" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            5. 배 출발 시간표의 규칙에 <strong>맞지 않는 것</strong>을 하나 고르세요.
+          </h2>
+          <span id="badge-q5" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <div class="max-w-xs mx-auto overflow-hidden rounded-2xl border border-slate-300 mb-5">
+          <table class="w-full text-center border-collapse font-bold">
+            <thead>
+              <tr class="bg-indigo-100 text-slate-900">
+                <th class="py-2.5 border-b border-slate-300">출발 시각</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-slate-200 text-base sm:text-lg">
+              <tr class="py-2"><td class="py-2">6:30</td></tr>
+              <tr class="py-2"><td class="py-2">7:30</td></tr>
+              <tr class="py-2"><td class="py-2">8:30</td></tr>
+              <tr class="py-2"><td class="py-2">9:30</td></tr>
+              <tr class="py-2"><td class="py-2">10:30</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="choices" role="radiogroup" aria-label="5번 보기">
+          <label><input type="radio" name="q5" value="1">1. 배는 1시간마다 출발합니다.</label>
+          <label><input type="radio" name="q5" value="2">2. 배는 30분마다 출발합니다.</label>
+          <label><input type="radio" name="q5" value="3">3. 배는 60분 간격으로 출발합니다.</label>
+          <label><input type="radio" name="q5" value="4">4. 배는 매시 30분에 출발합니다.</label>
+        </div>
+      </section>
+
+      <!-- 6번 문항 -->
+      <section id="card-q6" class="question-card p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            6. 사물함 번호에 있는 규칙을 찾아 빈칸에 알맞은 수를 써넣으세요.
+          </h2>
+          <span id="badge-q6" class="hidden px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 border border-red-300 shrink-0">
+            틀림
+          </span>
+        </div>
+
+        <!-- 사물함 1~20 격자 (빈칸: 9, 12, 15, 19) -->
+        <div class="bg-sky-100/80 border-2 border-sky-300 rounded-2xl p-3 sm:p-5">
+          <div id="locker-grid" class="grid grid-cols-5 gap-2 sm:gap-3"></div>
+        </div>
+      </section>
+
+      <!-- 제출 / 초기화 버튼 -->
+      <div class="no-print flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 pb-10">
+        <button
+          type="submit"
+          class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:translate-y-0.5 text-white font-black text-lg shadow-[0_6px_0_#1e40af] transition cursor-pointer"
+        >
+          정답 확인
+        </button>
+        <button
+          type="button"
+          id="btn-reset"
+          class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 active:translate-y-0.5 text-slate-700 font-bold text-base border-2 border-slate-300 transition cursor-pointer"
+        >
+          다시 입력하기
+        </button>
+      </div>
+    </form>
+    </main>
+  </div>
+  <main hidden id="evaluation" style="max-width:1050px;margin:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 tabindex="-1" id="evalHeading">자동평가</h1>
+      <button type="button" id="backSheet">활동지로 돌아가기</button>
+    </div>
+    <!-- 자동평가: 생활규칙활동지 -->
+    <div id="auto-evaluation-act-1797896873362" hidden style="margin:24px auto;max-width:1050px;"></div>
+    <template id="frameSource">
+      <iframe title="과제 참여 여부 확인하기"
+        src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797896873362"
+        loading="lazy"
+        style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </template>
+  </main>
+  <dialog id="success" aria-labelledby="passTitle"><b id="passTitle">모두 맞혔어요!</b>자동평가에서 과제 참여를 확인해 주세요.</dialog>
+  <script>
+    (function () {
+      // 1번 SVG 타일 무늬 생성 (가로/세로 2개씩 묶인 규칙 사각형 반복)
+      const svgTile = document.getElementById('svg-pattern-q1');
+      const cols = 6;
+      const rows = 3;
+      const tileW = 840 / cols;
+      const tileH = 240 / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * tileW;
+          const y = r * tileH;
+          const isHorizontalPair = (r + c) % 2 === 0;
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const outer = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          outer.setAttribute('x', x);
+          outer.setAttribute('y', y);
+          outer.setAttribute('width', tileW);
+          outer.setAttribute('height', tileH);
+          outer.setAttribute('fill', '#fbd092');
+          outer.setAttribute('stroke', '#c28848');
+          outer.setAttribute('stroke-width', '2');
+          g.appendChild(outer);
+
+          const divider = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          if (isHorizontalPair) {
+            divider.setAttribute('x1', x);
+            divider.setAttribute('y1', y + tileH / 2);
+            divider.setAttribute('x2', x + tileW);
+            divider.setAttribute('y2', y + tileH / 2);
+          } else {
+            divider.setAttribute('x1', x + tileW / 2);
+            divider.setAttribute('y1', y);
+            divider.setAttribute('x2', x + tileW / 2);
+            divider.setAttribute('y2', y + tileH);
+          }
+          divider.setAttribute('stroke', '#c28848');
+          divider.setAttribute('stroke-width', '2');
+          g.appendChild(divider);
+          svgTile.appendChild(g);
+        }
+      }
+
+      // 3번 SVG 원 무늬 생성 (4행 x 8열, 행마다 시작 색 교대)
+      const svgDots = document.getElementById('svg-dots-q3');
+      const dotRows = 4;
+      const dotCols = 8;
+      for (let r = 0; r < dotRows; r++) {
+        for (let c = 0; c < dotCols; c++) {
+          const isWhite = (r + c) % 2 === 0;
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', 52 + c * 93.5);
+          circle.setAttribute('cy', 36 + r * 62);
+          circle.setAttribute('r', 22);
+          circle.setAttribute('fill', isWhite ? '#ffffff' : '#0ea5e9');
+          circle.setAttribute('stroke', isWhite ? '#bae6fd' : '#0284c7');
+          circle.setAttribute('stroke-width', '2.5');
+          svgDots.appendChild(circle);
+        }
+      }
+
+      // 6번 사물함 격자 생성 (빈칸: 9, 12, 15, 19)
+      const lockerGrid = document.getElementById('locker-grid');
+      const missingNumbers = new Set([9, 12, 15, 19]);
+
+      for (let n = 1; n <= 20; n++) {
+        const cell = document.createElement('div');
+        cell.className = 'aspect-square bg-sky-200/90 border-2 border-sky-400 rounded-xl p-1.5 sm:p-2 flex items-center gap-1.5 shadow-sm';
+
+        // 작은 손잡이 장식
+        const handle = document.createElement('div');
+        handle.className = 'w-1.5 sm:w-2 h-6 sm:h-8 rounded-sm bg-slate-100 border border-slate-400 shrink-0';
+        cell.appendChild(handle);
+
+        if (missingNumbers.has(n)) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.inputMode = 'numeric';
+          input.autocomplete = 'off';
+          input.dataset.lockerExpected = String(n);
+          input.setAttribute('aria-label', `사물함 ${n}번 빈칸`);
+          input.className = 'locker-input';
+          cell.appendChild(input);
+        } else {
+          const box = document.createElement('div');
+          box.className = 'w-full h-full bg-white rounded-lg border border-sky-300 flex items-center justify-center text-xl sm:text-2xl font-black text-slate-900 select-none';
+          box.textContent = String(n);
+          cell.appendChild(box);
+        }
+        lockerGrid.appendChild(cell);
+      }
+
+      // 공백 제거 정규화 헬퍼
+      function normalizeText(val) {
+        return String(val || '').replace(/\s+/g, '').trim();
+      }
+
+      // 정답 판정 로직 (파일의 [정답] 기준, 띄어쓰기 무시, 순서 무관 규칙 반영)
+      function checkQ1() {
+        return normalizeText(document.getElementById('q1-input').value) === '2';
+      }
+
+      function checkQ2() {
+        const sunVal = normalizeText(document.getElementById('q2-sun').value);
+        const allVal = normalizeText(document.getElementById('q2-all').value);
+        // 달력 기준 일요일·모든 요일 반복 주기(7) 및 PDF [정답] 표기(7, 7) 반영
+        return sunVal === '7' && allVal === '7';
+      }
+
+      function checkQ3() {
+        const a = document.getElementById('color1').value;
+        const b = document.getElementById('color2').value;
+        const colors = Boolean(a && b && a !== b);
+        const diagonal = normalizeText(document.getElementById('q3-input').value) === '대각선';
+        return colors && diagonal;
+      }
+      function checkQ4() { return form.elements.q4.value === '4'; }
+      function checkQ5() { return form.elements.q5.value === '2'; }
+
+      function checkQ6() {
+        const inputs = Array.from(lockerGrid.querySelectorAll('input[data-locker-expected]'));
+        return inputs.length===4 && inputs.every(inp=>normalizeText(inp.value)===inp.dataset.lockerExpected);
+      }
+      const form = document.getElementById('worksheet-form');
+      const checks=[checkQ1,checkQ2,checkQ3,checkQ4,checkQ5,checkQ6];
+      function clearResult(){
+        checks.forEach((_,i)=>{
+          byId('card-q'+(i+1)).classList.remove('is-wrong');
+          byId('badge-q'+(i+1)).classList.add('hidden');
+        });
+      }
+      form.addEventListener('submit',e=>{
+        e.preventDefault();
+        if(sheet.hidden) return;
+        clearResult();
+        let first=null;
+        checks.forEach((check,i)=>{
+          if(check())return;
+          const card=byId('card-q'+(i+1));
+          card.classList.add('is-wrong');
+          byId('badge-q'+(i+1)).classList.remove('hidden');
+          if(!first) first=card;
+        });
+        if(first)first.scrollIntoView({behavior:'smooth',block:'start'});
+        else showAutoEvaluation();
+      });
+      const byId = id => document.getElementById(id);
+      const sheet=byId('sheet'), evaluation=byId('evaluation'), success=byId('success');
+      const area=byId('auto-evaluation-act-1797896873362'), originalTitle=document.title;
+      let timer;
+      success.addEventListener('cancel',e=>e.preventDefault());
+      function showAutoEvaluation(){
+        sheet.hidden=true;
+        evaluation.hidden=false;
+        document.title='자동평가';
+        area.hidden=false;
+        area.replaceChildren(byId('frameSource').content.cloneNode(true));
+        window.scrollTo(0,0);
+        success.showModal();
+        timer=setTimeout(()=>{
+          success.close();
+          byId('evalHeading').focus({preventScroll:true});
+        },2000);
+      }
+      function returnToSheet(){
+        clearTimeout(timer);
+        if(success.open)success.close();
+        area.replaceChildren();
+        area.hidden=evaluation.hidden=true;
+        sheet.hidden=false;
+        document.title=originalTitle;
+        window.scrollTo(0,0);
+      }
+      byId('backSheet').addEventListener('click',returnToSheet);
+      const teacher = byId('teacher'), dialog = byId('loginBox'), pin = byId('pin');
+      const reset = byId('btn-reset'), error = byId('loginError');
+      const fields = Array.from(form.querySelectorAll('input,select'));
+      let saved = null, attempt = 0;
+      function fillAnswers() {
+        clearResult();
+        for (const [id,value] of Object.entries({'q1-input':'2','q2-sun':'7','q2-all':'7',color1:'흰색',color2:'파란색','q3-input':'대각선'})) byId(id).value=value;
+        form.elements.q4.value='4';
+        form.elements.q5.value='2';
+        lockerGrid.querySelectorAll('[data-locker-expected]').forEach(el=>el.value=el.dataset.lockerExpected);
+      }
+      function showMode(active) {
+        teacher.textContent=active?'로그아웃':'교사 로그인';
+        teacher.setAttribute('aria-pressed',String(active));
+        byId('mode').textContent=active?'교사 모드 · 답을 바꿀 수 있어요':'';
+        reset.textContent=active?'정답 다시 채우기':'다시 입력하기';
+      }
+      function logout() {
+        if(sheet.hidden) returnToSheet();
+        if (!saved) return;
+        form.reset();
+        fields.forEach((el,i)=>{if(el.type==='radio') el.checked=saved[i]; else el.value=saved[i]});
+        saved=null;
+        clearResult();
+        showMode(false);
+      }
+      reset.addEventListener('click',()=>{
+        if(saved) fillAnswers();
+        else {form.reset();clearResult()}
+      });
+      form.addEventListener('input',e=>{
+        const card=e.target.closest('.question-card');
+        if(card){card.classList.remove('is-wrong');card.querySelector('[id^="badge-"]').classList.add('hidden')}
+      });
+      teacher.addEventListener('click',()=>{
+        if(saved) return logout();
+        attempt++;
+        error.textContent='';
+        pin.value='';
+        byId('loginSubmit').disabled=false;
+        dialog.showModal();
+        pin.focus();
+      });
+      byId('cancelLogin').addEventListener('click',()=>dialog.close());
+      dialog.addEventListener('close',()=>{pin.value='';attempt++});
+      window.addEventListener('pagehide',()=>{attempt++;pin.value='';dialog.close();logout()});
+      byId('loginForm').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const ticket=++attempt;
+        const enc=new TextEncoder();
+        const bytes=enc.encode(pin.value);
+        pin.value='';
+        error.textContent='';
+        byId('loginSubmit').disabled=true;
+        try {
+          const key=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveBits']);
+          const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('86dec14639d753de23d3fc4c34ca0c21'),iterations:300000,hash:'SHA-256'},key,256);
+          if(ticket!==attempt||!dialog.open)return;
+          const hash=Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+          if(hash!=='100f417844c7eb9f94b924b50eb20499d0ebac34849dc28373867ddd03ce8932'){
+            error.textContent='비밀번호가 맞지 않습니다.';
+            pin.focus();
+            return;
+          }
+          saved=fields.map(el=>el.type==='radio'?el.checked:el.value);
+          fillAnswers();
+          showMode(true);
+          dialog.close();
+        } catch {
+          error.textContent='파일을 내려받아 웨일이나 크롬에서 직접 열어 주세요.';
+        } finally {
+          bytes.fill(0);
+          if(ticket===attempt) byId('loginSubmit').disabled=false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
