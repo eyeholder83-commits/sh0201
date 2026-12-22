@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>눈 온 아침 - 동시 퀴즈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 40%, #ffffff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 눈 내리는 배경 애니메이션 */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: #ffffff;
+            text-shadow: 0 0 5px rgba(186, 230, 253, 0.8);
+            user-select: none;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(360deg);
+            }
+        }
+        /* 선 잇기 점 스타일 */
+        .match-dot {
+            transition: transform 0.2s, background-color 0.2s;
+            cursor: pointer;
+        }
+        .match-dot:hover {
+            transform: scale(1.25);
+        }
+        .match-item.selected {
+            ring: 3px solid #3b82f6;
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+        .order-card {
+            transition: all 0.2s ease;
+        }
+        .order-card:active {
+            transform: scale(0.97);
+        }
+    </style>
+<style>
+#teacherBtn,#access button{font-size:14px;font-weight:700;background:#036b99;color:white;padding:9px 16px;border:0;border-radius:22px;cursor:pointer}
+#teacherBtn{position:fixed;right:14px;top:12px;z-index:40;font-size:14px;box-shadow:0 2px 8px #16486a24}
+#teacherBtn.active{background:#334155}
+#access{margin:auto;width:min(340px,90vw);padding:24px;border:0;border-radius:22px;background:white;color:#164866;box-shadow:0 12px 60px #1235}
+#access::backdrop{background:#102d4766}
+#access label{font-size:20px;font-weight:bold}
+#access input{display:block;width:100%;box-sizing:border-box;border:2px solid #bae6fd;border-radius:12px;padding:12px;margin-top:16px;font-size:18px}
+#access p{min-height:28px;font-size:14px;color:#be123c;margin:6px 0}
+#access #dismiss{background:#e0f2fe;color:#075985}
+@media(max-width:620px){body header{padding-top:32px}}
+</style><style>
+[hidden],#custom-modal.hidden,.hidden{display:none!important}
+#evaluation{position:relative;max-width:1050px;margin:36px auto;text-align:center}
+#evaluation h1,#success strong{font-size:28px;font-weight:800;color:#075985}
+#evaluation button{background:white;color:#075985;padding:10px 18px;border-radius:18px;border:1px solid #bae6fd}
+#success{margin:auto;padding:32px;border:0;border-radius:24px;text-align:center;color:#334155;background:white}
+#success::backdrop{background:#102d4777}
+</style></head>
+<body class="relative py-8 px-4 sm:px-6">
+
+<button id="teacherBtn" type="button">교사 로그인</button>
+<dialog id="access" aria-labelledby="loginLabel">
+<form id="teacherForm" autocomplete="off">
+<label id="loginLabel" for="pin">교사 로그인</label>
+<input type="password" id="pin" inputmode="numeric" placeholder="비밀번호" required autocomplete="new-password" autofocus>
+<p id="notice" role="alert"></p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="dismiss">취소</button><button type="submit" id="loginSubmit">로그인</button></div>
+</form></dialog>
+    <div id="snow-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- 메인 컨테이너 -->
+    <div id="quizPage" class="relative z-10 max-w-3xl mx-auto">
+        <!-- 헤더 영역 -->
+        <header class="text-center mb-8">
+            <div class="inline-block bg-white/80 backdrop-blur-sm border-2 border-sky-200 rounded-full px-5 py-1.5 text-sky-700 font-bold text-sm mb-3 shadow-sm">
+                동시와 친해지는 재미있는 10문제
+            </div>
+            <h1 class="title-font text-4xl sm:text-5xl text-slate-800 drop-shadow-sm mb-2">
+                ❄️ 눈 온 아침 퀴즈 ❄️
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base">
+                아래의 동시를 천천히 읽어보고 10개의 문제를 모두 풀어보세요!
+            </p>
+        </header>
+
+        <!-- 동시 지문 카드 -->
+        <section class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-lg border-2 border-sky-200 p-6 sm:p-8 mb-8 relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 text-sky-100 text-8xl select-none pointer-events-none">❄</div>
+            <div class="text-center mb-4 relative z-10">
+                <h2 class="title-font text-2xl sm:text-3xl text-sky-900">눈 온 아침</h2>
+                <p class="text-slate-500 text-sm mt-1">작사: 김종상 / 작곡: 이수인</p>
+            </div>
+            <div class="bg-sky-50/70 rounded-2xl p-5 sm:p-6 text-center space-y-3 text-slate-800 text-lg sm:text-xl leading-relaxed font-medium border border-sky-100 relative z-10">
+                <p>밤사이 눈이 내려 새하얀 들길</p>
+                <p>그 누가 이 길 따라 어디로 갔나</p>
+                <p>눈 위에 나란히 예쁜 발자국</p>
+                <p>예쁜 발자국 이른 아침 그 누가 어딜 갔을까</p>
+            </div>
+        </section>
+
+        <!-- 상단 진행바 및 점수 안내 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-6 sticky top-3 z-30">
+            <div class="flex items-center gap-2">
+                <span class="bg-indigo-100 text-indigo-800 font-bold px-3 py-1 rounded-xl text-sm">총 10문제</span>
+                <span id="score-badge" class="hidden bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-xl text-sm">점수: 0 / 10</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="scrollToBottom()" class="bg-slate-600 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition shadow-sm">
+                    채점하러 가기 ↓
+                </button>
+            </div>
+        </div>
+
+        <!-- 퀴즈 목록 컨테이너 -->
+        <main id="quiz-container" class="space-y-6">
+            <!-- JS로 10문제가 렌더링됩니다 -->
+        </main>
+
+        <!-- 하단 전체 버튼 영역 (문항 및 서로 간 색상 명확히 구분) -->
+        <footer id="action-footer" class="mt-10 bg-white rounded-3xl p-6 shadow-md border-2 border-slate-200 text-center">
+            <p class="text-slate-600 text-sm mb-4">문제를 모두 풀었다면 아래 버튼을 눌러 결과를 확인해 보세요!</p>
+            <div class="flex flex-wrap justify-center gap-3 sm:gap-4">
+                <button onclick="checkAllAnswers()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold px-7 py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-0.5 text-base">
+                    ✓ 전체 정답확인하기
+                </button>
+                <button onclick="resetAllQuizzes()" class="bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-0.5 text-base">
+                    ↺ 전체 다시 풀기
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 커스텀 알림 모달 (alert 대체) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-sky-200 text-center transform transition-all">
+            <div id="modal-icon" class="text-5xl mb-3">🎉</div>
+            <h3 id="modal-title" class="title-font text-2xl text-slate-800 mb-2">결과 확인</h3>
+            <p id="modal-message" class="text-slate-600 mb-6 leading-relaxed"></p>
+            <button onclick="closeModal()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-8 py-3 rounded-2xl shadow-sm transition">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <section id="evaluation" hidden>
+        <h1 tabindex="-1" id="evaluationTitle">자동평가</h1>
+        <!-- 자동평가: 눈온아침 읽기퀴즈 -->
+        <div id="auto-evaluation-act-1797896958874" hidden style="margin:24px auto;max-width:1050px;"></div>
+        <template id="evaluationFrame">
+            <iframe title="과제 참여 여부 확인하기"
+                src="https://eyeholder83-commits.github.io/sh0201/%ED%95%99%EA%B8%89%ED%86%B5%ED%95%A9%EA%B4%80%EB%A6%AC.html?autoActivity=act-1797896958874"
+                loading="lazy"
+                style="display:block;width:100%;height:650px;border:0;border-radius:16px;background:#f8fafc;"
+                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </template>
+        <button type="button" onclick="returnToQuiz()">퀴즈로 돌아가기</button>
+    </section>
+    <dialog id="success" aria-labelledby="successLabel" oncancel="event.preventDefault()">
+        <div style="font-size:44px">🏆</div>
+        <strong id="successLabel">10문제 모두 맞혔어요!</strong>
+        <p>자동평가에서 과제 참여 여부를 확인해 주세요.</p>
+    </dialog>
+    <script>
+        // 배경 눈송이 생성
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const snowChars = ['❄', '❅', '•', '◦'];
+            for (let i = 0; i < 24; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.innerText = snowChars[Math.floor(Math.random() * snowChars.length)];
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                flake.style.opacity = Math.random() * 0.6 + 0.3;
+                flake.style.animationDuration = (Math.random() * 8 + 7) + 's';
+                flake.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(flake);
+            }
+        }
+
+        // 10개의 퀴즈 데이터 정의
+        // 객관식 정답 분포:
+        // Q1(단일): 1번 (index 0)
+        // Q2(단일): 2번 (index 1)
+        // Q4(단일): 3번 (index 2)
+        // Q6(단일): 4번 (index 3)
+        // Q8(복수): 1번, 3번 (index 0, 2)
+        // Q10(복수): 2번, 4번 (index 1, 3)
+        // -> 1, 2, 3, 4번 각각 정확히 2번씩 골고루 분포!
+        const quizData = [
+            {
+                id: 1,
+                type: 'single',
+                badge: '객관식 (정답 1개)',
+                question: '이 동시의 제목으로 알맞은 것은 무엇인가요?',
+                options: ['눈 온 아침', '비 오는 저녁', '눈 내리는 밤', '햇살 가득한 낮'],
+                answer: [0],
+
+            },
+            {
+                id: 2,
+                type: 'single',
+                badge: '객관식 (정답 1개)',
+                question: '이 동시의 작사(글을 쓴 분)와 작곡(곡을 만든 분)으로 바르게 짝지어진 것은?',
+                options: [
+                    '작사: 이수인, 작곡: 김종상',
+                    '작사: 김종상, 작곡: 이수인',
+                    '작사: 윤극영, 작곡: 홍난파',
+                    '작사: 김종상, 작곡: 윤극영'
+                ],
+                answer: [1],
+
+            },
+            {
+                id: 3,
+                type: 'short',
+                badge: '단답식 (띄어쓰기 무관)',
+                question: '“밤사이 눈이 내려 (　　　　　)”에서 괄호 안에 들어갈 말을 동시에서 찾아 써 보세요.',
+                answers: ['새하얀들길'],
+                hint: '두 단어를 이어서 써도 되고 띄어 써도 됩니다. (예: 000 00)',
+
+            },
+            {
+                id: 4,
+                type: 'single',
+                badge: '객관식 (정답 1개)',
+                question: '눈이 내린 들길 위에 남아 있는 것은 무엇인가요?',
+                options: ['떨어진 나뭇잎', '빨간 열매', '예쁜 발자국', '커다란 눈사람'],
+                answer: [2],
+
+            },
+            {
+                id: 5,
+                type: 'matching',
+                badge: 'SVG 선 연결형',
+                question: '동시의 앞부분과 뒷부분이 자연스럽게 이어지도록 왼쪽과 오른쪽의 점을 클릭하여 선으로 연결해 보세요.',
+                leftItems: [
+                    { id: 'L1', text: '밤사이 눈이 내려' },
+                    { id: 'L2', text: '그 누가 이 길 따라' },
+                    { id: 'L3', text: '눈 위에 나란히' }
+                ],
+                rightItems: [
+                    { id: 'R1', text: '어디로 갔나' },
+                    { id: 'R2', text: '예쁜 발자국' },
+                    { id: 'R3', text: '새하얀 들길' }
+                ],
+                // 정답 매칭: L1-R3, L2-R1, L3-R2
+                correctPairs: { 'L1': 'R3', 'L2': 'R1', 'L3': 'R2' },
+
+            },
+            {
+                id: 6,
+                type: 'single',
+                badge: '객관식 (정답 1개)',
+                question: '동시에서 “그 누가 어딜 갔을까” 하고 궁금해한 때는 언제인가요?',
+                options: ['깊은 밤중', '한낮', '늦은 저녁', '이른 아침'],
+                answer: [3],
+
+            },
+            {
+                id: 7,
+                type: 'short',
+                badge: '단답식 (띄어쓰기 무관)',
+                question: '동시에서 발자국이 눈 위에 어떤 모습으로 놓여 있다고 했나요? (3글자)',
+                answers: ['나란히'],
+                hint: '“눈 위에 (　　　) 예쁜 발자국”',
+
+            },
+            {
+                id: 8,
+                type: 'multi',
+                badge: '객관식 (정답 2개)',
+                question: '이 동시에서 실제로 등장하는 낱말을 모두 고르세요. (2개)',
+                options: ['들길', '썰매', '발자국', '장갑'],
+                answer: [0, 2],
+
+            },
+            {
+                id: 9,
+                type: 'ordering',
+                badge: '순서대로 배열하기',
+                question: '동시의 내용을 처음부터 끝까지 차례대로 클릭하여 순서를 완성해 보세요.',
+                // 정답 순서 ID: 0, 1, 2, 3
+                correctOrder: [0, 1, 2, 3],
+                items: [
+                    { id: 2, text: '눈 위에 나란히 예쁜 발자국' },
+                    { id: 0, text: '밤사이 눈이 내려 새하얀 들길' },
+                    { id: 3, text: '예쁜 발자국 이른 아침 그 누가 어딜 갔을까' },
+                    { id: 1, text: '그 누가 이 길 따라 어디로 갔나' }
+                ],
+
+            },
+            {
+                id: 10,
+                type: 'multi',
+                badge: '객관식 (정답 2개)',
+                question: '이 동시의 내용과 어울리는 설명을 모두 고르세요. (2개)',
+                options: [
+                    '밤사이 비가 많이 내려 길이 젖어 있다.',
+                    '눈이 내린 뒤의 아침 풍경을 노래하고 있다.',
+                    '발자국을 남긴 사람이 누구인지 정확히 알고 있다.',
+                    '예쁜 발자국을 보고 그 사람이 어디로 갔는지 궁금해한다.'
+                ],
+                answer: [1, 3],
+
+            }
+        ];
+
+        // 상태 저장 객체
+        const state = {
+            matching: {
+                selectedLeft: null,
+                selectedRight: null,
+                pairs: {} // { L1: R3, ... }
+            },
+            ordering: {
+                selectedOrder: [] // [id, id, ...]
+            }
+        };
+
+        // 퀴즈 렌더링 함수
+        function renderQuizzes() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+
+            quizData.forEach((q, idx) => {
+                const card = document.createElement('div');
+                card.id = `quiz-card-${q.id}`;
+                card.oninput = () => hideFeedback(q.id);
+                card.className = 'bg-white rounded-3xl p-5 sm:p-7 shadow-md border-2 border-slate-100 transition-all duration-300';
+
+                // 상단 헤더 (번호 + 유형 배지)
+                let html = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="bg-sky-600 text-white font-bold px-3.5 py-1 rounded-xl text-sm shadow-xs">
+                            문제 ${q.id}
+                        </span>
+                        <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold px-3 py-1 rounded-full text-xs">
+                            ${q.badge}
+                        </span>
+                    </div>
+                    <h3 class="text-slate-800 font-bold text-lg sm:text-xl leading-snug mb-5">
+                        ${q.question}
+                    </h3>
+                `;
+
+                // 문제 유형별 본문
+                if (q.type === 'single' || q.type === 'multi') {
+                    const inputType = q.type === 'single' ? 'radio' : 'checkbox';
+                    html += `<div class="space-y-2.5">`;
+                    q.options.forEach((opt, i) => {
+                        html += `
+                            <label class="flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 hover:border-sky-300 hover:bg-sky-50/50 cursor-pointer transition select-none">
+                                <input type="${inputType}" name="q${q.id}" value="${i}" class="w-5 h-5 accent-sky-600 cursor-pointer shrink-0">
+                                <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-sm shrink-0">${i + 1}</span>
+                                <span class="text-slate-700 font-medium text-base">${opt}</span>
+                            </label>
+                        `;
+                    });
+                    html += `</div>`;
+                } else if (q.type === 'short') {
+                    html += `
+                        <div class="space-y-2">
+                            <input type="text" id="input-q${q.id}" placeholder="여기에 정답을 입력하세요"
+                                class="w-full p-4 rounded-2xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-lg font-medium text-slate-800 bg-slate-50 focus:bg-white transition">
+                            <p class="text-slate-500 text-xs sm:text-sm pl-1">💡 힌트: ${q.hint}</p>
+                        </div>
+                    `;
+                } else if (q.type === 'matching') {
+                    html += `
+                        <p class="text-xs sm:text-sm text-slate-500 mb-3">※ 왼쪽 항목과 오른쪽 항목의 동그라미(또는 네모칸)를 차례로 눌러 선을 이어보세요.</p>
+                        <div class="relative select-none py-2" id="match-area-${q.id}">
+                            <!-- SVG 선 그리기 레이어 -->
+                            <svg id="match-svg-${q.id}" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+                            <div class="grid grid-cols-2 gap-6 sm:gap-12 relative z-20">
+                                <!-- 왼쪽 열 -->
+                                <div class="space-y-4">
+                                    ${q.leftItems.map(item => `
+                                        <div id="match-item-${item.id}" onclick="handleMatchClick('left', '${item.id}')"
+                                            class="match-item flex items-center justify-between gap-2 bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-3 sm:p-4 cursor-pointer transition hover:border-sky-400">
+                                            <span class="text-slate-800 font-medium text-sm sm:text-base">${item.text}</span>
+                                            <span id="dot-${item.id}" class="match-dot w-4 h-4 rounded-full bg-sky-500 border-2 border-white shadow-sm shrink-0"></span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <!-- 오른쪽 열 -->
+                                <div class="space-y-4">
+                                    ${q.rightItems.map(item => `
+                                        <div id="match-item-${item.id}" onclick="handleMatchClick('right', '${item.id}')"
+                                            class="match-item flex items-center justify-start gap-2 bg-purple-50/80 border-2 border-purple-200 rounded-2xl p-3 sm:p-4 cursor-pointer transition hover:border-purple-400">
+                                            <span id="dot-${item.id}" class="match-dot w-4 h-4 rounded-full bg-purple-500 border-2 border-white shadow-sm shrink-0"></span>
+                                            <span class="text-slate-800 font-medium text-sm sm:text-base">${item.text}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (q.type === 'ordering') {
+                    html += `
+                        <p class="text-xs sm:text-sm text-slate-500 mb-3">※ 아래 보기를 동시 순서대로 하나씩 클릭하세요. 클릭하면 번호가 매겨집니다.</p>
+                        <div class="space-y-2.5" id="order-container-${q.id}">
+                            ${q.items.map(item => `
+                                <button type="button" id="order-btn-${item.id}" onclick="handleOrderClick(${item.id})"
+                                    class="order-card w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-left transition">
+                                    <span id="order-badge-${item.id}" class="w-8 h-8 rounded-full bg-white border-2 border-slate-300 text-slate-400 font-bold flex items-center justify-center text-sm shrink-0">-</span>
+                                    <span class="text-slate-800 font-medium text-base">${item.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                // 각 문항별 개별 버튼 영역 (문항 색상과 명확히 구분)
+                html += `
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="checkSingleQuiz(${q.id})"
+                            class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-xs transition">
+                            ✓ 정답확인하기
+                        </button>
+                        <button type="button" onclick="clearSingleQuiz(${q.id})"
+                            class="bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-xs transition">
+                            ⌫ 지우기
+                        </button>
+                        ${(q.type === 'matching' || q.type === 'ordering') ? `
+                        <button type="button" onclick="undoSingleQuiz(${q.id})"
+                            class="bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-xs transition">
+                            ↩ 취소하기
+                        </button>
+                        ` : ''}
+                    </div>
+                    <div id="feedback-q${q.id}" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium leading-relaxed"></div>
+                `;
+
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        // SVG 선 잇기 클릭 핸들러
+        function handleMatchClick(side, id) {
+            // 이미 연결된 경우 기존 연결 해제 후 새로 선택 가능
+            if (side === 'left') {
+                state.matching.selectedLeft = (state.matching.selectedLeft === id) ? null : id;
+            } else {
+                state.matching.selectedRight = (state.matching.selectedRight === id) ? null : id;
+            }
+
+            // 선택 표시 업데이트
+            document.querySelectorAll('.match-item').forEach(el => el.classList.remove('selected'));
+            if (state.matching.selectedLeft) {
+                document.getElementById(`match-item-${state.matching.selectedLeft}`)?.classList.add('selected');
+            }
+            if (state.matching.selectedRight) {
+                document.getElementById(`match-item-${state.matching.selectedRight}`)?.classList.add('selected');
+            }
+
+            // 양쪽 다 선택되었으면 선 연결
+            if (state.matching.selectedLeft && state.matching.selectedRight) {
+                const L = state.matching.selectedLeft;
+                const R = state.matching.selectedRight;
+
+                // 오른쪽 점이 다른 왼쪽 점과 이미 연결되어 있었다면 해제
+                for (const key in state.matching.pairs) {
+                    if (state.matching.pairs[key] === R) {
+                        delete state.matching.pairs[key];
+                    }
+                }
+                state.matching.pairs[L] = R;
+                hideFeedback(5);
+
+                // 선택 초기화
+                state.matching.selectedLeft = null;
+                state.matching.selectedRight = null;
+                document.querySelectorAll('.match-item').forEach(el => el.classList.remove('selected'));
+
+                drawMatchLines();
+            }
+        }
+
+        // SVG 선 그리기 함수
+        function drawMatchLines() {
+            const svg = document.getElementById('match-svg-5');
+            const area = document.getElementById('match-area-5');
+            if (!svg || !area) return;
+
+            svg.innerHTML = '';
+            const areaRect = area.getBoundingClientRect();
+            const colors = { 'L1': '#0284c7', 'L2': '#9333ea', 'L3': '#059669' };
+
+            for (const [leftId, rightId] of Object.entries(state.matching.pairs)) {
+                const leftDot = document.getElementById(`dot-${leftId}`);
+                const rightDot = document.getElementById(`dot-${rightId}`);
+                if (!leftDot || !rightDot) continue;
+
+                const lRect = leftDot.getBoundingClientRect();
+                const rRect = rightDot.getBoundingClientRect();
+
+                const x1 = lRect.left + lRect.width / 2 - areaRect.left;
+                const y1 = lRect.top + lRect.height / 2 - areaRect.top;
+                const x2 = rRect.left + rRect.width / 2 - areaRect.left;
+                const y2 = rRect.top + rRect.height / 2 - areaRect.top;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', colors[leftId] || '#3b82f6');
+                line.setAttribute('stroke-width', '4');
+                line.setAttribute('stroke-linecap', 'round');
+                svg.appendChild(line);
+            }
+        }
+
+        // 순서대로 배열 클릭 핸들러
+        function handleOrderClick(itemId) {
+            hideFeedback(9);
+            const idx = state.ordering.selectedOrder.indexOf(itemId);
+            if (idx === -1) {
+                state.ordering.selectedOrder.push(itemId);
+            } else {
+                // 이미 선택된 항목 클릭 시 해당 항목 이후 취소
+                state.ordering.selectedOrder = state.ordering.selectedOrder.slice(0, idx);
+            }
+            updateOrderUI();
+        }
+
+        function updateOrderUI() {
+            const q = quizData.find(item => item.id === 9);
+            q.items.forEach(item => {
+                const btn = document.getElementById(`order-btn-${item.id}`);
+                const badge = document.getElementById(`order-badge-${item.id}`);
+                const orderIndex = state.ordering.selectedOrder.indexOf(item.id);
+
+                if (orderIndex !== -1) {
+                    badge.innerText = orderIndex + 1;
+                    badge.className = 'w-8 h-8 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center text-sm shrink-0';
+                    btn.className = 'order-card w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 border-sky-400 bg-sky-50 text-left transition';
+                } else {
+                    badge.innerText = '-';
+                    badge.className = 'w-8 h-8 rounded-full bg-white border-2 border-slate-300 text-slate-400 font-bold flex items-center justify-center text-sm shrink-0';
+                    btn.className = 'order-card w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-left transition';
+                }
+            });
+        }
+
+        // 취소하기 (직전 작업 1개 취소)
+        function undoSingleQuiz(qId) {
+            if (qId === 5) {
+                const keys = Object.keys(state.matching.pairs);
+                if (keys.length > 0) {
+                    delete state.matching.pairs[keys[keys.length - 1]];
+                    drawMatchLines();
+                }
+                state.matching.selectedLeft = null;
+                state.matching.selectedRight = null;
+                document.querySelectorAll('.match-item').forEach(el => el.classList.remove('selected'));
+            } else if (qId === 9) {
+                state.ordering.selectedOrder.pop();
+                updateOrderUI();
+            }
+            hideFeedback(qId);
+        }
+
+        // 지우기 (해당 문제 전체 입력 초기화)
+        function clearSingleQuiz(qId) {
+            const q = quizData.find(item => item.id === qId);
+            if (q.type === 'single' || q.type === 'multi') {
+                document.querySelectorAll(`input[name="q${qId}"]`).forEach(el => el.checked = false);
+            } else if (q.type === 'short') {
+                document.getElementById(`input-q${qId}`).value = '';
+            } else if (q.type === 'matching') {
+                state.matching.pairs = {};
+                state.matching.selectedLeft = null;
+                state.matching.selectedRight = null;
+                document.querySelectorAll('.match-item').forEach(el => el.classList.remove('selected'));
+                drawMatchLines();
+            } else if (q.type === 'ordering') {
+                state.ordering.selectedOrder = [];
+                updateOrderUI();
+            }
+            hideFeedback(qId);
+            const card = document.getElementById(`quiz-card-${qId}`);
+            card.classList.remove('border-emerald-400', 'border-rose-400');
+            card.classList.add('border-slate-100');
+        }
+
+        const passed = new Set();
+        function hideFeedback(qId) {
+            passed.delete(qId);
+            document.getElementById('score-badge').classList.add('hidden');
+            const card = document.getElementById('quiz-card-'+qId);
+            card.classList.remove('border-emerald-400','border-rose-400');
+            card.classList.add('border-slate-100');
+            const fb = document.getElementById(`feedback-q${qId}`);
+            if (fb) fb.classList.add('hidden');
+        }
+
+        // 개별 문항 채점 함수
+        function checkSingleQuiz(qId, batch = false) {
+            passed.delete(qId);
+            const q = quizData.find(item => item.id === qId);
+            const fb = document.getElementById(`feedback-q${qId}`);
+            const card = document.getElementById(`quiz-card-${qId}`);
+            let isCorrect = false;
+            let isAnswered = true;
+
+            if (q.type === 'single' || q.type === 'multi') {
+                const checked = Array.from(document.querySelectorAll(`input[name="q${qId}"]:checked`)).map(el => Number(el.value));
+                if (checked.length === 0) isAnswered = false;
+                else {
+                    checked.sort((a, b) => a - b);
+                    const target = [...q.answer].sort((a, b) => a - b);
+                    isCorrect = JSON.stringify(checked) === JSON.stringify(target);
+                }
+            } else if (q.type === 'short') {
+                const rawVal = document.getElementById(`input-q${qId}`).value;
+                const cleanVal = rawVal.replace(/\s+/g, '');
+                if (cleanVal === '') isAnswered = false;
+                else {
+                    isCorrect = q.answers.includes(cleanVal);
+                }
+            } else if (q.type === 'matching') {
+                const keys = Object.keys(state.matching.pairs);
+                if (keys.length < 3) isAnswered = false;
+                else {
+                    isCorrect = true;
+                    for (const [L, R] of Object.entries(q.correctPairs)) {
+                        if (state.matching.pairs[L] !== R) isCorrect = false;
+                    }
+                }
+            } else if (q.type === 'ordering') {
+                if (state.ordering.selectedOrder.length < 4) isAnswered = false;
+                else {
+                    isCorrect = JSON.stringify(state.ordering.selectedOrder) === JSON.stringify(q.correctOrder);
+                }
+            }
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-amber-50', 'text-amber-800', 'border-amber-200');
+            card.classList.remove('border-slate-100', 'border-emerald-400', 'border-rose-400');
+
+            if (!isAnswered) {
+                fb.classList.add('bg-amber-50', 'text-amber-800', 'border', 'border-amber-200');
+                fb.innerHTML = `⚠️ 아직 문제를 다 풀지 않았어요! 답을 입력하거나 모두 선택해 주세요.`;
+                card.classList.add('border-slate-100');
+                return false;
+            }
+
+            if (isCorrect) {
+                fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+                fb.textContent = "⭕ 정답입니다!";
+                card.classList.add('border-emerald-400');
+                passed.add(qId);
+                if (!batch && passed.size === quizData.length) checkAllAnswers();
+                return true;
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+                fb.textContent = "❌ 틀렸어요.";
+                card.classList.add('border-rose-400');
+                return false;
+            }
+        }
+
+        // 전체 채점하기
+        function checkAllAnswers() {
+            let score = 0;
+            quizData.forEach(q => {
+                if (checkSingleQuiz(q.id, true)) score++;
+            });
+
+            const badge = document.getElementById('score-badge');
+            badge.classList.remove('hidden');
+            badge.innerText = `점수: ${score} / 10`;
+
+            if (score === quizData.length) {
+                showAutoEvaluation();
+                return;
+            }
+            showModal('☃️', '채점 결과', `총 10문제 중 <strong>${score}문제</strong>를 맞혔어요!`);
+        }
+
+        const area = document.getElementById('auto-evaluation-act-1797896958874');
+        const evaluationPage = document.getElementById('evaluation');
+        const successDialog = document.getElementById('success');
+        let successTimer;
+        function showAutoEvaluation() {
+            if (passed.size !== quizData.length || !evaluationPage.hidden) return;
+            closeModal();
+            document.getElementById('quizPage').hidden = true;
+            evaluationPage.hidden = area.hidden = false;
+            area.replaceChildren(document.getElementById('evaluationFrame').content.cloneNode(true));
+            window.scrollTo(0,0);
+            successDialog.showModal();
+            successTimer = setTimeout(() => {
+                successDialog.close();
+                document.getElementById('evaluationTitle').focus({preventScroll:true});
+            }, 2000);
+        }
+        function returnToQuiz() {
+            clearTimeout(successTimer);
+            if (successDialog.open) successDialog.close();
+            evaluationPage.hidden = area.hidden = true;
+            area.replaceChildren();
+            document.getElementById('quizPage').hidden = false;
+            drawMatchLines();
+        }
+
+        // 전체 초기화
+        function resetAllQuizzes() {
+            quizData.forEach(q => clearSingleQuiz(q.id));
+            document.getElementById('score-badge').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function scrollToBottom() {
+            document.getElementById('action-footer').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showModal(icon, title, message) {
+            document.getElementById('modal-icon').innerText = icon;
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerHTML = message;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+
+        (() => {
+            const byId = id => document.getElementById(id);
+            const toggle = byId('teacherBtn'), dialog = byId('access'), pin = byId('pin');
+            const submit = byId('loginSubmit'), notice = byId('notice');
+            let active = false, attempt = 0;
+            function setTeacher(enabled) {
+                if (!evaluationPage.hidden) returnToQuiz();
+                active = enabled;
+                toggle.textContent = enabled ? '로그아웃' : '교사 로그인';
+                toggle.classList.toggle('active', enabled);
+                closeModal();
+                byId('score-badge').classList.add('hidden');
+                byId('score-badge').textContent = '';
+                quizData.forEach(q => {
+                    clearSingleQuiz(q.id);
+                    byId('feedback-q'+q.id).textContent = '';
+                    if (!enabled) return;
+                    if (q.type === 'single' || q.type === 'multi') {
+                        document.querySelectorAll('input[name="q'+q.id+'"]').forEach(el => {
+                            el.checked = q.answer.includes(Number(el.value));
+                        });
+                    } else if (q.type === 'short') {
+                        byId('input-q'+q.id).value = q.answers[0];
+                    } else if (q.type === 'matching') {
+                        state.matching.pairs = {...q.correctPairs};
+                        drawMatchLines();
+                    } else if (q.type === 'ordering') {
+                        state.ordering.selectedOrder = [...q.correctOrder];
+                        updateOrderUI();
+                    }
+                });
+            }
+            toggle.onclick = () => {
+                if (active) return setTeacher(false);
+                ++attempt;
+                pin.value = notice.textContent = '';
+                submit.disabled = false;
+                dialog.showModal();
+                pin.focus();
+            };
+            byId('dismiss').onclick = () => dialog.close();
+            dialog.onclose = () => { pin.value = ''; };
+            byId('teacherForm').onsubmit = async event => {
+                event.preventDefault();
+                const current = ++attempt;
+                submit.disabled = true;
+                const encode = value => new TextEncoder().encode(value);
+                try {
+                    const raw = encode(pin.value);
+                    pin.value = '';
+                    const secret = await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveBits']);
+                    const bits = await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encode('fcb086e9f6b33b2416866d49758ef3c8'),iterations:600000},secret,256);
+                    if (!dialog.open || current !== attempt) return;
+                    if (btoa(String.fromCharCode(...new Uint8Array(bits))) === 'l+lMHL9ywXwXgDN3sVOeeoMLWK+xlWoSsfL6rGBmXdY=') {
+                        dialog.close();
+                        setTeacher(true);
+                    } else {
+                        notice.textContent = '비밀번호가 맞지 않습니다.';
+                        pin.focus();
+                    }
+                } catch {
+                    notice.textContent = '파일을 브라우저에서 직접 열거나 HTTPS를 이용해 주세요.';
+                } finally { if (current === attempt) submit.disabled = false; }
+            };
+            window.addEventListener('pagehide', () => {
+                if (dialog.open) dialog.close();
+                if (active) setTeacher(false);
+            });
+            document.fonts.ready.then(drawMatchLines);
+        })();
+
+        window.addEventListener('resize', drawMatchLines);
+
+        // 초기화 실행
+        window.onload = function () {
+            createSnowflakes();
+            renderQuizzes();
+        };
+    </script>
+</body>
+</html>
