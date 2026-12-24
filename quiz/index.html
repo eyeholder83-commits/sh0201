@@ -1,0 +1,3817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신나는 클래스 퀴즈! (교사콘솔 · 클래스 스크린 · 플레이어)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (어린이 친화적인 Jua & Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(180deg, #fef9c3 0%, #e0f2fe 45%, #fce7f3 100%);
+      background-attachment: fixed;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* 어린이 친화적 클래스 스크린(전자칠판) 테마 배경 */
+    .chalkboard-bg {
+      background: radial-gradient(circle at 50% 20%, #1e6b52 0%, #14533e 65%, #0d3b2b 100%);
+      border: 12px solid #f59e0b;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 18px 35px rgba(30, 41, 59, 0.22), 0 0 0 4px #fde68a;
+    }
+
+    /* 학생 이름 점등 효과 */
+    .student-lamp-off {
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px dashed rgba(255, 255, 255, 0.28);
+      color: rgba(241, 245, 249, 0.6);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .student-lamp-on {
+      background: linear-gradient(135deg, #fef08a 0%, #facc15 55%, #fb923c 100%);
+      border: 2px solid #ffffff;
+      color: #1e293b;
+      font-weight: 900;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.95), 0 4px 10px rgba(0, 0, 0, 0.25);
+      transform: translateY(-3px) scale(1.06);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .student-lamp-on {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      border: 2px solid #fef08a;
+      color: #0f172a;
+      font-weight: 800;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), 0 0 8px rgba(255, 255, 255, 0.8);
+      transform: translateY(-2px) scale(1.04);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 5초 카운트다운 팝 애니메이션 */
+    @keyframes countPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      40% { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-count-pop {
+      animation: countPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 1위·2위 긴장감 스포트라이트 교차 애니메이션 */
+    @keyframes duelPulseLeft {
+      0%, 100% { transform: scale(1.04); box-shadow: 0 0 35px rgba(250, 204, 21, 0.85); border-color: #fde047; }
+      50% { transform: scale(0.96); box-shadow: 0 0 8px rgba(250, 204, 21, 0.2); border-color: rgba(255,255,255,0.2); }
+    }
+    @keyframes duelPulseRight {
+      0%, 100% { transform: scale(0.96); box-shadow: 0 0 8px rgba(56, 189, 248, 0.2); border-color: rgba(255,255,255,0.2); }
+      50% { transform: scale(1.04); box-shadow: 0 0 35px rgba(56, 189, 248, 0.85); border-color: #38bdf8; }
+    }
+    .duel-left {
+      animation: duelPulseLeft 0.55s infinite ease-in-out;
+    }
+    .duel-right {
+      animation: duelPulseRight 0.55s infinite ease-in-out;
+    }
+
+    /* 어린이 친화적 플레이어(태블릿) 베젤 디자인 */
+    .tablet-frame {
+      background: linear-gradient(145deg, #38bdf8, #6366f1);
+      border-radius: 2.4rem;
+      padding: 14px;
+      border: 4px solid #bae6fd;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.28), inset 0 2px 4px rgba(255,255,255,0.6);
+    }
+
+    /* 통통 튀는 귀여운 카드 스타일 */
+    .kid-card {
+      border-radius: 1.5rem;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 8px 0 rgba(148, 163, 184, 0.18);
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.12); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    canvas.draw-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  .hidden{display:none!important} button{cursor:pointer} button:disabled{cursor:not-allowed;opacity:.5} input,select,button,textarea{font:inherit}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="teacher-auth" style="position:fixed;inset:0;z-index:10000;background:linear-gradient(135deg,#e0f2fe,#fef3c7);display:grid;place-items:center;padding:20px">
+  <form id="teacher-login-form" class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-sm space-y-4" style="max-width:390px;width:100%;background:white;padding:30px;border-radius:24px;box-shadow:0 12px 40px #0002">
+    <h1 class="font-display text-2xl text-slate-800">교사 콘솔 로그인</h1><p class="text-sm text-slate-500">등록된 교사 계정으로 입장하세요.</p>
+    <label class="block text-sm font-bold">이메일<input id="teacher-email" type="email" required autocomplete="username" style="width:100%;border:1px solid #94a3b8;padding:12px;border-radius:10px"></label>
+    <label class="block text-sm font-bold">비밀번호<input id="teacher-password" type="password" required autocomplete="current-password" style="width:100%;border:1px solid #94a3b8;padding:12px;border-radius:10px"></label>
+    <button type="submit" style="background:#2563eb;color:white;width:100%;padding:12px;border-radius:10px;font-weight:bold">로그인</button>
+    <p id="teacher-auth-message" class="text-sm text-rose-600" role="alert">Firebase 연결 확인 중</p>
+    <a href="player.html" class="block text-sm text-sky-700 underline">학생은 학생 플레이어로 이동</a>
+  </form>
+</div>
+
+  <!-- 상단 통합 네비게이션 (교사콘솔 · 클래스 스크린 · 플레이어 전환) -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b-4 border-amber-300 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 로고 & 현재 퀴즈 제목 -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md border-2 border-amber-200">
+          <i class="fa-solid fa-star text-xl"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl text-slate-800">신나는 클래스 퀴즈!</h1>
+            <span id="nav-mode-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">조별 게임</span>
+          </div>
+          <p id="nav-topic-text" class="text-xs font-bold text-sky-700 truncate max-w-[220px] sm:max-w-xs">퀴즈 제목: 빈집에 온 손님</p>
+        </div>
+      </div>
+
+      <!-- 뷰 전환 탭 (교사콘솔 / 클래스 스크린 / 플레이어 / 동시체험) -->
+      <nav class="flex flex-wrap items-center bg-amber-50 border-2 border-amber-200 p-1 rounded-2xl gap-1">
+        <button onclick="switchView('teacher')" id="tab-teacher" class="view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> 교사콘솔
+        </button>
+        <button onclick="switchView('board')" id="tab-board" class="view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-chalkboard"></i> 클래스 스크린
+        </button>
+        <button onclick="openStudentLink()" id="tab-tablet" class="view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-tablet-screen-button"></i> 학생 플레이어
+        </button>
+        <button onclick="switchView('split')" id="tab-split" class="view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-table-columns"></i> 시뮬레이션 플레이
+        </button>
+      </nav>
+
+      <!-- 우측 유틸 버튼 (사운드 & 초기화) -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleSound()" id="btn-sound" class="px-3 py-1.5 rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition" title="효과음 켜기/끄기">
+          <i id="icon-sound" class="fa-solid fa-volume-high text-sky-600"></i>
+          <span class="hidden md:inline">효과음</span>
+        </button>
+        <button onclick="openResetModal()" class="px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border-2 border-rose-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-rotate-left"></i> 초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+    <div id="sim-tools" class="hidden bg-amber-100 border-2 border-amber-300 rounded-2xl p-3 mb-4 flex flex-wrap gap-2 items-center">
+      <strong>시뮬레이션 · 실제 수업 데이터와 분리</strong>
+      <button class="bg-white rounded-xl px-3 py-2 font-bold" onclick="enterSimulation('simple')">간편 (6명)</button>
+      <button class="bg-white rounded-xl px-3 py-2 font-bold" onclick="enterSimulation('full')">실전 (학급 복제)</button>
+      <button class="bg-white rounded-xl px-3 py-2 font-bold" onclick="simulateAnswers('random')">무작위 제출</button>
+      <button class="bg-white rounded-xl px-3 py-2 font-bold" onclick="simulateAnswers('correct')">전체 정답</button>
+      <button class="bg-white rounded-xl px-3 py-2 font-bold" onclick="simulateAnswers('partial')">일부 미제출</button>
+      <button class="bg-rose-100 rounded-xl px-3 py-2 font-bold" onclick="switchView('teacher')">시뮬레이션 종료</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 1. 교사콘솔 (TEACHER CONSOLE)                             -->
+    <!-- ========================================================= -->
+    <section id="panel-teacher" class="space-y-6">
+      <!-- 상단 요약 배너 -->
+      <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 text-white rounded-3xl p-5 sm:p-6 shadow-lg border-4 border-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold bg-white/25 text-yellow-200 px-3 py-1 rounded-full mb-2">
+            <i class="fa-solid fa-crown"></i> 선생님 전용 교사콘솔
+          </span>
+          <h2 class="font-display text-2xl sm:text-3xl">퀴즈 제목 · 조 편성 · 실시간 접속 확인 · 16종 문항 출제</h2>
+          <p class="text-sky-100 text-xs sm:text-sm mt-1 font-medium">학생은 전용 링크에서 번호와 개인 입장 코드로 접속합니다.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="switchView('split')" class="px-5 py-3 rounded-2xl bg-yellow-300 hover:bg-yellow-200 text-slate-900 font-display text-base shadow-[0_5px_0_#ca8a04] active:translate-y-1 transition flex items-center gap-2">
+            <i class="fa-solid fa-rocket text-orange-600"></i> 시뮬레이션 플레이
+          </button>
+          <button onclick="openResetModal()" class="px-4 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-display text-base shadow-[0_5px_0_#9f1239] active:translate-y-1 transition flex items-center gap-2">
+            <i class="fa-solid fa-rotate-left"></i> 초기화
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white kid-card p-4 space-y-3" id="connection-panel">
+      <div class="flex flex-wrap gap-2 items-center"><h3 class="font-display text-lg">학생 전용 접속</h3><span id="server-status" class="text-xs font-bold">Firebase 연결 중</span>
+      <button onclick="copyStudentLink()" class="bg-sky-100 px-4 py-2 rounded-xl font-bold">학생 링크 복사</button>
+      <button onclick="showCodes()" class="bg-amber-100 px-4 py-2 rounded-xl font-bold">학생별 입장 코드</button><button onclick="document.getElementById('seed-input').click()" class="bg-emerald-100 px-4 py-2 rounded-xl font-bold">학급 자료 가져오기</button><input id="seed-input" type="file" accept=".json,application/json" class="hidden" onchange="importSeed(this.files[0]);this.value=''"><button onclick="teacherSignOut()" class="bg-rose-100 px-4 py-2 rounded-xl font-bold">교사 로그아웃</button>
+      <button onclick="openStudentLink()" class="bg-indigo-100 px-4 py-2 rounded-xl font-bold">학생 화면 열기</button><button onclick="runSecurityCheck()" class="bg-violet-100 px-4 py-2 rounded-xl font-bold">실제 Firebase 보안 점검</button></div><pre id="security-output" class="hidden whitespace-pre-wrap text-xs bg-slate-50 p-3 rounded-xl border"></pre>
+      <input id="student-link" readonly class="w-full border rounded-xl p-2 text-sm" aria-label="학생 링크">
+      <p class="text-xs text-slate-500">학생에게는 학생 전용 링크와 개인 입장 코드만 안내하세요. 인터넷에 연결되어 있으면 같은 Wi-Fi일 필요가 없습니다.</p>
+      <div id="codes-panel" class="hidden space-y-2"></div></div>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- 좌측 컬럼: 기본 설정 + 조/학생 및 접속 현황 관리 (5 cols) -->
+        <div class="xl:col-span-5 space-y-6">
+
+          <!-- [카드 1] 퀴즈 기본 설정 -->
+          <div class="bg-white kid-card p-5 space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-amber-100 pb-3">
+              <h3 class="font-display text-lg text-slate-800 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-pencil"></i></span>
+                퀴즈 제목 및 진행 방식
+              </h3>
+            </div>
+
+            <!-- 퀴즈 제목 -->
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">퀴즈 제목 (클래스 스크린 상단에 표시됩니다)</label>
+              <input type="text" id="input-quiz-topic" oninput="updateQuizTopic(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 text-sm font-extrabold"
+                placeholder="예: 3학년 2반 신나는 역사·과학 골든벨!" />
+            </div>
+
+            <!-- 진행 형태: 조별 vs 개인별 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">진행 방식</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                  <button onclick="setPlayMode('group')" id="btn-mode-group" class="py-2 rounded-xl text-xs font-extrabold transition">
+                    <i class="fa-solid fa-users mr-1"></i>조별 풀이
+                  </button>
+                  <button onclick="setPlayMode('individual')" id="btn-mode-individual" class="py-2 rounded-xl text-xs font-extrabold transition">
+                    <i class="fa-solid fa-user mr-1"></i>개인별 풀이
+                  </button>
+                </div>
+              </div>
+
+              <!-- 문항 출제 순서 -->
+              <div>
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">문항 출제 순서</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                  <button onclick="setOrderMode('sequential')" id="btn-order-seq" class="py-2 rounded-xl text-xs font-extrabold transition">
+                    <i class="fa-solid fa-arrow-down-1-9 mr-1"></i>지정 순서
+                  </button>
+                  <button onclick="setOrderMode('random')" id="btn-order-rand" class="py-2 rounded-xl text-xs font-extrabold transition">
+                    <i class="fa-solid fa-shuffle mr-1"></i>무작위 출제
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 조별 점수 산출 기준 (조별 모드일 때 표시) -->
+            <div id="group-calc-box" class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-900"><i class="fa-solid fa-calculator mr-1"></i>조별 점수 계산 방법</span>
+                <span class="text-[11px] text-emerald-700 font-bold">조원 획득점수 + 조별 보너스</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setGroupScoreRule('sum')" id="btn-gscore-sum" class="py-2 px-3 rounded-xl text-xs font-extrabold border-2 transition">
+                  합산으로 계산
+                </button>
+                <button onclick="setGroupScoreRule('avg')" id="btn-gscore-avg" class="py-2 px-3 rounded-xl text-xs font-extrabold border-2 transition">
+                  평균으로 계산
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- [카드 2] 조 편성 & 조별 점수 매기기 -->
+          <div id="teacher-groups-card" class="bg-white kid-card p-5 space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-indigo-100 pb-3">
+              <h3 class="font-display text-lg text-slate-800 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-people-group"></i></span>
+                조 이름 & 조별 점수 관리
+              </h3>
+              <span id="group-count-label" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">3개 조</span>
+            </div>
+
+            <!-- 새 조 추가 -->
+            <div class="flex gap-2">
+              <input type="text" id="input-new-group" onkeydown="if(event.key==='Enter') addGroup()"
+                class="flex-1 px-3.5 py-2 rounded-2xl border-2 border-slate-200 text-sm font-bold focus:border-indigo-400 focus:outline-none"
+                placeholder="새 조 이름 입력 (예: 무지개조)" />
+              <button onclick="addGroup()" class="px-4 py-2 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-extrabold shadow-[0_4px_0_#3730a3] active:translate-y-0.5 transition whitespace-nowrap">
+                <i class="fa-solid fa-plus mr-1"></i>조 추가
+              </button>
+            </div>
+
+            <!-- 조 목록 -->
+            <div id="groups-list-container" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- [카드 3] 학생 추가·삭제·조 편성 & 실시간 접속 확인 -->
+          <div class="bg-white kid-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-sky-100 pb-3">
+              <h3 class="font-display text-lg text-slate-800 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-child-reaching"></i></span>
+                학생 편성 & 실시간 접속 현황
+              </h3>
+              <div class="flex items-center gap-2">
+                <span id="student-online-label" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">접속 0 / 0명</span>
+              </div>
+            </div>
+
+            <!-- 새 학생 추가 폼 -->
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input type="text" id="input-new-student" onkeydown="if(event.key==='Enter') addStudent()"
+                class="flex-1 min-w-[120px] px-3.5 py-2 rounded-2xl border-2 border-slate-200 text-sm font-bold focus:border-sky-400 focus:outline-none"
+                placeholder="학생 이름 입력" />
+              <select id="select-new-student-group" class="px-3 py-2 rounded-2xl border-2 border-slate-200 text-sm bg-white font-bold"></select>
+              <button onclick="addStudent()" class="px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-extrabold shadow-[0_4px_0_#0369a1] active:translate-y-0.5 transition whitespace-nowrap">
+                <i class="fa-solid fa-user-plus mr-1"></i>학생 추가
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 font-semibold">
+              <i class="fa-solid fa-circle text-[8px] text-emerald-500 mr-1"></i>플레이어에서 학생이 자기 이름으로 로그인하면 실시간 <strong>접속중</strong> 불이 켜집니다. (상태 배지를 클릭해 직접 전환할 수도 있습니다)
+            </p>
+
+            <!-- 학생 리스트 -->
+            <div id="students-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+
+        </div>
+
+        <!-- 우측 컬럼: 문항 출제 에디터 (16유형) + 출제 문항 목록 (7 cols) -->
+        <div class="xl:col-span-7 space-y-6">
+
+          <!-- [카드 4] 16종 문항 출제 에디터 -->
+          <div class="bg-white kid-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-emerald-100 pb-3">
+              <h3 class="font-display text-lg text-slate-800 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-pen-ruler"></i></span>
+                <span id="editor-form-title">새 문항 출제하기 (16종 유형 지원)</span>
+              </h3>
+              <div class="flex items-center gap-2">
+                <button onclick="fillSampleForCurrentType()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold transition">
+                  <i class="fa-solid fa-wand-magic-sparkles text-amber-600 mr-1"></i>예시 자동채우기
+                </button>
+                <button onclick="loadAll16SampleQuestions()" class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 border border-purple-200 text-xs font-extrabold transition">
+                  <i class="fa-solid fa-layer-group mr-1"></i>16유형 전체 불러오기
+                </button>
+              </div>
+            </div>
+
+            <!-- 문항 유형 / 배점 / 시간제한 (제한없음 토글 포함) -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">문항 형태 (16가지 유형)</label>
+                <select id="q-type" onchange="onQuestionTypeChange()" class="w-full px-3 py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-sm font-extrabold text-slate-800 focus:border-emerald-400 focus:outline-none">
+                  <option value="short">1. 단답형</option>
+                  <option value="mcq">2. 객관식</option>
+                  <option value="multi">3. 복수선택형</option>
+                  <option value="combo_mcq">4. 조합형 객관식 (ㄱ,ㄴ,ㄷ 보기)</option>
+                  <option value="combo_multi">5. 조합형 복수선택형</option>
+                  <option value="reference">6. 자료제시형</option>
+                  <option value="ox">7. OX형</option>
+                  <option value="fill">8. 빈칸채우기형</option>
+                  <option value="order">9. 순서배열형</option>
+                  <option value="match">10. 짝맞추기형</option>
+                  <option value="classify">11. 분류형</option>
+                  <option value="essay">12. 서술형</option>
+                  <option value="img_select">13. 이미지선택형</option>
+                  <option value="img_touch">14. 이미지터치형</option>
+                  <option value="drag_drop">15. 드래그앤드롭형</option>
+                  <option value="draw">16. 그리기형</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">배점 (점)</label>
+                <input type="number" id="q-points" min="1" max="1000" value="10"
+                  class="w-full px-3 py-2.5 rounded-2xl border-2 border-slate-200 text-sm font-extrabold" />
+              </div>
+              <div class="sm:col-span-4">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-extrabold text-slate-600">시간제한(초)</label>
+                  <button type="button" onclick="setEditorNoTimeLimit()" class="text-[11px] font-extrabold text-sky-600 hover:underline">
+                    제한 없음(0초)으로 설정
+                  </button>
+                </div>
+                <input type="number" id="q-time" min="0" max="600" value="15"
+                  class="w-full px-3 py-2.5 rounded-2xl border-2 border-slate-200 text-sm font-extrabold" placeholder="0 입력 시 시간제한 없음" />
+              </div>
+            </div>
+
+            <!-- 공통 발문 입력 -->
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">클래스 스크린 제시 문제 (발문)</label>
+              <textarea id="q-prompt" rows="2"
+                class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 text-sm font-semibold focus:border-emerald-400 focus:outline-none"
+                placeholder="교실 앞 전자칠판(클래스 스크린)에 나올 문제를 적어 주세요! (플레이어 태블릿에는 문제가 나오지 않아요)"></textarea>
+            </div>
+
+            <!-- 유형별 동적 상세 설정 영역 -->
+            <div id="q-dynamic-fields" class="p-4 rounded-2xl bg-amber-50/50 border-2 border-amber-200/70 space-y-3"></div>
+
+            <!-- 저장 / 수정 취소 버튼 -->
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button id="btn-cancel-edit" onclick="resetQuestionEditor()" class="hidden px-4 py-2.5 rounded-2xl border-2 border-slate-300 text-slate-700 text-sm font-extrabold hover:bg-slate-100">
+                수정 취소
+              </button>
+              <button onclick="saveQuestionFromEditor()" class="px-6 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold shadow-[0_4px_0_#047857] active:translate-y-0.5 transition flex items-center gap-2">
+                <i class="fa-solid fa-check"></i> <span id="btn-save-q-label">문항 추가하기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- [카드 5] 출제된 문항 목록 및 순서 관리 -->
+          <div class="bg-white kid-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-100 pb-3">
+              <div>
+                <h3 class="font-display text-lg text-slate-800 flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-list-ol"></i></span>
+                  출제된 문항 목록
+                  <span id="q-total-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 font-extrabold">0문항</span>
+                </h3>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">문항을 수정·삭제하거나 화살표로 출제 순서를 바꿀 수 있어요.</p>
+              </div>
+              <span id="q-total-points" class="text-xs font-extrabold text-amber-900 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl">총 배점: 0점</span>
+            </div>
+
+            <div id="questions-list-container" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 2 & 3. 클래스 시뮬레이션 플레이 래퍼 (단독 및 분할 공용)   -->
+    <!-- ========================================================= -->
+    <div id="live-stage-wrapper" class="hidden grid grid-cols-1 gap-6 items-start">
+
+      <!-- ======================================================= -->
+      <!-- 2. 클래스 스크린 (CLASS SCREEN - 교실 전자칠판)          -->
+      <!-- ======================================================= -->
+      <section id="panel-board" class="chalkboard-bg rounded-[2rem] text-white p-5 sm:p-7 min-h-[700px] flex flex-col justify-between relative overflow-hidden">
+
+        <!-- 클래스 스크린 최상단 고정 헤더: 교사콘솔에서 입력한 퀴즈 제목 상시 표시 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-white/15">
+          <div class="flex items-center gap-2.5">
+            <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-900 font-display text-xs sm:text-sm shadow">
+              <i class="fa-solid fa-chalkboard mr-1"></i>클래스 스크린
+            </span>
+            <h2 id="board-top-title" class="font-display text-lg sm:text-2xl text-yellow-200 tracking-wide truncate max-w-md sm:max-w-xl">
+              빈집에 온 손님
+            </h2>
+          </div>
+          <span id="board-online-indicator" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white/15 text-emerald-200">
+            <i class="fa-solid fa-wifi mr-1 text-emerald-300"></i>플레이어 접속 0명
+          </span>
+        </div>
+
+        <!-- 5초 카운트다운 임팩트 배지 -->
+        <div id="board-5sec-overlay" class="hidden pointer-events-none absolute top-24 right-6 z-30">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-rose-500 border-4 border-yellow-300 shadow-[0_0_40px_rgba(244,63,94,0.95)] flex flex-col items-center justify-center">
+            <span class="text-[10px] font-extrabold tracking-widest text-yellow-100">카운트다운!</span>
+            <span id="board-5sec-num" class="font-display text-5xl sm:text-6xl text-white leading-none mt-0.5">5</span>
+          </div>
+        </div>
+
+        <!-- [클래스 스크린 상태 A] 스타트 화면 -->
+        <div id="board-screen-start" class="flex-1 flex flex-col items-center justify-center text-center py-6 px-4">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 text-yellow-200 text-xs sm:text-sm font-extrabold mb-4">
+            <i class="fa-solid fa-face-laugh-beam text-yellow-300"></i> 모두 전자칠판을 바라봐 주세요!
+          </div>
+          <h3 id="board-start-topic" class="font-display text-3xl sm:text-5xl lg:text-6xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] leading-tight max-w-3xl">
+            빈집에 온 손님
+          </h3>
+          <div id="board-start-meta" class="flex flex-wrap items-center justify-center gap-3 mt-6 text-sm text-emerald-100"></div>
+
+          <!-- 큰 스타트 버튼 -->
+          <button onclick="startGame()" class="mt-9 group relative inline-flex items-center gap-3 px-12 py-5 rounded-3xl bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-400 text-slate-900 font-display text-3xl sm:text-4xl tracking-wider border-4 border-white shadow-[0_10px_0_#b45309,0_18px_35px_rgba(0,0,0,0.45)] hover:translate-y-0.5 active:translate-y-2 transition-all">
+            <i class="fa-solid fa-play text-2xl sm:text-3xl text-orange-700"></i> 스타트!
+          </button>
+          <p class="text-xs sm:text-sm text-emerald-100/90 font-bold mt-6">
+            <i class="fa-solid fa-tablet-screen-button mr-1 text-yellow-300"></i>학생 여러분은 플레이어(태블릿)에 이름을 쓰고 로그인해 주세요!
+          </p>
+        </div>
+
+        <!-- [클래스 스크린 상태 B] 문제 출제 및 정답확인 화면 -->
+        <div id="board-screen-question" class="hidden flex-1 flex flex-col justify-between gap-5">
+          <!-- 상단 메타 바 (문항 번호, 유형, 배점, 타이머 연장/정지, 정답확인 버튼) -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 bg-black/20 p-3 rounded-2xl border border-white/15">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="board-q-index" class="px-3.5 py-1.5 rounded-xl bg-yellow-300 text-slate-900 font-display text-base sm:text-lg shadow">Q1 / 6</span>
+              <span id="board-q-type-badge" class="px-3 py-1 rounded-xl bg-white/15 text-emerald-100 text-xs sm:text-sm font-extrabold">객관식</span>
+              <span id="board-q-points-badge" class="px-3 py-1 rounded-xl bg-amber-400/25 border border-amber-300/40 text-yellow-200 text-xs sm:text-sm font-extrabold">10점</span>
+            </div>
+
+            <!-- 타이머 + 시간 정지/연장 컨트롤 & 정답확인 버튼 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="board-timer-box" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/70 border-2 border-white/20">
+                <i class="fa-regular fa-clock text-yellow-300"></i>
+                <span id="board-timer-text" class="font-display text-lg text-white">15초</span>
+              </div>
+
+              <!-- 문항별 제한시간 정지/재개 및 연장 버튼 -->
+              <div id="board-timer-controls" class="flex items-center gap-1.5">
+                <button id="btn-timer-pause" onclick="togglePauseTimer()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/90 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow transition flex items-center gap-1" title="제한시간 일시정지 / 다시시작">
+                  <i id="icon-timer-pause" class="fa-solid fa-pause"></i> <span id="label-timer-pause">일시정지</span>
+                </button>
+                <button id="btn-timer-extend" onclick="extendQuestionTimer(10)" class="px-2.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs shadow transition flex items-center gap-1" title="제한시간 10초 연장">
+                  <i class="fa-solid fa-plus"></i> 10초 연장
+                </button>
+              </div>
+
+              <button id="btn-board-reveal" onclick="revealAnswer()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-300 to-teal-300 hover:from-emerald-200 hover:to-teal-200 text-slate-950 font-display text-sm sm:text-base shadow-lg transition flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check text-emerald-800"></i> 정답확인
+              </button>
+
+              <button id="btn-board-next" onclick="nextQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 hover:from-yellow-200 hover:to-amber-300 text-slate-950 font-display text-sm sm:text-base shadow-lg transition flex items-center gap-1.5">
+                <span>다음 문제</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 시간 종료 안내 배너 (시간이 끝나도 자동 공개되지 않고 교사가 정답확인을 눌러야 함을 표시) -->
+          <div id="board-timeup-banner" class="hidden px-4 py-2 rounded-2xl bg-rose-500/85 border-2 border-yellow-200 text-white font-extrabold text-xs sm:text-sm flex items-center justify-between">
+            <span><i class="fa-solid fa-hourglass-end mr-1.5 text-yellow-200"></i>제한시간이 끝났어요! 추가 시간을 주려면 [10초 연장]을, 정답을 보려면 [정답확인]을 눌러 주세요.</span>
+          </div>
+
+          <!-- 중앙 문제 본문 & 유형별 시각 자료 -->
+          <div class="flex-1 flex flex-col justify-center py-1 space-y-5">
+            <h3 id="board-q-prompt" class="font-display text-2xl sm:text-3xl lg:text-4xl text-white leading-snug tracking-wide drop-shadow"></h3>
+            <!-- 유형별 보기/선지/SVG/자료 렌더링 컨테이너 -->
+            <div id="board-q-content" class="w-full"></div>
+
+            <!-- 정답 공개 박스 -->
+            <div id="board-answer-box" class="hidden rounded-3xl bg-emerald-950/90 border-4 border-yellow-300 p-4 sm:p-5 shadow-2xl space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-3 py-1 rounded-xl bg-yellow-300 text-slate-950 font-display text-sm">정답 공개!</span>
+                  <span id="board-answer-text" class="font-display text-xl sm:text-2xl text-yellow-200"></span>
+                </div>
+                <span id="board-correct-stats" class="text-xs sm:text-sm font-extrabold text-emerald-300"></span>
+              </div>
+              <!-- 서술형/그리기형 또는 교사 수동 정오답 조정 패널 -->
+              <div id="board-manual-grade-box" class="hidden pt-2 border-t border-white/15"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- [클래스 스크린 상태 C] 피니시 & 순위발표 화면 -->
+        <div id="board-screen-finish" class="hidden flex-1 flex flex-col items-center justify-center py-6 space-y-6">
+          <div class="text-center space-y-2">
+            <span class="inline-block px-4 py-1 rounded-full bg-yellow-300/25 border border-yellow-200/50 text-yellow-200 text-xs font-extrabold tracking-wider">
+              <i class="fa-solid fa-party-horn mr-1"></i>모든 퀴즈 완료!
+            </span>
+            <h2 class="font-display text-4xl sm:text-6xl text-yellow-300 drop-shadow">피니시! 참 잘했어요!</h2>
+            <p class="text-sm font-semibold text-emerald-100/90">꼴찌부터 흥미진진하게 순위를 발표하거나, 각자 플레이어로 비밀 점수를 보내 주세요!</p>
+          </div>
+
+          <!-- 순위확인 & 점수공개 나란히 배치 -->
+          <div class="flex flex-wrap items-center justify-center gap-4">
+            <button id="btn-start-ranking" onclick="initRankingCeremony()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-500 hover:from-yellow-200 hover:to-amber-400 text-slate-950 font-display text-lg sm:text-xl border-2 border-white shadow-[0_6px_0_#b45309] active:translate-y-1 transition flex items-center gap-2.5">
+              <i class="fa-solid fa-trophy text-orange-700 text-xl"></i> 순위확인
+            </button>
+            <button id="btn-publish-scores" onclick="publishScoresToTablets()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-b from-sky-300 to-blue-500 hover:from-sky-200 hover:to-blue-400 text-slate-950 font-display text-lg sm:text-xl border-2 border-white shadow-[0_6px_0_#1d4ed8] active:translate-y-1 transition flex items-center gap-2.5">
+              <i class="fa-solid fa-envelope-open-text text-blue-900 text-lg"></i> 점수공개
+            </button>
+          </div>
+
+          <!-- 점수공개 완료 알림 배지 -->
+          <div id="board-published-notice" class="hidden px-4 py-2.5 rounded-2xl bg-sky-500/30 border-2 border-sky-200/50 text-sky-100 text-xs sm:text-sm font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-lock text-yellow-300"></i> 각 학생의 플레이어(태블릿)로 본인의 총점수와 순위만 안전하게 전송되었습니다!
+          </div>
+
+          <!-- 순위 발표 스테이지 -->
+          <div id="board-ranking-stage" class="hidden w-full max-w-3xl bg-slate-950/60 border-2 border-white/20 rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+              <span id="ranking-stage-title" class="font-display text-base sm:text-lg text-yellow-300 flex items-center gap-2">
+                <i class="fa-solid fa-crown"></i> 두근두근 순위 발표!
+              </span>
+              <button id="btn-next-rank-step" onclick="advanceRankingStep()" class="px-4 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-display text-sm shadow transition flex items-center gap-1.5">
+                <span id="btn-next-rank-label">꼴찌부터 발표 시작!</span> <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+
+            <!-- 1위 vs 2위 긴장감 조성 영역 -->
+            <div id="ranking-duel-box" class="hidden py-4 text-center space-y-4"></div>
+
+            <!-- 발표된 순위 리스트 -->
+            <div id="ranking-revealed-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- 클래스 스크린 하단 공통: 조별 구분 학생 이름 점등 현황판 -->
+        <div id="board-students-footer" class="mt-6 pt-4 border-t-2 border-white/15">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs sm:text-sm font-extrabold text-yellow-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-lightbulb text-yellow-300"></i> 우리 반 친구들 정답 제출 현황 (제출하면 이름이 반짝 켜져요!)
+            </span>
+            <span id="board-submit-count" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-yellow-300">0 / 0명 제출</span>
+          </div>
+          <div id="board-student-lamps" class="space-y-2"></div>
+        </div>
+
+      </section>
+
+
+      <!-- ======================================================= -->
+      <!-- 3. 플레이어 (PLAYER - 학생용 태블릿)                     -->
+      <!-- ======================================================= -->
+      <section id="panel-tablet" class="w-full max-w-2xl mx-auto">
+
+        <!-- 플레이어 상단 안내 & 빠른 학생 전환/로그아웃 테스트 바 -->
+        <div class="mb-3 bg-white rounded-2xl p-3 border-2 border-sky-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-sm font-bold">
+              <i class="fa-solid fa-tablet-screen-button"></i>
+            </span>
+            <div>
+              <span class="font-display text-sm text-slate-800 block leading-none">플레이어 (학생 태블릿)</span>
+              <span class="text-[11px] text-slate-500 font-semibold">이름을 쓰고 로그인하거나 다른 학생 태블릿으로 전환해 테스트하세요</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="tablet-student-selector" onchange="selectActiveTabletStudent(this.value)"
+              class="px-2.5 py-1.5 rounded-xl border-2 border-sky-200 bg-sky-50 text-xs font-extrabold text-slate-800 focus:outline-none">
+            </select>
+            <button onclick="openPlayerLoginScreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold transition whitespace-nowrap" title="이름 입력 로그인 화면 열기">
+              <i class="fa-solid fa-right-to-bracket mr-1"></i>이름 로그인
+            </button>
+          </div>
+        </div>
+
+        <!-- 실제 학생용 태블릿 디바이스 프레임 -->
+        <div class="tablet-frame">
+          <div class="bg-white rounded-[1.7rem] min-h-[600px] flex flex-col justify-between overflow-hidden">
+
+            <!-- [플레이어 화면 1] 학생 이름 입력 로그인 화면 -->
+            <div id="player-login-screen" class="hidden flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center bg-gradient-to-b from-sky-50 via-white to-amber-50/50">
+              <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-400 text-white flex items-center justify-center text-4xl shadow-lg border-4 border-white mb-4">
+                <i class="fa-solid fa-face-smile-wink"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold mb-2">학생 태블릿 플레이어</span>
+              <h3 class="font-display text-2xl sm:text-3xl text-slate-800">반가워요! 이름을 적어 주세요</h3>
+              <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-1 mb-6">내 이름을 쓰고 로그인하면 클래스 스크린과 연결돼요!</p>
+
+              <div class="w-full max-w-xs space-y-3">
+                <input type="text" id="input-player-login-name" onkeydown="if(event.key==='Enter') loginPlayerByName()"
+                  class="w-full px-4 py-3.5 rounded-2xl border-3 border-2 border-sky-300 focus:border-amber-400 focus:outline-none text-center text-lg font-extrabold text-slate-800 shadow-inner"
+                  placeholder="가상 학생 이름" />
+                <button onclick="loginPlayerByName()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-display text-xl shadow-[0_5px_0_#1e40af] active:translate-y-1 transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-rocket"></i> 로그인하고 입장하기!
+                </button>
+              </div>
+
+              <!-- 등록된 학생 빠른 터치 로그인 도우미 -->
+              <div class="mt-7 w-full max-w-sm">
+                <p class="text-[11px] font-extrabold text-slate-400 mb-2">우리 반 명단에서 내 이름 바로 누르기</p>
+                <div id="player-quick-login-chips" class="flex flex-wrap justify-center gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- [플레이어 화면 2] 로그인 완료 후 메인 플레이 화면 -->
+            <div id="player-main-screen" class="flex-1 flex flex-col justify-between">
+              <!-- 플레이어 상단 상태바 (로그인한 학생 정보 & 실시간 점수 표시) -->
+              <div class="bg-gradient-to-r from-sky-500 to-indigo-600 text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-2xl bg-yellow-300 text-slate-900 font-display flex items-center justify-center text-lg shadow border-2 border-white" id="tablet-avatar">
+                    김
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span id="tablet-student-name" class="font-display text-base sm:text-lg">가상 학생</span>
+                      <span id="tablet-group-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white/25 text-yellow-200">청룡조</span>
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950">접속중</span>
+                    </div>
+                    <button onclick="logoutCurrentPlayer()" class="text-[11px] text-sky-100 hover:text-yellow-200 underline font-semibold">
+                      로그아웃 / 이름 바꾸기
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 점수 표시 (개인별: 내 점수 / 조별: 내 점수 + 우리 조 점수) -->
+                <div class="flex items-center gap-2">
+                  <div class="px-3 py-1.5 rounded-2xl bg-white/20 backdrop-blur border border-white/30 text-right">
+                    <span class="block text-[10px] text-sky-100 font-bold">내 점수</span>
+                    <span id="tablet-my-score" class="font-display text-base text-yellow-300">0점</span>
+                  </div>
+                  <div id="tablet-team-score-box" class="px-3 py-1.5 rounded-2xl bg-amber-400/25 border border-amber-200/50 text-right">
+                    <span class="block text-[10px] text-yellow-100 font-bold">우리 조 점수</span>
+                    <span id="tablet-team-score" class="font-display text-base text-white">0점</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 플레이어 중앙 입력 바디 (문항 지문 미표시! 오직 답안 패드 및 채점/점수공개 결과만 표시) -->
+              <div class="flex-1 p-4 sm:p-6 flex flex-col justify-center">
+
+                <!-- 점수공개(최종 비밀 성적표) 카드: 선생님이 클래스 스크린에서 '점수공개' 클릭 시 본인 총점수+순위만 단독 표시 -->
+                <div id="tablet-published-card" class="hidden mb-4 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-400 to-pink-500 text-white p-5 shadow-xl border-4 border-amber-200 space-y-3"></div>
+
+                <!-- 대기 화면 (스타트 전 또는 피니시 후) -->
+                <div id="tablet-screen-wait" class="text-center py-10 space-y-3">
+                  <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-100 text-amber-500 flex items-center justify-center text-4xl shadow-inner">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                  </div>
+                  <h4 id="tablet-wait-title" class="font-display text-xl sm:text-2xl text-slate-800">앞에 있는 클래스 스크린을 봐 주세요!</h4>
+                  <p id="tablet-wait-desc" class="text-xs sm:text-sm text-slate-500 font-semibold">선생님이 문제를 시작하면 여기에 정답을 적는 패드가 열려요.</p>
+                </div>
+
+                <!-- 답안 작성 영역 (문제 진행 중 / 정답 확인 시) -->
+                <div id="tablet-screen-answer" class="hidden space-y-4">
+                  <!-- 상단 안내 & 상태 배지 -->
+                  <div class="flex items-center justify-between bg-sky-50 border-2 border-sky-100 px-3.5 py-2.5 rounded-2xl">
+                    <span id="tablet-q-header" class="text-xs font-extrabold text-sky-900">
+                      <i class="fa-solid fa-pen-to-square text-sky-600 mr-1"></i>Q1 정답 패드 (문제는 클래스 스크린에서!)
+                    </span>
+                    <span id="tablet-status-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">작성 중</span>
+                  </div>
+
+                  <!-- 자동 채점 피드백 배너 (선생님이 정답확인 클릭 시 표시) -->
+                  <div id="tablet-grade-banner" class="hidden rounded-2xl p-3.5 font-extrabold text-sm flex items-center justify-between"></div>
+
+                  <!-- 유형별 전용 답안 입력 컨트롤 (문제 지문 없이 순수 답안 입력 UI만 렌더링) -->
+                  <div id="tablet-input-pad" class="py-2"></div>
+                </div>
+
+              </div>
+
+              <!-- 플레이어 하단 액션바: '정답제출' & '정답취소' -->
+              <div class="px-4 sm:px-6 py-4 bg-amber-50/70 border-t-2 border-amber-100 grid grid-cols-2 gap-3">
+                <button id="btn-tablet-submit" onclick="submitTabletAnswer()" disabled
+                  class="py-3.5 px-4 rounded-2xl font-display text-base sm:text-lg transition flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white shadow-[0_5px_0_#047857] active:translate-y-0.5 disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:bg-emerald-500">
+                  <i class="fa-solid fa-paper-plane"></i> 정답제출
+                </button>
+                <button id="btn-tablet-cancel" onclick="cancelTabletAnswer()" disabled
+                  class="py-3.5 px-4 rounded-2xl font-display text-base sm:text-lg transition flex items-center justify-center gap-2 bg-rose-500 hover:bg-rose-600 text-white shadow-[0_5px_0_#be123c] active:translate-y-0.5 disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:bg-rose-500">
+                  <i class="fa-solid fa-rotate-left"></i> 정답취소
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 커스텀 초기화 확인 모달 (alert / confirm 절대 미사용)       -->
+  <!-- ========================================================= -->
+  <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">퀴즈를 초기화하시겠습니까?</h3>
+          <p class="text-xs text-slate-500 mt-0.5">한 번 더 확인해 주세요.</p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        초기화를 실행하면 <strong>진행 중인 게임이 즉시 멈추고 첫 스타트 화면으로 되돌아가며</strong>, 모든 학생과 조의 퀴즈 점수가 <strong>0점</strong>으로 초기화됩니다.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition">
+          취소
+        </button>
+        <button onclick="confirmResetGame()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i> 예, 초기화합니다
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- 축하 폭죽 캔버스 -->
+  <canvas id="confetti-canvas" class="hidden fixed inset-0 pointer-events-none z-40"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- 애플리케이션 스크립트                                      -->
+  <!-- ========================================================= -->
+  <script>
+    /* -----------------------------------------------------------
+     * 1. 효과음 합성기 (Web Audio API - 외부 오디오 URL 없이 동작)
+     * ----------------------------------------------------------- */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'tick') {
+          // 5초 카운트다운 비프음
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'timeup') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.linearRampToValueAtTime(220, now + 0.45);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.45);
+        } else if (type === 'submit') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.22);
+        } else if (type === 'reveal') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+            gain.gain.setValueAtTime(0.14, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.25);
+          });
+        } else if (type === 'drumroll') {
+          // 1위, 2위 긴장감 드럼롤 효과
+          for (let i = 0; i < 16; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(140 + (i % 2) * 35, now + i * 0.08);
+            gain.gain.setValueAtTime(0.14, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.07);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.07);
+          }
+        } else if (type === 'fanfare') {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            gain.gain.setValueAtTime(0.11, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.45);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.45);
+          });
+        }
+      } catch (e) {
+        // 오디오 정책 차단 시 무시
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('icon-sound');
+      icon.className = soundEnabled ? 'fa-solid fa-volume-high text-emerald-600' : 'fa-solid fa-volume-xmark text-slate-400';
+      showToast(soundEnabled ? '효과음이 켜졌습니다.' : '효과음이 꺼졌습니다.', 'info');
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-400',
+        warn: 'bg-amber-600 text-white border-amber-300',
+        info: 'bg-slate-800 text-white border-sky-400'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 ${colors[type] || colors.success}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    /* -----------------------------------------------------------
+     * 2. 16가지 문항 유형 메타데이터 및 SVG 프리셋
+     * ----------------------------------------------------------- */
+    const QUESTION_TYPES = {
+      short: '단답형',
+      mcq: '객관식',
+      multi: '복수선택형',
+      combo_mcq: '조합형 객관식',
+      combo_multi: '조합형 복수선택형',
+      reference: '자료제시형',
+      ox: 'OX형',
+      fill: '빈칸채우기형',
+      order: '순서배열형',
+      match: '짝맞추기형',
+      classify: '분류형',
+      essay: '서술형',
+      img_select: '이미지선택형',
+      img_touch: '이미지터치형',
+      drag_drop: '드래그앤드롭형',
+      draw: '그리기형'
+    };
+
+    // 이미지선택형 & 그리기형용 내장 SVG 아트워크 생성기
+    const SVG_PRESETS = {
+      triangle: { label: '정삼각형', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><polygon points="60,12 108,88 12,88" fill="#38bdf8" stroke="#bae6fd" stroke-width="4"/></svg>` },
+      square: { label: '정사각형', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><rect x="24" y="14" width="72" height="72" rx="6" fill="#f472b6" stroke="#fbcfe8" stroke-width="4"/></svg>` },
+      pentagon: { label: '정오각형', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><polygon points="60,10 106,43 88,90 32,90 14,43" fill="#34d399" stroke="#a7f3d0" stroke-width="4"/></svg>` },
+      hexagon: { label: '정육각형', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><polygon points="60,10 102,32 102,72 60,94 18,72 18,32" fill="#fbbf24" stroke="#fef08a" stroke-width="4"/></svg>` },
+      sun: { label: '태양 에너지', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><circle cx="60" cy="50" r="24" fill="#facc15"/><g stroke="#fde047" stroke-width="5" stroke-linecap="round"><line x1="60" y1="10" x2="60" y2="20"/><line x1="60" y1="80" x2="60" y2="90"/><line x1="20" y1="50" x2="30" y2="50"/><line x1="90" y1="50" x2="100" y2="50"/><line x1="32" y1="22" x2="39" y2="29"/><line x1="81" y1="71" x2="88" y2="78"/><line x1="88" y1="22" x2="81" y2="29"/><line x1="39" y1="71" x2="32" y2="78"/></g></svg>` },
+      wind: { label: '풍력 발전기', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><line x1="60" y1="45" x2="60" y2="92" stroke="#e2e8f0" stroke-width="5"/><polygon points="60,45 55,10 65,10" fill="#38bdf8"/><polygon points="60,45 92,62 86,70" fill="#38bdf8"/><polygon points="60,45 28,62 34,70" fill="#38bdf8"/><circle cx="60" cy="45" r="5" fill="#f8fafc"/></svg>` },
+      atom: { label: '원자 모형', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><ellipse cx="60" cy="50" rx="42" ry="16" fill="none" stroke="#a78bfa" stroke-width="3" transform="rotate(30 60 50)"/><ellipse cx="60" cy="50" rx="42" ry="16" fill="none" stroke="#38bdf8" stroke-width="3" transform="rotate(-30 60 50)"/><circle cx="60" cy="50" r="8" fill="#f43f5e"/></svg>` },
+      leaf: { label: '식물 잎(광합성)', svg: `<svg viewBox="0 0 120 100" class="w-20 h-20 mx-auto"><path d="M25,78 Q30,20 95,20 Q90,80 25,78 Z" fill="#22c55e" stroke="#bbf7d0" stroke-width="3"/><path d="M25,78 Q60,50 90,24" fill="none" stroke="#dcfce7" stroke-width="3"/></svg>` }
+    };
+
+    // 이미지터치형 배경 다이어그램 SVG
+    function renderTouchSceneSVG(sceneKey, marker = null, revealTarget = null) {
+      let inner = '';
+      if (sceneKey === 'cell') {
+        inner = `
+          <rect x="10" y="10" width="280" height="180" rx="22" fill="#14532d" stroke="#4ade80" stroke-width="5"/>
+          <rect x="22" y="22" width="256" height="156" rx="16" fill="#166534" stroke="#86efac" stroke-width="2"/>
+          <!-- 액포 -->
+          <ellipse cx="105" cy="95" rx="52" ry="42" fill="#38bdf8" fill-opacity="0.45" stroke="#7dd3fc" stroke-width="2"/>
+          <!-- 핵 (우측 상단 x:72%, y:38%) -->
+          <circle cx="216" cy="76" r="26" fill="#c084fc" stroke="#f3e8ff" stroke-width="3"/>
+          <circle cx="216" cy="76" r="9" fill="#7e22ce"/>
+          <!-- 엽록체들 -->
+          <ellipse cx="70" cy="45" rx="16" ry="9" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+          <ellipse cx="185" cy="145" rx="18" ry="10" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+          <ellipse cx="75" cy="155" rx="16" ry="9" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+        `;
+      } else if (sceneKey === 'solar') {
+        inner = `
+          <rect x="0" y="0" width="300" height="200" fill="#090d16"/>
+          <!-- 태양 -->
+          <circle cx="28" cy="100" r="22" fill="#facc15"/>
+          <!-- 수 금 지 화 목 토 -->
+          <circle cx="68" cy="100" r="5" fill="#94a3b8"/>
+          <circle cx="98" cy="100" r="8" fill="#fb923c"/>
+          <circle cx="132" cy="100" r="9" fill="#38bdf8"/>
+          <circle cx="165" cy="100" r="7" fill="#ef4444"/>
+          <circle cx="210" cy="100" r="18" fill="#d97706"/>
+          <!-- 토성 (x:86%, y:50%) -->
+          <ellipse cx="258" cy="100" rx="26" ry="8" fill="none" stroke="#fde047" stroke-width="3" transform="rotate(-18 258 100)"/>
+          <circle cx="258" cy="100" r="13" fill="#eab308"/>
+        `;
+      } else {
+        // 기본: 한반도 약도 & 동해/독도 다이어그램
+        inner = `
+          <rect x="0" y="0" width="300" height="200" fill="#0c4a6e"/>
+          <!-- 한반도 실루엣 -->
+          <path d="M115,25 L165,20 L178,48 L158,68 L175,112 L168,158 L132,172 L112,155 L118,115 L98,88 L112,58 Z" fill="#4ade80" stroke="#dcfce7" stroke-width="3"/>
+          <!-- 제주도 -->
+          <ellipse cx="118" cy="190" rx="13" ry="6" fill="#4ade80" stroke="#dcfce7" stroke-width="2"/>
+          <!-- 울릉도 & 독도 (우측 동해 x:80%, y:56%) -->
+          <circle cx="215" cy="106" r="5" fill="#86efac"/>
+          <circle cx="240" cy="112" r="5.5" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
+        `;
+      }
+
+      // 격자 가이드선 (칠판과 태블릿 간 위치 참조용 A~D, 1~4)
+      const grid = `
+        <g stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3,3">
+          <line x1="75" y1="0" x2="75" y2="200"/><line x1="150" y1="0" x2="150" y2="200"/><line x1="225" y1="0" x2="225" y2="200"/>
+          <line x1="0" y1="50" x2="300" y2="50"/><line x1="0" y1="100" x2="300" y2="100"/><line x1="0" y1="150" x2="300" y2="150"/>
+        </g>
+        <g fill="rgba(255,255,255,0.55)" font-size="10" font-weight="bold">
+          <text x="33" y="13">A</text><text x="108" y="13">B</text><text x="183" y="13">C</text><text x="258" y="13">D</text>
+          <text x="5" y="30">1</text><text x="5" y="80">2</text><text x="5" y="130">3</text><text x="5" y="180">4</text>
+        </g>
+      `;
+
+      let targetOverlay = '';
+      if (revealTarget) {
+        const cx = (revealTarget.x / 100) * 300;
+        const cy = (revealTarget.y / 100) * 200;
+        const cr = (revealTarget.r / 100) * 250;
+        targetOverlay = `
+          <circle cx="${cx}" cy="${cy}" r="${cr}" fill="rgba(250,204,21,0.28)" stroke="#fde047" stroke-width="3"/>
+          <circle cx="${cx}" cy="${cy}" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+        `;
+      }
+
+      let userPin = '';
+      if (marker) {
+        const mx = (marker.x / 100) * 300;
+        const my = (marker.y / 100) * 200;
+        userPin = `
+          <circle cx="${mx}" cy="${my}" r="11" fill="rgba(244,63,94,0.35)" stroke="#fb7185" stroke-width="2"/>
+          <circle cx="${mx}" cy="${my}" r="4.5" fill="#f43f5e" stroke="#ffffff" stroke-width="2"/>
+        `;
+      }
+
+      return `<svg viewBox="0 0 300 200" class="w-full h-auto rounded-xl select-none">${inner}${grid}${targetOverlay}${userPin}</svg>`;
+    }
+
+    // 16가지 유형별 원클릭 샘플 데이터 생성기
+    function getSampleQuestionByType(type) {
+      const samples = {
+        short: {
+          type: 'short', points: 10, timeLimit: 15,
+          prompt: '훈민정음을 창제하여 백성들이 쉽게 글을 읽고 쓸 수 있게 한 조선의 제4대 왕은 누구입니까?',
+          data: { answer: '세종대왕, 세종' }
+        },
+        mcq: {
+          type: 'mcq', points: 10, timeLimit: 15,
+          prompt: '다음 중 식물이 빛에너지를 이용해 양분을 스스로 만드는 작용을 무엇이라 합니까?',
+          data: { options: ['호흡 작용', '광합성', '증산 작용', '삼투 현상'], answer: 1 }
+        },
+        multi: {
+          type: 'multi', points: 15, timeLimit: 20,
+          prompt: '다음 중 태양계에서 고리를 가지고 있거나 목성형 행성에 해당하는 것을 모두 고르시오. (복수 선택)',
+          data: { options: ['수성', '목성', '화성', '토성'], answers: [1, 3] }
+        },
+        combo_mcq: {
+          type: 'combo_mcq', points: 15, timeLimit: 20,
+          prompt: '<보기>에서 신재생 에너지에 해당하는 것만을 있는 대로 고른 것은?',
+          data: {
+            bogi: ['ㄱ. 태양광 에너지', 'ㄴ. 석탄 화력 발전', 'ㄷ. 풍력 에너지', 'ㄹ. 천연가스 발전'],
+            options: ['ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄴ, ㄹ'],
+            answer: 1
+          }
+        },
+        combo_multi: {
+          type: 'combo_multi', points: 15, timeLimit: 25,
+          prompt: '<보기>의 설명 중 옳은 조합으로 묶인 선지를 모두 고르시오. (복수 선택)',
+          data: {
+            bogi: ['ㄱ. 물의 화학식은 H2O이다.', 'ㄴ. 소리는 진공에서도 전달된다.', 'ㄷ. 지구는 태양 주위를 공전한다.'],
+            options: ['ㄱ만 포함', 'ㄱ, ㄴ 조합', 'ㄷ만 포함', 'ㄴ, ㄷ 조합'],
+            answers: [0, 2]
+          }
+        },
+        reference: {
+          type: 'reference', points: 15, timeLimit: 20,
+          prompt: '다음 제시된 역사 자료를 읽고, 밑줄 친 ( 이 발명품 )의 이름을 쓰시오.',
+          data: {
+            refTitle: '[조선왕조실록 과학 사료]',
+            refContent: '장영실 등이 제작한 ( 이 발명품 )은/는 하늘의 해가 비치는 그림자의 위치로 시각을 측정하는 오목 해시계로, 글을 모르는 백성들을 위해 12지신 그림을 새겨 넣었다.',
+            answer: '앙부일구'
+          }
+        },
+        ox: {
+          type: 'ox', points: 10, timeLimit: 10,
+          prompt: '박쥐와 고래는 모두 알을 낳지 않고 새끼를 낳아 젖을 먹여 기르는 포유류이다.',
+          data: { answer: 'O' }
+        },
+        fill: {
+          type: 'fill', points: 15, timeLimit: 20,
+          prompt: '대한민국의 수도는 ( ㉠ )이고, 우리나라에서 가장 높은 산은 제주도에 있는 ( ㉡ )산이다.',
+          data: { answers: ['서울', '한라'] }
+        },
+        order: {
+          type: 'order', points: 15, timeLimit: 25,
+          prompt: '우리나라 역사 속 국가들을 건국된 시기가 빠른 순서대로 바르게 배열하시오.',
+          data: {
+            items: ['조선', '고조선', '고려', '고구려'],
+            answerOrder: [1, 3, 2, 0] // 나(고조선) -> 라(고구려) -> 다(고려) -> 가(조선)
+          }
+        },
+        match: {
+          type: 'match', points: 15, timeLimit: 25,
+          prompt: '다음 국가와 그 수도가 바르게 연결되도록 짝을 맞추시오.',
+          data: {
+            leftItems: ['프랑스', '일본', '호주'],
+            rightItems: ['도쿄', '캔버라', '파리'],
+            pairs: [2, 0, 1] // 1-㉢, 2-㉠, 3-㉡
+          }
+        },
+        classify: {
+          type: 'classify', points: 15, timeLimit: 25,
+          prompt: '제시된 네 가지 물질을 [A: 도체(전기가 잘 통함)]와 [B: 부도체]로 바르게 분류하시오.',
+          data: {
+            catA: '도체 (A)',
+            catB: '부도체 (B)',
+            items: ['구리선', '고무장갑', '은(Ag)', '유리컵'],
+            answers: ['A', 'B', 'A', 'B']
+          }
+        },
+        essay: {
+          type: 'essay', points: 20, timeLimit: 35,
+          prompt: '지구 온난화가 발생하는 주요 원인을 "온실가스" 또는 "이산화탄소"라는 단어를 포함하여 서술하시오.',
+          data: {
+            keywords: ['온실가스', '이산화탄소'],
+            matchMode: 'any',
+            sampleAnswer: '화석 연료 사용 증가로 이산화탄소 등 온실가스 배출량이 늘어나 지구의 평균 기온이 상승하기 때문이다.'
+          }
+        },
+        img_select: {
+          type: 'img_select', points: 10, timeLimit: 15,
+          prompt: '다음 그림 A~D 중 내각의 합이 540°인 [정오각형]을 고르시오.',
+          data: {
+            cards: ['triangle', 'square', 'pentagon', 'hexagon'],
+            answer: 2
+          }
+        },
+        img_touch: {
+          type: 'img_touch', points: 15, timeLimit: 20,
+          prompt: '칠판의 식물 세포 그림에서 유전 물질이 들어 있는 보라색 [핵]의 위치(C-2 부근)를 태블릿 좌표 패드에서 터치하시오.',
+          data: {
+            scene: 'cell',
+            x: 72,
+            y: 38,
+            r: 16
+          }
+        },
+        drag_drop: {
+          type: 'drag_drop', points: 15, timeLimit: 25,
+          prompt: '곤충(나비)의 완전변태 한살이 과정 [슬롯1 → 슬롯2 → 슬롯3]에 들어갈 카드를 순서대로 배치하시오. (성충 이전 3단계)',
+          data: {
+            cards: ['번데기', '알', '성충', '애벌레'],
+            slotLabels: ['1단계', '2단계', '3단계'],
+            answerSlots: [1, 3, 0] // ㄴ(알) -> ㄹ(애벌레) -> ㄱ(번데기)
+          }
+        },
+        draw: {
+          type: 'draw', points: 20, timeLimit: 35,
+          prompt: '태블릿 그리기 캔버스에 빛을 사방으로 내뿜는 [태양] 모양을 자유롭게 그려 제출하시오.',
+          data: {
+            refPreset: 'sun',
+            answerDesc: '원형의 태양 본체와 주변으로 뻗어나가는 햇살 그림'
+          }
+        }
+      };
+      return JSON.parse(JSON.stringify(samples[type]));
+    }
+
+    /* -----------------------------------------------------------
+     * 3. 전역 애플리케이션 상태 (State)
+     * ----------------------------------------------------------- */
+    const state = {
+      currentView: 'teacher', // 'teacher' | 'board' | 'tablet' | 'split'
+      quizTopic: '새 퀴즈',
+      playMode: 'group',      // 'group' (조별) | 'individual' (개인별)
+      groupScoreRule: 'sum',  // 'sum' (합산) | 'avg' (평균)
+      orderMode: 'sequential',// 'sequential' (지정순서) | 'random' (무작위)
+
+      groups: [
+        { id: 'g1', name: '햇님조', bonusScore: 0 },
+        { id: 'g2', name: '별님조', bonusScore: 0 },
+        { id: 'g3', name: '구름조', bonusScore: 0 }
+      ],
+
+      students: [],
+
+      // 초기 문항은 교사용 비공개 자료 가져오기로 등록 (빈집에 온 손님 독해 퀴즈)
+      questions: [],
+
+      // 게임 런타임 상태
+      gamePhase: 'start', // 'start' | 'question' | 'revealed' | 'finish'
+      playQueue: [],      // 실제 출제 순서 문항 배열
+      currentQIdx: 0,
+      timeLeft: 0,
+      timerPaused: false,
+      timeExpired: false,
+      timerHandle: null,
+
+      // 현재 문항에 대한 학생별 제출 답안
+      responses: {},
+
+      // 플레이어(태블릿) 뷰에서 현재 로그인한 학생 ID (null이면 이름 입력 로그인 화면 표시)
+      activeTabletStudentId: 's1',
+      playerLoggedIn: true,
+
+      // 피니시 화면 상태
+      scoresPublished: false,
+      rankingState: {
+        active: false,
+        queue: [],      // 전체 순위 정렬 목록 (1위 -> 꼴찌)
+        revealOrder: [],// 발표할 순서 큐
+        stepIdx: 0,
+        inDuel: false,  // 1위, 2위 긴장감 단계 여부
+        completed: false,
+        revealedItems: []
+      },
+
+      // 교사콘솔 에디터 수정 중 문항 ID
+      editingQuestionId: null
+    };
+
+    // 정답은 공개 웹 파일에 저장하지 않음
+    function initStarterQuestions() { state.questions = []; }
+
+    /* -----------------------------------------------------------
+     * 4. 점수 및 순위 계산 헬퍼
+     * ----------------------------------------------------------- */
+    function getGroupMembers(groupId) {
+      return state.students.filter(s => s.groupId === groupId);
+    }
+
+    function getGroupScore(groupId) {
+      const g = state.groups.find(x => x.id === groupId);
+      if (!g) return 0;
+      const members = getGroupMembers(groupId);
+      if (members.length === 0) return g.bonusScore;
+      const sum = members.reduce((acc, s) => acc + s.score, 0);
+      if (state.groupScoreRule === 'avg') {
+        return Math.round((sum / members.length + g.bonusScore) * 10) / 10;
+      }
+      return sum + g.bonusScore;
+    }
+
+    // 동점자 처리 포함 개인 순위 배열 반환 (1위부터 정렬)
+    function getRankedStudents() {
+      const sorted = [...state.students].sort((a, b) => b.score - a.score);
+      let currentRank = 1;
+      return sorted.map((s, idx) => {
+        if (idx > 0 && s.score < sorted[idx - 1].score) currentRank = idx + 1;
+        return { ...s, rank: currentRank };
+      });
+    }
+
+    // 동점자 처리 포함 조별 순위 배열 반환 (1위부터 정렬)
+    function getRankedGroups() {
+      const withScores = state.groups.map(g => ({
+        ...g,
+        totalScore: getGroupScore(g.id),
+        memberCount: getGroupMembers(g.id).length
+      })).sort((a, b) => b.totalScore - a.totalScore);
+
+      let currentRank = 1;
+      return withScores.map((g, idx) => {
+        if (idx > 0 && g.totalScore < withScores[idx - 1].totalScore) currentRank = idx + 1;
+        return { ...g, rank: currentRank };
+      });
+    }
+
+    /* -----------------------------------------------------------
+     * 5. 상단 네비게이션 및 뷰 전환
+     * ----------------------------------------------------------- */
+    function switchView(view) {
+      state.currentView = view;
+      const teacherPanel = document.getElementById('panel-teacher');
+      const liveWrapper = document.getElementById('live-stage-wrapper');
+      const boardPanel = document.getElementById('panel-board');
+      const tabletPanel = document.getElementById('panel-tablet');
+
+      // 탭 스타일 업데이트
+      ['teacher', 'board', 'tablet', 'split'].forEach(v => {
+        const btn = document.getElementById('tab-' + v);
+        if (v === view) {
+          btn.className = 'view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-900 shadow transition flex items-center gap-1.5';
+        } else {
+          btn.className = 'view-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 hover:bg-white/80 transition flex items-center gap-1.5';
+        }
+      });
+
+      if (view === 'teacher') {
+        teacherPanel.classList.remove('hidden');
+        liveWrapper.classList.add('hidden');
+        renderTeacherView();
+      } else if (view === 'board') {
+        teacherPanel.classList.add('hidden');
+        liveWrapper.classList.remove('hidden');
+        liveWrapper.className = 'grid grid-cols-1 gap-6 items-start';
+        boardPanel.classList.remove('hidden');
+        tabletPanel.classList.add('hidden');
+        renderBoardView();
+      } else if (view === 'tablet') {
+        teacherPanel.classList.add('hidden');
+        liveWrapper.classList.remove('hidden');
+        liveWrapper.className = 'grid grid-cols-1 gap-6 items-start';
+        boardPanel.classList.add('hidden');
+        tabletPanel.classList.remove('hidden');
+        renderTabletView();
+      } else if (view === 'split') {
+        teacherPanel.classList.add('hidden');
+        liveWrapper.classList.remove('hidden');
+        liveWrapper.className = 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start';
+        boardPanel.classList.remove('hidden');
+        tabletPanel.classList.remove('hidden');
+        boardPanel.classList.add('lg:col-span-7');
+        tabletPanel.classList.add('lg:col-span-5');
+        renderBoardView();
+        renderTabletView();
+      }
+
+      // 단독 모드 시 그리드 스팬 정리
+      if (view !== 'split') {
+        boardPanel.classList.remove('lg:col-span-7');
+        tabletPanel.classList.remove('lg:col-span-5');
+      }
+    }
+
+    function updateNavHeader() {
+      const titleText = state.quizTopic || '신나는 클래스 퀴즈!';
+      document.getElementById('nav-topic-text').textContent = '퀴즈 제목: ' + titleText;
+      const topBoardTitle = document.getElementById('board-top-title');
+      if (topBoardTitle) topBoardTitle.textContent = titleText;
+
+      const badge = document.getElementById('nav-mode-badge');
+      if (state.playMode === 'group') {
+        badge.textContent = `조별 풀이 (${state.groupScoreRule === 'sum' ? '합산' : '평균'})`;
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else {
+        badge.textContent = '개인별 풀이';
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300';
+      }
+    }
+
+    /* -----------------------------------------------------------
+     * 6. 교사콘솔 기능 (조/학생/실시간접속/제목/점수방식/16종 문항)
+     * ----------------------------------------------------------- */
+    function updateQuizTopic(val) {
+      state.quizTopic = val;
+      updateNavHeader();
+      if (state.currentView !== 'teacher') renderBoardView();
+    }
+
+    function setEditorNoTimeLimit() {
+      const el = document.getElementById('q-time');
+      if (el) {
+        el.value = 0;
+        showToast('이 문항을 시간제한 없음(0초)으로 설정했어요!', 'info');
+      }
+    }
+
+    function setPlayMode(mode) {
+      state.playMode = mode;
+      updateNavHeader();
+      renderTeacherView();
+    }
+
+    function setOrderMode(mode) {
+      state.orderMode = mode;
+      renderTeacherView();
+      showToast(mode === 'random' ? '문항이 무작위(랜덤) 순서로 출제됩니다.' : '지정된 목록 순서대로 출제됩니다.', 'info');
+    }
+
+    function setGroupScoreRule(rule) {
+      state.groupScoreRule = rule;
+      updateNavHeader();
+      renderTeacherView();
+    }
+
+    // 조 추가 / 이름 수정 / 조별 점수 가감 / 삭제
+    function addGroup() {
+      const input = document.getElementById('input-new-group');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('추가할 조의 이름을 입력해 주세요.', 'warn');
+        return;
+      }
+      state.groups.push({
+        id: 'g_' + Date.now(),
+        name,
+        bonusScore: 0
+      });
+      input.value = '';
+      renderTeacherView();
+      showToast(`'${name}' 조가 추가되었습니다.`);
+    }
+
+    function renameGroup(groupId, newName) {
+      const g = state.groups.find(x => x.id === groupId);
+      if (g) {
+        g.name = newName.trim() || g.name;
+        renderStudentGroupSelect();
+        renderStudentsList();
+      }
+    }
+
+    function adjustGroupBonus(groupId, delta) {
+      const g = state.groups.find(x => x.id === groupId);
+      if (!g) return;
+      g.bonusScore += delta;
+      renderTeacherView();
+      if (state.currentView === 'split') renderTabletView();
+    }
+
+    function setGroupBonusDirect(groupId, val) {
+      const g = state.groups.find(x => x.id === groupId);
+      if (!g) return;
+      g.bonusScore = Number(val) || 0;
+      renderTeacherView();
+    }
+
+    function deleteGroup(groupId) {
+      if (state.groups.length <= 1) {
+        showToast('최소 1개의 조는 남아 있어야 합니다. 조 없이 진행하려면 [개인별 풀이]를 선택하세요.', 'warn');
+        return;
+      }
+      state.groups = state.groups.filter(g => g.id !== groupId);
+      const fallbackId = state.groups[0] ? state.groups[0].id : '';
+      state.students.forEach(s => {
+        if (s.groupId === groupId) s.groupId = fallbackId;
+      });
+      renderTeacherView();
+      showToast('조가 삭제되었으며 소속 학생들은 다른 조로 이동되었습니다.', 'info');
+    }
+
+    // 학생 추가 / 소속 조 변경 / 실시간 접속 상태 토글 / 삭제
+    function addStudent() {
+      const input = document.getElementById('input-new-student');
+      const groupSel = document.getElementById('select-new-student-group');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('학생 이름을 입력해 주세요.', 'warn');
+        return;
+      }
+      const newId = 's_' + Date.now();
+      state.students.push({
+        id: newId,
+        name,
+        groupId: groupSel.value || (state.groups[0] ? state.groups[0].id : ''),
+        score: 0,
+        online: false
+      });
+      if (!state.activeTabletStudentId) state.activeTabletStudentId = newId;
+      input.value = '';
+      renderTeacherView();
+      showToast(`'${name}' 학생이 명단에 추가되었습니다.`);
+    }
+
+    function toggleStudentOnline(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.online = !st.online;
+      if (!st.online && state.activeTabletStudentId === studentId) {
+        state.playerLoggedIn = false;
+      }
+      renderAllActiveViews();
+    }
+
+    function changeStudentGroup(studentId, newGroupId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (st) {
+        st.groupId = newGroupId;
+        renderTeacherView();
+      }
+    }
+
+    function deleteStudent(studentId) {
+      state.students = state.students.filter(s => s.id !== studentId);
+      delete state.responses[studentId];
+      if (state.activeTabletStudentId === studentId) {
+        state.activeTabletStudentId = state.students[0] ? state.students[0].id : null;
+      }
+      renderTeacherView();
+      showToast('학생이 삭제되었습니다.', 'info');
+    }
+
+    function renderStudentGroupSelect() {
+      const sel = document.getElementById('select-new-student-group');
+      if (!sel) return;
+      // 개인별 모드여도 교사콘솔에서 언제든 조 편성을 미리 해둘 수 있도록 항상 조 목록을 갱신
+      if (state.groups.length === 0) {
+        sel.classList.add('hidden');
+      } else {
+        sel.classList.remove('hidden');
+        sel.innerHTML = state.groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
+      }
+    }
+
+    function renderStudentsList() {
+      const container = document.getElementById('students-list-container');
+      const onlineCount = state.students.filter(s => s.online).length;
+      const onlineLabel = document.getElementById('student-online-label');
+      if (onlineLabel) {
+        onlineLabel.textContent = `실시간 접속 ${onlineCount} / ${state.students.length}명`;
+      }
+
+      if (state.students.length === 0) {
+        container.innerHTML = `<div class="col-span-2 text-center py-6 text-xs text-slate-400 font-bold">등록된 학생이 없습니다. 위에서 학생을 추가해 주세요.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.students.map(s => {
+        const groupSelectHtml = state.groups.length > 0
+          ? `<select onchange="changeStudentGroup('${s.id}', this.value)" class="text-xs px-2 py-1 rounded-xl border border-slate-200 bg-white font-extrabold text-indigo-700" title="조 편성">
+               ${state.groups.map(g => `<option value="${g.id}" ${g.id === s.groupId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
+             </select>`
+          : '';
+        const onlineBadge = s.online
+          ? `<button onclick="toggleStudentOnline('${s.id}')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold inline-flex items-center gap-1" title="클릭하여 입장 잠금 해제">
+               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>접속중
+             </button>`
+          : `<button onclick="toggleStudentOnline('${s.id}')" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[10px] font-extrabold inline-flex items-center gap-1" title="클릭하여 입장 잠금 해제">
+               <span class="w-2 h-2 rounded-full bg-slate-400"></span>미접속
+             </button>`;
+
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border-2 ${s.online ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/70'}">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <p class="font-extrabold text-sm text-slate-800 truncate">${s.number ? s.number + "번 " : ""}${escapeHtml(s.name)}</p>
+                ${onlineBadge}
+              </div>
+              <p class="text-[11px] text-amber-700 font-extrabold">현재 ${s.score}점</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${groupSelectHtml}
+              <button onclick="deleteStudent('${s.id}')" class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition" title="학생 삭제">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTeacherView() {
+      document.getElementById('input-quiz-topic').value = state.quizTopic;
+
+      // 모드 버튼 활성화 스타일
+      const isGroup = state.playMode === 'group';
+      document.getElementById('btn-mode-group').className = `py-2 rounded-xl text-xs font-extrabold transition ${isGroup ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+      document.getElementById('btn-mode-individual').className = `py-2 rounded-xl text-xs font-extrabold transition ${!isGroup ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+
+      const isSeq = state.orderMode === 'sequential';
+      document.getElementById('btn-order-seq').className = `py-2 rounded-xl text-xs font-extrabold transition ${isSeq ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+      document.getElementById('btn-order-rand').className = `py-2 rounded-xl text-xs font-extrabold transition ${!isSeq ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+
+      // 조별 점수 계산 박스만 개인별 풀이에서 숨기고, 조 편성 카드는 언제든 관리할 수 있도록 항상 표시
+      document.getElementById('group-calc-box').classList.toggle('hidden', !isGroup);
+
+      const isSum = state.groupScoreRule === 'sum';
+      document.getElementById('btn-gscore-sum').className = `py-2 px-3 rounded-xl text-xs font-extrabold border-2 transition ${isSum ? 'bg-emerald-500 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'}`;
+      document.getElementById('btn-gscore-avg').className = `py-2 px-3 rounded-xl text-xs font-extrabold border-2 transition ${!isSum ? 'bg-emerald-500 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'}`;
+
+      // 조 목록 및 조별 점수 렌더링
+      document.getElementById('group-count-label').textContent = `${state.groups.length}개 조`;
+      const groupsContainer = document.getElementById('groups-list-container');
+      groupsContainer.innerHTML = state.groups.map(g => {
+        const memberCnt = getGroupMembers(g.id).length;
+        const totalScore = getGroupScore(g.id);
+        return `
+          <div class="p-3 rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[140px]">
+              <input type="text" value="${escapeHtml(g.name)}" onchange="renameGroup('${g.id}', this.value)"
+                class="w-28 sm:w-32 px-2.5 py-1 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-extrabold text-slate-800" />
+              <span class="text-[11px] font-bold text-slate-500">${memberCnt}명 · 총 <strong class="text-indigo-700">${totalScore}점</strong></span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-bold text-slate-500 mr-1">조 점수</span>
+              <button onclick="adjustGroupBonus('${g.id}', -5)" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-extrabold">-5</button>
+              <input type="number" value="${g.bonusScore}" onchange="setGroupBonusDirect('${g.id}', this.value)"
+                class="w-14 text-center px-1 py-1 rounded-lg border border-slate-300 text-xs font-extrabold bg-white" />
+              <button onclick="adjustGroupBonus('${g.id}', 5)" class="px-2 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs font-extrabold">+5</button>
+              <button onclick="deleteGroup('${g.id}')" class="ml-1 w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs" title="조 삭제">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderStudentGroupSelect();
+      renderStudentsList();
+      renderQuestionsList();
+    }
+
+    /* -----------------------------------------------------------
+     * 7. 16가지 문항 유형 동적 출제 에디터
+     * ----------------------------------------------------------- */
+    function onQuestionTypeChange(existingData = null) {
+      const type = document.getElementById('q-type').value;
+      const box = document.getElementById('q-dynamic-fields');
+      const d = existingData || getSampleQuestionByType(type).data;
+
+      if (type === 'short') {
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">인정 정답 (쉼표로 복수 인정답안 구분 가능)</label>
+            <input type="text" id="ed-short-ans" value="${escapeHtml(d.answer || '')}"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" placeholder="예: 세종대왕, 세종" />
+          </div>`;
+      } else if (type === 'mcq' || type === 'multi') {
+        const isMulti = type === 'multi';
+        const opts = d.options || ['', '', '', ''];
+        box.innerHTML = `
+          <p class="text-xs font-bold text-slate-700">${isMulti ? '선지 입력 및 복수 정답 체크' : '선지 입력 및 단일 정답 선택'}</p>
+          <div class="space-y-2">
+            ${opts.map((opt, idx) => {
+              const checked = isMulti ? (d.answers || []).includes(idx) : d.answer === idx;
+              return `
+                <div class="flex items-center gap-2">
+                  <input type="${isMulti ? 'checkbox' : 'radio'}" name="ed-mcq-ans" value="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+                  <span class="text-xs font-extrabold text-slate-600 w-5">${idx + 1}번</span>
+                  <input type="text" class="ed-mcq-opt flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(opt)}" placeholder="${idx + 1}번 보기 내용" />
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (type === 'combo_mcq' || type === 'combo_multi') {
+        const isMulti = type === 'combo_multi';
+        const bogi = (d.bogi || ['ㄱ. ', 'ㄴ. ', 'ㄷ. ', 'ㄹ. ']).join('\n');
+        const opts = d.options || ['ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄴ, ㄹ'];
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">&lt;보기&gt; 항목 (줄바꿈으로 ㄱ, ㄴ, ㄷ, ㄹ 구분)</label>
+            <textarea id="ed-combo-bogi" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${escapeHtml(bogi)}</textarea>
+          </div>
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">조합 선지 및 ${isMulti ? '복수 정답 체크' : '정답 선택'}</p>
+            ${opts.map((opt, idx) => {
+              const checked = isMulti ? (d.answers || []).includes(idx) : d.answer === idx;
+              return `
+                <div class="flex items-center gap-2">
+                  <input type="${isMulti ? 'checkbox' : 'radio'}" name="ed-combo-ans" value="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+                  <span class="text-xs font-extrabold text-slate-600 w-5">${idx + 1}번</span>
+                  <input type="text" class="ed-combo-opt flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(opt)}" />
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (type === 'reference') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">제시 자료 제목</label>
+              <input type="text" id="ed-ref-title" value="${escapeHtml(d.refTitle || '')}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">제시문 / 표 / 사료 내용</label>
+              <textarea id="ed-ref-content" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${escapeHtml(d.refContent || '')}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">인정 정답 (쉼표로 복수 인정답안 가능)</label>
+              <input type="text" id="ed-ref-ans" value="${escapeHtml(d.answer || '')}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+            </div>
+          </div>`;
+      } else if (type === 'ox') {
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">정답 선택</label>
+            <div class="flex gap-4">
+              <label class="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white cursor-pointer font-extrabold text-sky-600">
+                <input type="radio" name="ed-ox-ans" value="O" ${d.answer !== 'X' ? 'checked' : ''} /> O (맞음)
+              </label>
+              <label class="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white cursor-pointer font-extrabold text-rose-600">
+                <input type="radio" name="ed-ox-ans" value="X" ${d.answer === 'X' ? 'checked' : ''} /> X (틀림)
+              </label>
+            </div>
+          </div>`;
+      } else if (type === 'fill') {
+        const ansStr = (d.answers || ['']).join(', ');
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">빈칸 순서대로 정답 입력 (쉼표로 ㉠, ㉡, ㉢ 구분)</label>
+            <input type="text" id="ed-fill-ans" value="${escapeHtml(ansStr)}"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" placeholder="예: 서울, 한라" />
+            <p class="text-[11px] text-slate-500 mt-1">발문에 ( ㉠ ), ( ㉡ ) 형태로 빈칸 기호를 적어 주시면 학생 태블릿에 빈칸 개수만큼 입력란이 생성됩니다.</p>
+          </div>`;
+      } else if (type === 'order') {
+        const items = d.items || ['', '', '', ''];
+        const labels = ['가', '나', '다', '라'];
+        const orderStr = (d.answerOrder || [0, 1, 2, 3]).map(i => labels[i]).join(',');
+        box.innerHTML = `
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">칠판에 제시할 항목 (가, 나, 다, 라)</p>
+            ${items.map((it, idx) => `
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-1 rounded bg-slate-200 text-xs font-extrabold">${labels[idx]}</span>
+                <input type="text" class="ed-order-item flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(it)}" />
+              </div>`).join('')}
+            <div class="pt-1">
+              <label class="block text-xs font-bold text-slate-700 mb-1">올바른 순서 (가,나,다,라 기호를 쉼표로 입력)</label>
+              <input type="text" id="ed-order-ans" value="${escapeHtml(orderStr)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" placeholder="예: 나,라,다,가" />
+            </div>
+          </div>`;
+      } else if (type === 'match') {
+        const left = d.leftItems || ['', '', ''];
+        const right = d.rightItems || ['', '', ''];
+        const pairs = d.pairs || [0, 1, 2];
+        const rLabels = ['㉠', '㉡', '㉢'];
+        box.innerHTML = `
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">좌측 항목(1~3) · 우측 항목(㉠~㉢) 및 정답 짝 지정</p>
+            ${left.map((l, idx) => `
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <input type="text" class="ed-match-left sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" value="${escapeHtml(l)}" placeholder="좌측 ${idx + 1}" />
+                <input type="text" class="ed-match-right sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" value="${escapeHtml(right[idx] || '')}" placeholder="우측 ${rLabels[idx]}" />
+                <select class="ed-match-pair sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                  ${rLabels.map((rl, rIdx) => `<option value="${rIdx}" ${pairs[idx] === rIdx ? 'selected' : ''}>${idx + 1}→${rl}</option>`).join('')}
+                </select>
+              </div>`).join('')}
+          </div>`;
+      } else if (type === 'classify') {
+        const items = d.items || ['', '', '', ''];
+        const answers = d.answers || ['A', 'B', 'A', 'B'];
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">분류 기준 A 이름</label>
+              <input type="text" id="ed-cls-a" value="${escapeHtml(d.catA || '그룹 A')}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">분류 기준 B 이름</label>
+              <input type="text" id="ed-cls-b" value="${escapeHtml(d.catB || '그룹 B')}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+            </div>
+          </div>
+          <div class="space-y-2 pt-1">
+            <p class="text-xs font-bold text-slate-700">분류할 항목 ①~④ 및 정답 그룹</p>
+            ${items.map((it, idx) => `
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-600">항목 ${idx + 1}</span>
+                <input type="text" class="ed-cls-item flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(it)}" />
+                <select class="ed-cls-ans px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-extrabold bg-white">
+                  <option value="A" ${answers[idx] === 'A' ? 'selected' : ''}>A</option>
+                  <option value="B" ${answers[idx] === 'B' ? 'selected' : ''}>B</option>
+                </select>
+              </div>`).join('')}
+          </div>`;
+      } else if (type === 'essay') {
+        box.innerHTML = `
+          <div class="space-y-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">자동 채점 핵심 키워드 (쉼표로 구분, 하나 이상 포함 시 자동 정답 처리 + 칠판에서 교사 수동 변경 가능)</label>
+              <input type="text" id="ed-essay-kw" value="${escapeHtml((d.keywords || []).join(', '))}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" placeholder="예: 온실가스, 이산화탄소" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">모범 답안 (정답확인 시 칠판 표시)</label>
+              <textarea id="ed-essay-sample" rows="2" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm">${escapeHtml(d.sampleAnswer || '')}</textarea>
+            </div>
+          </div>`;
+      } else if (type === 'img_select') {
+        const cards = d.cards || ['triangle', 'square', 'pentagon', 'hexagon'];
+        const presetKeys = Object.keys(SVG_PRESETS);
+        const cardLabels = ['A', 'B', 'C', 'D'];
+        box.innerHTML = `
+          <p class="text-xs font-bold text-slate-700">칠판에 표시할 이미지 카드 A~D 및 정답 선택</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${cards.map((ck, idx) => `
+              <div class="p-2.5 rounded-xl border border-slate-300 bg-white text-center space-y-1.5">
+                <label class="flex items-center justify-center gap-1.5 text-xs font-extrabold cursor-pointer">
+                  <input type="radio" name="ed-imgsel-ans" value="${idx}" ${d.answer === idx ? 'checked' : ''} class="accent-emerald-600" />
+                  카드 ${cardLabels[idx]}
+                </label>
+                <select class="ed-imgsel-card w-full px-2 py-1 rounded border border-slate-200 text-xs font-semibold">
+                  ${presetKeys.map(pk => `<option value="${pk}" ${pk === ck ? 'selected' : ''}>${SVG_PRESETS[pk].label}</option>`).join('')}
+                </select>
+              </div>`).join('')}
+          </div>`;
+      } else if (type === 'img_touch') {
+        const scene = d.scene || 'cell';
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-slate-700">칠판 배경 자료 선택</label>
+              <select id="ed-touch-scene" onchange="refreshEditorTouchPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold">
+                <option value="cell" ${scene === 'cell' ? 'selected' : ''}>식물 세포 구조도</option>
+                <option value="korea" ${scene === 'korea' ? 'selected' : ''}>한반도와 독도 지도</option>
+                <option value="solar" ${scene === 'solar' ? 'selected' : ''}>태양계 행성 배열도</option>
+              </select>
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-500">정답 X(%)</label>
+                  <input type="number" id="ed-touch-x" value="${d.x ?? 72}" min="0" max="100" oninput="refreshEditorTouchPreview()" class="w-full px-2 py-1 rounded border text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-500">정답 Y(%)</label>
+                  <input type="number" id="ed-touch-y" value="${d.y ?? 38}" min="0" max="100" oninput="refreshEditorTouchPreview()" class="w-full px-2 py-1 rounded border text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-500">허용반경(%)</label>
+                  <input type="number" id="ed-touch-r" value="${d.r ?? 16}" min="5" max="40" oninput="refreshEditorTouchPreview()" class="w-full px-2 py-1 rounded border text-xs font-bold" />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">우측 미리보기 그림을 직접 클릭해 정답 좌표를 지정할 수 있습니다.</p>
+            </div>
+            <div id="ed-touch-preview" onclick="pickEditorTouchCoord(event)" class="cursor-crosshair rounded-xl overflow-hidden border-2 border-emerald-400"></div>
+          </div>`;
+        setTimeout(refreshEditorTouchPreview, 0);
+      } else if (type === 'drag_drop') {
+        const cards = d.cards || ['', '', '', ''];
+        const cLabels = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'];
+        const ansStr = (d.answerSlots || [0, 1, 2]).map(i => cLabels[i]).join(',');
+        box.innerHTML = `
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">드래그 카드 항목 (ㄱ, ㄴ, ㄷ, ㄹ)</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${cards.map((c, idx) => `
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-1 rounded bg-slate-200 text-xs font-extrabold">${cLabels[idx]}</span>
+                  <input type="text" class="ed-dd-card flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" value="${escapeHtml(c)}" />
+                </div>`).join('')}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">슬롯 1 → 슬롯 2 → 슬롯 3 정답 카드 기호 (쉼표로 구분)</label>
+              <input type="text" id="ed-dd-ans" value="${escapeHtml(ansStr)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" placeholder="예: ㄴ,ㄹ,ㄱ" />
+            </div>
+          </div>`;
+      } else if (type === 'draw') {
+        const presetKeys = Object.keys(SVG_PRESETS);
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">정답 공개 시 예시 도형 아이콘</label>
+              <select id="ed-draw-preset" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold">
+                ${presetKeys.map(pk => `<option value="${pk}" ${(d.refPreset || 'sun') === pk ? 'selected' : ''}>${SVG_PRESETS[pk].label}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">채점 기준 / 정답 설명</label>
+              <input type="text" id="ed-draw-desc" value="${escapeHtml(d.answerDesc || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="예: 태양과 햇살 무늬 표현" />
+            </div>
+          </div>`;
+      }
+    }
+
+    function refreshEditorTouchPreview() {
+      const box = document.getElementById('ed-touch-preview');
+      if (!box) return;
+      const scene = document.getElementById('ed-touch-scene').value;
+      const x = Number(document.getElementById('ed-touch-x').value) || 50;
+      const y = Number(document.getElementById('ed-touch-y').value) || 50;
+      const r = Number(document.getElementById('ed-touch-r').value) || 15;
+      box.innerHTML = renderTouchSceneSVG(scene, null, { x, y, r });
+    }
+
+    function pickEditorTouchCoord(e) {
+      const box = document.getElementById('ed-touch-preview');
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+      document.getElementById('ed-touch-x').value = Math.max(0, Math.min(100, x));
+      document.getElementById('ed-touch-y').value = Math.max(0, Math.min(100, y));
+      refreshEditorTouchPreview();
+    }
+
+    function fillSampleForCurrentType() {
+      const type = document.getElementById('q-type').value;
+      const sample = getSampleQuestionByType(type);
+      document.getElementById('q-points').value = sample.points;
+      document.getElementById('q-time').value = sample.timeLimit;
+      document.getElementById('q-prompt').value = sample.prompt;
+      onQuestionTypeChange(sample.data);
+      showToast(`[${QUESTION_TYPES[type]}] 예시 문항이 채워졌습니다.`);
+    }
+
+    function loadAll16SampleQuestions() {
+      const allTypes = Object.keys(QUESTION_TYPES);
+      state.questions = allTypes.map((t, idx) => ({
+        id: 'q_all_' + Date.now() + '_' + idx,
+        ...getSampleQuestionByType(t)
+      }));
+      renderQuestionsList();
+      showToast('16가지 전체 문항 유형 샘플(16문항)이 목록에 로드되었습니다!');
+    }
+
+    function saveQuestionFromEditor() {
+      const type = document.getElementById('q-type').value;
+      const points = Math.max(1, Number(document.getElementById('q-points').value) || 10);
+      const timeLimit = Math.max(0, Number(document.getElementById('q-time').value) || 0);
+      const prompt = document.getElementById('q-prompt').value.trim();
+
+      if (!prompt) {
+        showToast('칠판에 표시할 문제(발문)를 입력해 주세요.', 'warn');
+        return;
+      }
+
+      let data = {};
+      if (type === 'short') {
+        data.answer = document.getElementById('ed-short-ans').value.trim() || '정답';
+      } else if (type === 'mcq' || type === 'multi') {
+        const opts = [...document.querySelectorAll('.ed-mcq-opt')].map((el, i) => el.value.trim() || `선택지 ${i + 1}`);
+        const checked = [...document.querySelectorAll('input[name="ed-mcq-ans"]:checked')].map(el => Number(el.value));
+        data.options = opts;
+        if (type === 'mcq') data.answer = checked[0] ?? 0;
+        else data.answers = checked.length ? checked : [0];
+      } else if (type === 'combo_mcq' || type === 'combo_multi') {
+        data.bogi = document.getElementById('ed-combo-bogi').value.split('\n').map(s => s.trim()).filter(Boolean);
+        data.options = [...document.querySelectorAll('.ed-combo-opt')].map((el, i) => el.value.trim() || `조합 ${i + 1}`);
+        const checked = [...document.querySelectorAll('input[name="ed-combo-ans"]:checked')].map(el => Number(el.value));
+        if (type === 'combo_mcq') data.answer = checked[0] ?? 0;
+        else data.answers = checked.length ? checked : [0];
+      } else if (type === 'reference') {
+        data.refTitle = document.getElementById('ed-ref-title').value.trim() || '[제시 자료]';
+        data.refContent = document.getElementById('ed-ref-content').value.trim() || '자료 내용';
+        data.answer = document.getElementById('ed-ref-ans').value.trim() || '정답';
+      } else if (type === 'ox') {
+        const sel = document.querySelector('input[name="ed-ox-ans"]:checked');
+        data.answer = sel ? sel.value : 'O';
+      } else if (type === 'fill') {
+        const arr = document.getElementById('ed-fill-ans').value.split(',').map(s => s.trim()).filter(Boolean);
+        data.answers = arr.length ? arr : ['정답'];
+      } else if (type === 'order') {
+        data.items = [...document.querySelectorAll('.ed-order-item')].map((el, i) => el.value.trim() || `항목 ${i + 1}`);
+        const mapIdx = { '가': 0, '나': 1, '다': 2, '라': 3 };
+        const parsed = document.getElementById('ed-order-ans').value.split(',').map(s => mapIdx[s.trim()]).filter(x => x !== undefined);
+        data.answerOrder = parsed.length === data.items.length ? parsed : [0, 1, 2, 3];
+      } else if (type === 'match') {
+        data.leftItems = [...document.querySelectorAll('.ed-match-left')].map((el, i) => el.value.trim() || `좌측 ${i + 1}`);
+        data.rightItems = [...document.querySelectorAll('.ed-match-right')].map((el, i) => el.value.trim() || `우측 ${i + 1}`);
+        data.pairs = [...document.querySelectorAll('.ed-match-pair')].map(el => Number(el.value));
+      } else if (type === 'classify') {
+        data.catA = document.getElementById('ed-cls-a').value.trim() || '그룹 A';
+        data.catB = document.getElementById('ed-cls-b').value.trim() || '그룹 B';
+        data.items = [...document.querySelectorAll('.ed-cls-item')].map((el, i) => el.value.trim() || `항목 ${i + 1}`);
+        data.answers = [...document.querySelectorAll('.ed-cls-ans')].map(el => el.value);
+      } else if (type === 'essay') {
+        data.keywords = document.getElementById('ed-essay-kw').value.split(',').map(s => s.trim()).filter(Boolean);
+        data.sampleAnswer = document.getElementById('ed-essay-sample').value.trim() || '모범 답안';
+      } else if (type === 'img_select') {
+        data.cards = [...document.querySelectorAll('.ed-imgsel-card')].map(el => el.value);
+        const sel = document.querySelector('input[name="ed-imgsel-ans"]:checked');
+        data.answer = sel ? Number(sel.value) : 0;
+      } else if (type === 'img_touch') {
+        data.scene = document.getElementById('ed-touch-scene').value;
+        data.x = Number(document.getElementById('ed-touch-x').value) || 50;
+        data.y = Number(document.getElementById('ed-touch-y').value) || 50;
+        data.r = Number(document.getElementById('ed-touch-r').value) || 16;
+      } else if (type === 'drag_drop') {
+        data.cards = [...document.querySelectorAll('.ed-dd-card')].map((el, i) => el.value.trim() || `카드 ${i + 1}`);
+        const cMap = { 'ㄱ': 0, 'ㄴ': 1, 'ㄷ': 2, 'ㄹ': 3 };
+        const parsed = document.getElementById('ed-dd-ans').value.split(',').map(s => cMap[s.trim()]).filter(x => x !== undefined);
+        data.slotLabels = ['1단계', '2단계', '3단계'];
+        data.answerSlots = parsed.length ? parsed : [0, 1, 2];
+      } else if (type === 'draw') {
+        data.refPreset = document.getElementById('ed-draw-preset').value;
+        data.answerDesc = document.getElementById('ed-draw-desc').value.trim() || '창의적 표현';
+      }
+
+      if (state.editingQuestionId) {
+        const idx = state.questions.findIndex(q => q.id === state.editingQuestionId);
+        if (idx !== -1) {
+          state.questions[idx] = { id: state.editingQuestionId, type, points, timeLimit, prompt, data };
+        }
+        showToast('문항이 수정되었습니다.');
+      } else {
+        state.questions.push({
+          id: 'q_' + Date.now(),
+          type, points, timeLimit, prompt, data
+        });
+        showToast(`[${QUESTION_TYPES[type]}] 새 문항이 출제 목록에 추가되었습니다.`);
+      }
+
+      resetQuestionEditor();
+      renderQuestionsList();
+    }
+
+    function editQuestion(qId) {
+      const q = state.questions.find(x => x.id === qId);
+      if (!q) return;
+      state.editingQuestionId = qId;
+      document.getElementById('q-type').value = q.type;
+      document.getElementById('q-points').value = q.points;
+      document.getElementById('q-time').value = q.timeLimit;
+      document.getElementById('q-prompt').value = q.prompt;
+      onQuestionTypeChange(q.data);
+
+      document.getElementById('editor-form-title').textContent = '문항 수정 중';
+      document.getElementById('btn-save-q-label').textContent = '수정 내용 저장';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('panel-teacher').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetQuestionEditor() {
+      state.editingQuestionId = null;
+      document.getElementById('q-prompt').value = '';
+      document.getElementById('editor-form-title').textContent = '새 문항 출제하기 (16종 유형 지원)';
+      document.getElementById('btn-save-q-label').textContent = '문항 추가하기';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      onQuestionTypeChange();
+    }
+
+    function moveQuestion(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.questions.length) return;
+      const temp = state.questions[idx];
+      state.questions[idx] = state.questions[target];
+      state.questions[target] = temp;
+      renderQuestionsList();
+    }
+
+    function deleteQuestion(qId) {
+      state.questions = state.questions.filter(q => q.id !== qId);
+      if (state.editingQuestionId === qId) resetQuestionEditor();
+      renderQuestionsList();
+      showToast('문항이 삭제되었습니다.', 'info');
+    }
+
+    function renderQuestionsList() {
+      const container = document.getElementById('questions-list-container');
+      document.getElementById('q-total-badge').textContent = `${state.questions.length}문항`;
+      const totalPts = state.questions.reduce((acc, q) => acc + q.points, 0);
+      document.getElementById('q-total-points').textContent = `총 배점: ${totalPts}점`;
+
+      if (state.questions.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400">출제된 문항이 없습니다. 위 에디터에서 문항을 추가해 주세요.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.questions.map((q, idx) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white transition flex items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-extrabold">#${idx + 1}</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-extrabold">${QUESTION_TYPES[q.type]}</span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">${q.points}점</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-xs font-semibold">
+                <i class="fa-regular fa-clock mr-0.5"></i>${q.timeLimit > 0 ? q.timeLimit + '초' : '제한없음'}
+              </span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 line-clamp-2">${escapeHtml(q.prompt)}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="moveQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 text-xs" title="위로 이동">
+              <i class="fa-solid fa-chevron-up"></i>
+            </button>
+            <button onclick="moveQuestion(${idx}, 1)" ${idx === state.questions.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 text-xs" title="아래로 이동">
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <button onclick="editQuestion('${q.id}')" class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs" title="수정">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button onclick="deleteQuestion('${q.id}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs" title="삭제">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* -----------------------------------------------------------
+     * 8. 초기화 모달 및 게임 리셋 로직
+     * ----------------------------------------------------------- */
+    function openResetModal() {
+      document.getElementById('modal-reset').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('modal-reset').classList.add('hidden');
+    }
+
+    function confirmResetGame() {
+      stopQuestionTimer();
+      stopConfetti();
+      state.gamePhase = 'start';
+      state.currentQIdx = 0;
+      state.responses = {};
+      state.scoresPublished = false;
+      state.timeLeft = 0;
+      state.timerPaused = false;
+      state.timeExpired = false;
+      state.rankingState = { active: false, queue: [], revealOrder: [], stepIdx: 0, inDuel: false, completed: false, revealedItems: [] };
+
+      // 모든 학생 점수 및 조별 보너스 점수 0으로 초기화
+      state.students.forEach(s => { s.score = 0; });
+      state.groups.forEach(g => { g.bonusScore = 0; });
+
+      closeResetModal();
+      renderAllActiveViews();
+      showToast('게임이 멈추고 첫 화면으로 돌아갔으며, 모든 점수가 0점으로 초기화되었습니다!', 'info');
+    }
+
+    /* -----------------------------------------------------------
+     * 9. 클래스 스크린 게임 진행 엔진 (스타트 / 타이머 연장·정지 / 5초 카운트다운 / 수동 정답확인 / 피니시)
+     * ----------------------------------------------------------- */
+    function startGame() {
+      if (state.questions.length === 0) {
+        showToast('출제된 문항이 없습니다! 교사콘솔에서 문항을 먼저 추가해 주세요.', 'warn');
+        return;
+      }
+      if (state.students.length === 0) {
+        showToast('참가 학생이 없습니다! 교사콘솔에서 학생을 추가해 주세요.', 'warn');
+        return;
+      }
+
+      // 출제 큐 생성 (순차 또는 무작위 셔플)
+      state.playQueue = JSON.parse(JSON.stringify(state.questions));
+      if (state.orderMode === 'random') {
+        for (let i = state.playQueue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.playQueue[i], state.playQueue[j]] = [state.playQueue[j], state.playQueue[i]];
+        }
+      }
+
+      state.scoresPublished = false;
+      state.rankingState = { active: false, queue: [], revealOrder: [], stepIdx: 0, inDuel: false, completed: false, revealedItems: [] };
+      loadQuestionAt(0);
+    }
+
+    function startTimerInterval() {
+      stopQuestionTimer();
+      const q = getCurrentQuestion();
+      if (!q || q.timeLimit <= 0 || state.timeLeft <= 0) return;
+
+      state.timerHandle = setInterval(() => {
+        if (state.timerPaused || state.gamePhase !== 'question') return;
+        state.timeLeft--;
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          playSfx('tick');
+        }
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          state.timeExpired = true;
+          stopQuestionTimer();
+          playSfx('timeup');
+          // 제한시간이 끝나도 정답이 자동 공개되지 않으며, 플레이어의 제출/취소 버튼만 비활성화됨
+          renderTabletFooterButtons();
+          renderTabletStatusPill();
+          renderTabletView();
+        }
+        updateBoardTimerUI();
+      }, 1000);
+    }
+
+    function loadQuestionAt(idx) {
+      stopQuestionTimer();
+      state.currentQIdx = idx;
+      state.gamePhase = 'question';
+      state.responses = {};
+      state.timeExpired = false;
+      state.timerPaused = false;
+
+      const q = getCurrentQuestion();
+      state.timeLeft = q.timeLimit > 0 ? q.timeLimit : 0;
+
+      if (q.timeLimit > 0) {
+        startTimerInterval();
+      }
+
+      renderBoardView();
+      renderTabletView();
+    }
+
+    // 문항별 제한시간 일시정지 / 재개
+    function togglePauseTimer() {
+      const q = getCurrentQuestion();
+      if (!q || q.timeLimit <= 0 || state.gamePhase !== 'question' || state.timeExpired) return;
+      state.timerPaused = !state.timerPaused;
+      updateBoardTimerUI();
+      showToast(state.timerPaused ? '타이머가 일시정지되었습니다.' : '타이머가 다시 진행됩니다!', 'info');
+    }
+
+    // 문항별 제한시간 연장 (+10초 등, 시간이 종료된 후에도 연장하면 학생들이 다시 제출 가능!)
+    function extendQuestionTimer(addSeconds = 10) {
+      const q = getCurrentQuestion();
+      if (!q || state.gamePhase !== 'question') return;
+      if (q.timeLimit === 0) {
+        q.timeLimit = addSeconds;
+      }
+      const wasExpired = state.timeExpired;
+      state.timeLeft += addSeconds;
+      state.timeExpired = false;
+
+      if (!state.timerHandle) {
+        startTimerInterval();
+      }
+      updateBoardTimerUI();
+      if (wasExpired) {
+        renderTabletView();
+      } else {
+        renderTabletFooterButtons();
+        renderTabletStatusPill();
+      }
+      showToast(`제한시간이 ${addSeconds}초 연장되었습니다!`, 'success');
+    }
+
+    function stopQuestionTimer() {
+      if (state.timerHandle) {
+        clearInterval(state.timerHandle);
+        state.timerHandle = null;
+      }
+      const overlay = document.getElementById('board-5sec-overlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function getCurrentQuestion() {
+      return state.playQueue[state.currentQIdx] || null;
+    }
+
+    function updateBoardTimerUI() {
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const timerText = document.getElementById('board-timer-text');
+      const overlay = document.getElementById('board-5sec-overlay');
+      const numEl = document.getElementById('board-5sec-num');
+      const ctrlBox = document.getElementById('board-timer-controls');
+      const pauseBtn = document.getElementById('btn-timer-pause');
+      const pauseIcon = document.getElementById('icon-timer-pause');
+      const pauseLabel = document.getElementById('label-timer-pause');
+      const timeupBanner = document.getElementById('board-timeup-banner');
+
+      if (state.gamePhase !== 'question') {
+        if (ctrlBox) ctrlBox.classList.add('hidden');
+        if (timeupBanner) timeupBanner.classList.add('hidden');
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      if (ctrlBox) ctrlBox.classList.remove('hidden');
+
+      if (q.timeLimit === 0) {
+        timerText.textContent = '시간제한 없음';
+        if (pauseBtn) pauseBtn.classList.add('hidden');
+        if (timeupBanner) timeupBanner.classList.add('hidden');
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      if (pauseBtn) {
+        pauseBtn.classList.toggle('hidden', state.timeExpired);
+        if (pauseIcon && pauseLabel) {
+          pauseIcon.className = state.timerPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+          pauseLabel.textContent = state.timerPaused ? '다시시작' : '일시정지';
+        }
+      }
+
+      if (state.timeLeft > 0) {
+        timerText.textContent = state.timerPaused ? `${state.timeLeft}초 (정지됨)` : `${state.timeLeft}초`;
+        if (timeupBanner) timeupBanner.classList.add('hidden');
+        // 5초를 남기고 카운트다운 시작!
+        if (state.timeLeft <= 5 && state.gamePhase === 'question' && !state.timerPaused) {
+          overlay.classList.remove('hidden');
+          numEl.textContent = state.timeLeft;
+          numEl.classList.remove('animate-count-pop');
+          void numEl.offsetWidth;
+          numEl.classList.add('animate-count-pop');
+        } else {
+          overlay.classList.add('hidden');
+        }
+      } else {
+        timerText.textContent = '시간 종료!';
+        if (timeupBanner) timeupBanner.classList.remove('hidden');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    // 정답확인 (제한시간이 끝나지 않아도 언제든 즉시 정답 확인 및 자동 채점)
+    function revealAnswer() {
+      if (state.gamePhase !== 'question') return;
+      stopQuestionTimer();
+      state.gamePhase = 'revealed';
+      playSfx('reveal');
+
+      const q = getCurrentQuestion();
+      // 제출한 모든 학생 자동 채점
+      state.students.forEach(st => {
+        const resp = state.responses[st.id];
+        if (resp && resp.submitted) {
+          const isOk = evaluateStudentAnswer(q, resp.value);
+          resp.isCorrect = isOk;
+          resp.earned = isOk ? q.points : 0;
+          st.score += resp.earned;
+        }
+      });
+
+      renderBoardView();
+      renderTabletView();
+    }
+
+    // 교사가 서술형/그리기형 등에서 학생 정오답을 원클릭으로 수동 변경할 때 사용
+    function toggleManualStudentGrade(studentId) {
+      if (state.gamePhase !== 'revealed') return;
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+
+      if (!state.responses[studentId]) {
+        state.responses[studentId] = { submitted: true, value: '(교사 인정)', isCorrect: false, earned: 0 };
+      }
+      const resp = state.responses[studentId];
+      if (resp.isCorrect) {
+        st.score -= resp.earned;
+        resp.isCorrect = false;
+        resp.earned = 0;
+      } else {
+        resp.isCorrect = true;
+        resp.earned = q.points;
+        st.score += q.points;
+      }
+      renderBoardView();
+      renderTabletView();
+    }
+
+    function nextQuestion() {
+      if (state.currentQIdx + 1 < state.playQueue.length) {
+        loadQuestionAt(state.currentQIdx + 1);
+      } else {
+        stopQuestionTimer();
+        state.gamePhase = 'finish';
+        playSfx('fanfare');
+        renderBoardView();
+        renderTabletView();
+      }
+    }
+
+    /* -----------------------------------------------------------
+     * 10. 16종 문항 자동 채점 엔진
+     * ----------------------------------------------------------- */
+    function evaluateStudentAnswer(q, val) {
+      if (val === undefined || val === null) return false;
+      const d = q.data;
+      const norm = str => String(str || '').trim().toLowerCase().replace(/\s+/g, '');
+
+      switch (q.type) {
+        case 'short':
+        case 'reference': {
+          const targets = String(d.answer || '').split(',').map(norm).filter(Boolean);
+          return targets.includes(norm(val));
+        }
+        case 'mcq':
+        case 'combo_mcq':
+        case 'img_select':
+          return Number(val) === Number(d.answer);
+
+        case 'multi':
+        case 'combo_multi': {
+          if (!Array.isArray(val)) return false;
+          const a = [...val].map(Number).sort((x, y) => x - y);
+          const b = [...(d.answers || [])].map(Number).sort((x, y) => x - y);
+          return a.length === b.length && a.every((v, i) => v === b[i]);
+        }
+        case 'ox':
+          return String(val) === String(d.answer);
+
+        case 'fill': {
+          if (!Array.isArray(val)) return false;
+          const targets = d.answers || [];
+          if (val.length !== targets.length) return false;
+          return targets.every((t, i) => norm(val[i]) === norm(t));
+        }
+        case 'order': {
+          if (!Array.isArray(val)) return false;
+          const target = d.answerOrder || [];
+          return val.length === target.length && val.every((v, i) => Number(v) === Number(target[i]));
+        }
+        case 'match': {
+          if (!Array.isArray(val)) return false;
+          const target = d.pairs || [];
+          return val.length === target.length && val.every((v, i) => Number(v) === Number(target[i]));
+        }
+        case 'classify': {
+          if (!Array.isArray(val)) return false;
+          const target = d.answers || [];
+          return val.length === target.length && val.every((v, i) => String(v) === String(target[i]));
+        }
+        case 'essay': {
+          const text = norm(val);
+          if (!text) return false;
+          const kws = (d.keywords || []).map(norm).filter(Boolean);
+          if (kws.length === 0) return text.length >= 2;
+          return kws.some(k => text.includes(k));
+        }
+        case 'img_touch': {
+          if (typeof val !== 'object' || val.x === undefined) return false;
+          const dist = Math.hypot(Number(val.x) - Number(d.x), Number(val.y) - Number(d.y));
+          return dist <= Number(d.r || 16);
+        }
+        case 'drag_drop': {
+          if (!Array.isArray(val)) return false;
+          const target = d.answerSlots || [];
+          return val.length === target.length && val.every((v, i) => Number(v) === Number(target[i]));
+        }
+        case 'draw': {
+          // 그리기형은 획수(포인트)가 일정 이상 그려져 제출되면 기본 정답 인정 + 칠판에서 교사가 그림을 보고 원클릭 조정 가능
+          return typeof val === 'object' && val.strokeCount > 0;
+        }
+        default:
+          return false;
+      }
+    }
+
+    function formatCorrectAnswerText(q) {
+      const d = q.data;
+      const cLabels = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'];
+      const oLabels = ['가', '나', '다', '라'];
+      const rLabels = ['㉠', '㉡', '㉢'];
+      switch (q.type) {
+        case 'short':
+        case 'reference':
+          return d.answer;
+        case 'mcq':
+        case 'combo_mcq':
+          return `${d.answer + 1}번 (${d.options[d.answer] || ''})`;
+        case 'multi':
+        case 'combo_multi':
+          return (d.answers || []).map(i => `${i + 1}번`).join(', ');
+        case 'ox':
+          return d.answer;
+        case 'fill':
+          return (d.answers || []).map((a, i) => `${rLabels[i] || (i + 1)}: ${a}`).join(' / ');
+        case 'order':
+          return (d.answerOrder || []).map(i => `${oLabels[i]}(${d.items[i]})`).join(' → ');
+        case 'match':
+          return (d.pairs || []).map((rIdx, lIdx) => `${lIdx + 1}→${rLabels[rIdx]}`).join(', ');
+        case 'classify':
+          return (d.answers || []).map((ab, i) => `${i + 1}번:${ab}`).join(', ');
+        case 'essay':
+          return `${d.sampleAnswer} (핵심어: ${(d.keywords || []).join(', ') || '자유 서술'})`;
+        case 'img_select':
+          return `카드 ${['A', 'B', 'C', 'D'][d.answer]} (${SVG_PRESETS[d.cards[d.answer]]?.label || ''})`;
+        case 'img_touch':
+          return `표시된 노란색 타깃 영역 (X:${d.x}%, Y:${d.y}%)`;
+        case 'drag_drop':
+          return (d.answerSlots || []).map(i => `${cLabels[i]}(${d.cards[i]})`).join(' → ');
+        case 'draw':
+          return d.answerDesc || '제시된 주제 그림 표현';
+        default:
+          return '';
+      }
+    }
+
+    /* -----------------------------------------------------------
+     * 11. 클래스 스크린 렌더링 (상단 제목 / 문제 제시 / 조별 학생 이름 점등 / 피니시 순위발표)
+     * ----------------------------------------------------------- */
+    function renderBoardView() {
+      const startScr = document.getElementById('board-screen-start');
+      const qScr = document.getElementById('board-screen-question');
+      const finScr = document.getElementById('board-screen-finish');
+      const footer = document.getElementById('board-students-footer');
+
+      // 상단 고정 퀴즈 제목 및 실시간 온라인 학생 수 갱신
+      const quizTitle = state.quizTopic || '신나는 클래스 퀴즈!';
+      const topTitleEl = document.getElementById('board-top-title');
+      if (topTitleEl) topTitleEl.textContent = quizTitle;
+      const onlineInd = document.getElementById('board-online-indicator');
+      if (onlineInd) {
+        const onlineCnt = state.students.filter(s => s.online).length;
+        onlineInd.innerHTML = `<i class="fa-solid fa-wifi mr-1 text-emerald-300"></i>플레이어 접속 ${onlineCnt} / ${state.students.length}명`;
+      }
+
+      startScr.classList.add('hidden');
+      qScr.classList.add('hidden');
+      finScr.classList.add('hidden');
+
+      if (state.gamePhase === 'start') {
+        startScr.classList.remove('hidden');
+        footer.classList.remove('hidden');
+        document.getElementById('board-start-topic').textContent = quizTitle;
+        const modeTxt = state.playMode === 'group'
+          ? `조별 풀이 (${state.groups.length}개 조 · ${state.groupScoreRule === 'sum' ? '합산' : '평균'})`
+          : '개인별 풀이';
+        document.getElementById('board-start-meta').innerHTML = `
+          <span class="px-3.5 py-1.5 rounded-2xl bg-white/15 border border-white/20 font-extrabold"><i class="fa-solid fa-users mr-1.5 text-yellow-300"></i>${modeTxt}</span>
+          <span class="px-3.5 py-1.5 rounded-2xl bg-white/15 border border-white/20 font-extrabold"><i class="fa-solid fa-child-reaching mr-1.5 text-emerald-300"></i>참가 친구 ${state.students.length}명</span>
+          <span class="px-3.5 py-1.5 rounded-2xl bg-white/15 border border-white/20 font-extrabold"><i class="fa-solid fa-list-check mr-1.5 text-sky-300"></i>총 ${state.questions.length}문제 (${state.orderMode === 'random' ? '무작위 순서' : '지정 순서'})</span>
+        `;
+      } else if (state.gamePhase === 'question' || state.gamePhase === 'revealed') {
+        qScr.classList.remove('hidden');
+        footer.classList.remove('hidden');
+        renderBoardQuestionStage();
+      } else if (state.gamePhase === 'finish') {
+        finScr.classList.remove('hidden');
+        footer.classList.add('hidden');
+        renderBoardFinishStage();
+      }
+
+      renderBoardStudentLamps();
+    }
+
+    function renderBoardQuestionStage() {
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const isRevealed = state.gamePhase === 'revealed';
+
+      document.getElementById('board-q-index').textContent = `Q${state.currentQIdx + 1} / ${state.playQueue.length}`;
+      document.getElementById('board-q-type-badge').textContent = QUESTION_TYPES[q.type];
+      document.getElementById('board-q-points-badge').textContent = `배점 ${q.points}점`;
+      document.getElementById('board-q-prompt').textContent = q.prompt;
+
+      updateBoardTimerUI();
+
+      // 정답확인 / 다음문제 버튼 토글
+      document.getElementById('btn-board-reveal').classList.toggle('hidden', isRevealed);
+      const nextBtn = document.getElementById('btn-board-next');
+      nextBtn.classList.toggle('hidden', !isRevealed);
+      nextBtn.innerHTML = state.currentQIdx + 1 < state.playQueue.length
+        ? `<span>다음 문제</span> <i class="fa-solid fa-arrow-right"></i>`
+        : `<span>피니시 화면으로</span> <i class="fa-solid fa-flag-checkered"></i>`;
+
+      // 유형별 칠판 콘텐츠 렌더링
+      const contentEl = document.getElementById('board-q-content');
+      const d = q.data;
+
+      if (q.type === 'short' || q.type === 'essay') {
+        contentEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15 text-emerald-100 text-sm sm:text-base flex items-center gap-3">
+            <i class="fa-solid fa-keyboard text-yellow-300 text-xl"></i>
+            <span>${q.type === 'short' ? '각자의 태블릿에 단답형 정답을 입력해 제출하세요.' : '각자의 태블릿에 서술형 답안을 작성해 제출하세요.'}</span>
+          </div>`;
+      } else if (q.type === 'mcq' || q.type === 'multi') {
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${(d.options || []).map((opt, idx) => {
+              const isAns = isRevealed && (q.type === 'mcq' ? d.answer === idx : (d.answers || []).includes(idx));
+              return `
+                <div class="p-4 rounded-2xl border-2 transition flex items-center gap-3.5 ${isAns ? 'bg-yellow-400/25 border-yellow-300 text-yellow-100 shadow-lg' : 'bg-white/10 border-white/15 text-white'}">
+                  <span class="w-9 h-9 rounded-xl ${isAns ? 'bg-yellow-300 text-slate-950' : 'bg-emerald-500/30 text-emerald-100'} font-extrabold flex items-center justify-center text-lg shrink-0">${idx + 1}</span>
+                  <span class="text-base sm:text-xl font-bold">${escapeHtml(opt)}</span>
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (q.type === 'combo_mcq' || q.type === 'combo_multi') {
+        contentEl.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-950/55 border border-emerald-300/30 space-y-1.5">
+              <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 mb-1">&lt;보 기&gt;</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-lg font-semibold text-emerald-50">
+                ${(d.bogi || []).map(b => `<div>${escapeHtml(b)}</div>`).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${(d.options || []).map((opt, idx) => {
+                const isAns = isRevealed && (q.type === 'combo_mcq' ? d.answer === idx : (d.answers || []).includes(idx));
+                return `
+                  <div class="p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isAns ? 'bg-yellow-400/25 border-yellow-300' : 'bg-white/10 border-white/15'}">
+                    <span class="w-8 h-8 rounded-lg ${isAns ? 'bg-yellow-300 text-slate-950' : 'bg-white/15'} font-extrabold flex items-center justify-center">${idx + 1}</span>
+                    <span class="text-base sm:text-lg font-bold">${escapeHtml(opt)}</span>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'reference') {
+        contentEl.innerHTML = `
+          <div class="p-5 rounded-2xl bg-amber-50/95 text-slate-900 border-4 border-amber-300 shadow-lg space-y-2">
+            <div class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">${escapeHtml(d.refTitle)}</div>
+            <p class="text-base sm:text-xl font-bold leading-relaxed">${escapeHtml(d.refContent)}</p>
+          </div>`;
+      } else if (q.type === 'ox') {
+        contentEl.innerHTML = `
+          <div class="flex items-center justify-center gap-6 py-2">
+            <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl border-4 flex items-center justify-center font-display text-6xl sm:text-7xl ${isRevealed && d.answer === 'O' ? 'bg-sky-500 border-yellow-300 text-white scale-105 shadow-2xl' : 'bg-sky-500/20 border-sky-300/40 text-sky-200'}">O</div>
+            <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl border-4 flex items-center justify-center font-display text-6xl sm:text-7xl ${isRevealed && d.answer === 'X' ? 'bg-rose-500 border-yellow-300 text-white scale-105 shadow-2xl' : 'bg-rose-500/20 border-rose-300/40 text-rose-200'}">X</div>
+          </div>`;
+      } else if (q.type === 'fill') {
+        const rLabels = ['㉠', '㉡', '㉢', '㉣'];
+        contentEl.innerHTML = `
+          <div class="flex flex-wrap gap-3">
+            ${(d.answers || []).map((ans, i) => `
+              <div class="px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-base sm:text-lg font-extrabold">
+                빈칸 ${rLabels[i] || (i + 1)}: <span class="text-yellow-300">${isRevealed ? escapeHtml(ans) : ' [ ? ] '}</span>
+              </div>`).join('')}
+          </div>`;
+      } else if (q.type === 'order') {
+        const labels = ['가', '나', '다', '라'];
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${(d.items || []).map((it, idx) => `
+              <div class="p-4 rounded-2xl bg-white/10 border border-white/20 flex items-center gap-3">
+                <span class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-base">${labels[idx]}</span>
+                <span class="text-base sm:text-xl font-bold">${escapeHtml(it)}</span>
+              </div>`).join('')}
+          </div>`;
+      } else if (q.type === 'match') {
+        const rLabels = ['㉠', '㉡', '㉢'];
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-2 gap-6 max-w-2xl mx-auto">
+            <div class="space-y-2.5">
+              ${(d.leftItems || []).map((it, i) => `
+                <div class="p-3.5 rounded-xl bg-indigo-500/25 border border-indigo-300/40 font-bold text-base sm:text-lg flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-400 text-slate-950 font-extrabold flex items-center justify-center text-sm">${i + 1}</span>
+                  <span>${escapeHtml(it)}</span>
+                </div>`).join('')}
+            </div>
+            <div class="space-y-2.5">
+              ${(d.rightItems || []).map((it, i) => `
+                <div class="p-3.5 rounded-xl bg-amber-500/25 border border-amber-300/40 font-bold text-base sm:text-lg flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-amber-300 text-slate-950 font-extrabold flex items-center justify-center text-sm">${rLabels[i]}</span>
+                  <span>${escapeHtml(it)}</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'classify') {
+        contentEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-sky-500/25 border border-sky-300/40 text-center font-extrabold text-base sm:text-lg text-sky-200">A: ${escapeHtml(d.catA)}</div>
+              <div class="p-3 rounded-xl bg-pink-500/25 border border-pink-300/40 text-center font-extrabold text-base sm:text-lg text-pink-200">B: ${escapeHtml(d.catB)}</div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${(d.items || []).map((it, idx) => `
+                <div class="p-3 rounded-xl bg-white/10 border border-white/20 text-center">
+                  <span class="block text-xs text-yellow-300 font-extrabold mb-1">항목 ${idx + 1}</span>
+                  <span class="font-bold text-sm sm:text-base">${escapeHtml(it)}</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'img_select') {
+        const cLabels = ['A', 'B', 'C', 'D'];
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${(d.cards || []).map((ck, idx) => {
+              const isAns = isRevealed && d.answer === idx;
+              return `
+                <div class="p-4 rounded-2xl border-2 text-center space-y-2 ${isAns ? 'bg-yellow-400/25 border-yellow-300 shadow-xl' : 'bg-white/10 border-white/20'}">
+                  <span class="inline-block px-3 py-0.5 rounded-full bg-white/20 font-extrabold text-sm">카드 ${cLabels[idx]}</span>
+                  ${SVG_PRESETS[ck]?.svg || ''}
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (q.type === 'img_touch') {
+        const target = isRevealed ? { x: d.x, y: d.y, r: d.r } : null;
+        contentEl.innerHTML = `
+          <div class="max-w-lg mx-auto border-4 border-white/25 rounded-2xl overflow-hidden shadow-xl">
+            ${renderTouchSceneSVG(d.scene, null, target)}
+          </div>`;
+      } else if (q.type === 'drag_drop') {
+        const cLabels = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'];
+        contentEl.innerHTML = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-3 gap-3 max-w-xl mx-auto">
+              ${[0, 1, 2].map(sIdx => {
+                const ansCardIdx = d.answerSlots[sIdx];
+                return `
+                  <div class="p-3.5 rounded-2xl border-2 border-dashed border-emerald-300/50 bg-slate-950/40 text-center">
+                    <span class="block text-xs text-emerald-300 font-bold mb-1">슬롯 ${sIdx + 1}</span>
+                    <span class="font-extrabold text-sm sm:text-base text-yellow-200">${isRevealed ? `${cLabels[ansCardIdx]}. ${escapeHtml(d.cards[ansCardIdx])}` : '?'}</span>
+                  </div>`;
+              }).join('')}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${(d.cards || []).map((c, idx) => `
+                <div class="p-3 rounded-xl bg-white/15 border border-white/20 font-bold text-sm sm:text-base flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-yellow-300 text-slate-950 font-extrabold text-xs">${cLabels[idx]}</span>
+                  <span>${escapeHtml(c)}</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'draw') {
+        contentEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <i class="fa-solid fa-palette text-3xl text-yellow-300"></i>
+              <span class="text-sm sm:text-lg font-bold text-emerald-100">태블릿의 캔버스에 그림을 그려 제출하세요!</span>
+            </div>
+            ${isRevealed && SVG_PRESETS[d.refPreset] ? `<div class="bg-slate-900/80 p-2 rounded-xl border border-yellow-300/50 text-center"><span class="text-[10px] text-yellow-200 block">예시 도형</span>${SVG_PRESETS[d.refPreset].svg}</div>` : ''}
+          </div>`;
+      }
+
+      // 정답 공개 박스 처리
+      const ansBox = document.getElementById('board-answer-box');
+      if (!isRevealed) {
+        ansBox.classList.add('hidden');
+      } else {
+        ansBox.classList.remove('hidden');
+        document.getElementById('board-answer-text').textContent = formatCorrectAnswerText(q);
+        const correctCount = state.students.filter(s => state.responses[s.id]?.isCorrect).length;
+        document.getElementById('board-correct-stats').textContent = `정답자: ${correctCount}명 / ${state.students.length}명`;
+
+        // 서술형·그리기형 또는 교사 수동 채점 확인칩 제공
+        const manualBox = document.getElementById('board-manual-grade-box');
+        if (q.type === 'essay' || q.type === 'draw') {
+          manualBox.classList.remove('hidden');
+          manualBox.innerHTML = `
+            <p class="text-xs font-bold text-emerald-200 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>제출 답안 확인 및 교사 정오답 클릭 조정:</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              ${state.students.map(st => {
+                const r = state.responses[st.id];
+                const ok = r?.isCorrect;
+                let preview = '<span class="text-slate-400 text-xs">미제출</span>';
+                if (r?.submitted) {
+                  if (q.type === 'draw' && r.value?.dataUrl) {
+                    preview = `<img src="${r.value.dataUrl}" alt="학생 그림" class="h-14 mx-auto bg-white rounded border" />`;
+                  } else {
+                    preview = `<p class="text-xs text-white truncate">${escapeHtml(String(r.value || ''))}</p>`;
+                  }
+                }
+                return `
+                  <button onclick="toggleManualStudentGrade('${st.id}')" class="p-2 rounded-xl border text-left transition ${ok ? 'bg-emerald-500/25 border-emerald-300' : 'bg-slate-900/60 border-white/15'}">
+                    <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+                      <span>${escapeHtml(st.name)}</span>
+                      <span class="${ok ? 'text-yellow-300' : 'text-rose-300'}">${ok ? 'O (정답)' : 'X (오답)'}</span>
+                    </div>
+                    ${preview}
+                  </button>`;
+              }).join('')}
+            </div>`;
+        } else {
+          manualBox.classList.add('hidden');
+        }
+      }
+    }
+
+    // 칠판 하단 학생 이름 점등 보드 (태블릿 제출 시 환하게 켜짐!)
+    // 클래스 스크린 하단 학생 이름 점등 보드 (학생 이름은 항상 조별로 구분되어 표시되며, 제출 시 밝게 켜짐!)
+    function renderBoardStudentLamps() {
+      const container = document.getElementById('board-student-lamps');
+      const submittedCount = state.students.filter(s => state.responses[s.id]?.submitted).length;
+      document.getElementById('board-submit-count').textContent = `${submittedCount} / ${state.students.length}명 제출`;
+
+      if (state.groups.length > 0) {
+        // 조별로 구분하여 학생 이름 표시 (미배정 학생이 있으면 기타 그룹으로 함께 표시)
+        const unassigned = state.students.filter(s => !state.groups.some(g => g.id === s.groupId));
+        let cardsHtml = state.groups.map(g => {
+          const members = getGroupMembers(g.id);
+          return `
+            <div class="p-3 rounded-2xl bg-black/25 border-2 border-white/15">
+              <div class="flex items-center justify-between text-xs font-extrabold text-yellow-200 mb-2 px-1">
+                <span><i class="fa-solid fa-flag mr-1 text-amber-300"></i>${escapeHtml(g.name)}</span>
+                ${state.playMode === 'group' && state.gamePhase === 'revealed' ? `<span class="text-emerald-300">${getGroupScore(g.id)}점</span>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${members.map(m => renderSingleStudentLampChip(m)).join('') || '<span class="text-[11px] text-white/40 px-1">조원 없음</span>'}
+              </div>
+            </div>`;
+        }).join('');
+
+        if (unassigned.length > 0) {
+          cardsHtml += `
+            <div class="p-3 rounded-2xl bg-black/25 border-2 border-white/15">
+              <div class="text-xs font-extrabold text-yellow-200 mb-2 px-1">기타 학생</div>
+              <div class="flex flex-wrap gap-1.5">${unassigned.map(m => renderSingleStudentLampChip(m)).join('')}</div>
+            </div>`;
+        }
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">${cardsHtml}</div>`;
+      } else {
+        container.innerHTML = `
+          <div class="flex flex-wrap gap-2">
+            ${state.students.map(m => renderSingleStudentLampChip(m)).join('')}
+          </div>`;
+      }
+    }
+
+    function renderSingleStudentLampChip(student) {
+      const resp = state.responses[student.id];
+      const isLit = Boolean(resp && resp.submitted);
+      const isRevealed = state.gamePhase === 'revealed';
+      const onlineDot = student.online
+        ? '<span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 inline-block" title="접속중"></span>'
+        : '<span class="w-2 h-2 rounded-full bg-slate-500 mr-1.5 inline-block" title="미접속"></span>';
+      let badge = '';
+      if (isRevealed && isLit) {
+        badge = resp.isCorrect
+          ? '<i class="fa-solid fa-circle-check text-emerald-700 ml-1"></i>'
+          : '<i class="fa-solid fa-circle-xmark text-rose-600 ml-1"></i>';
+      } else if (isLit) {
+        badge = '<i class="fa-solid fa-star text-amber-700 ml-1"></i>';
+      }
+      return `
+        <span class="px-3 py-1.5 rounded-2xl text-xs sm:text-sm inline-flex items-center ${isLit ? 'student-lamp-on' : 'student-lamp-off'}">
+          ${onlineDot}${escapeHtml(student.name)}${badge}
+        </span>`;
+    }
+
+    /* -----------------------------------------------------------
+     * 12. 피니시 화면: 순위확인 (꼴찌부터 발표 + 마지막 1위·2위 긴장감 조성 후 1위 발표!) & 점수공개
+     * ----------------------------------------------------------- */
+    function renderBoardFinishStage() {
+      document.getElementById('board-published-notice').classList.toggle('hidden', !state.scoresPublished);
+      const stage = document.getElementById('board-ranking-stage');
+      stage.classList.toggle('hidden', !state.rankingState.active);
+    }
+
+    function initRankingCeremony() {
+      const rs = state.rankingState;
+      rs.active = true;
+      rs.revealedItems = [];
+      rs.inDuel = false;
+      rs.completed = false;
+
+      if (state.playMode === 'group') {
+        const rankedGroups = getRankedGroups().map((g, idx) => ({
+          pos: idx + 1,
+          rank: g.rank,
+          name: g.name,
+          score: g.totalScore,
+          sub: `${g.memberCount}명 · ${state.groupScoreRule === 'sum' ? '합산' : '평균'}`
+        }));
+        rs.queue = rankedGroups; // 0 = 1위, 1 = 2위, ..., 끝 = 꼴찌
+      } else {
+        const rankedStudents = getRankedStudents().map((s, idx) => ({
+          pos: idx + 1,
+          rank: s.rank,
+          name: s.name,
+          score: s.score,
+          sub: '개인전'
+        }));
+        rs.queue = rankedStudents; // 0 = 1위, 1 = 2위, ..., 끝 = 꼴찌
+      }
+
+      // 조별/개인별 모두 꼴찌(맨 마지막)부터 3위까지 역순으로 먼저 발표하고, 마지막 1위·2위가 남았을 때 긴장감 조성 후 1위 발표!
+      rs.revealOrder = [];
+      for (let i = rs.queue.length - 1; i >= 2; i--) {
+        rs.revealOrder.push(rs.queue[i]);
+      }
+      rs.stepIdx = 0;
+
+      renderBoardFinishStage();
+      renderRankingStageUI();
+      showToast('꼴찌부터 두근두근 순위 발표를 시작합니다!', 'info');
+    }
+
+    function advanceRankingStep() {
+      const rs = state.rankingState;
+      if (!rs.active || rs.completed) return;
+
+      // 1) 꼴찌부터 3위까지 순차 발표 단계
+      if (rs.stepIdx < rs.revealOrder.length) {
+        const item = rs.revealOrder[rs.stepIdx];
+        rs.revealedItems.unshift(item);
+        rs.stepIdx++;
+        playSfx('reveal');
+        renderRankingStageUI();
+        return;
+      }
+
+      // 2) 마지막 1위와 2위가 남았을 때 긴장감 조성(드럼롤 & 후보 스포트라이트) 단계
+      if (rs.queue.length >= 2 && !rs.inDuel) {
+        rs.inDuel = true;
+        playSfx('drumroll');
+        renderRankingStageUI();
+        return;
+      }
+
+      // 3) 대망의 1위 발표! (2위도 함께 확정 표시)
+      if (rs.queue.length >= 2) {
+        rs.inDuel = false;
+        rs.revealedItems.unshift(rs.queue[1]); // 2위
+        rs.revealedItems.unshift(rs.queue[0]); // 1위
+      } else if (rs.queue.length === 1) {
+        rs.revealedItems.unshift(rs.queue[0]);
+      }
+
+      rs.completed = true;
+      playSfx('fanfare');
+      launchConfetti();
+      renderRankingStageUI();
+    }
+
+    function renderRankingStageUI() {
+      const rs = state.rankingState;
+      const titleEl = document.getElementById('ranking-stage-title');
+      const btnNext = document.getElementById('btn-next-rank-step');
+      const btnLabel = document.getElementById('btn-next-rank-label');
+      const duelBox = document.getElementById('ranking-duel-box');
+      const listEl = document.getElementById('ranking-revealed-list');
+
+      titleEl.innerHTML = state.playMode === 'group'
+        ? `<i class="fa-solid fa-crown"></i> 조별 최종 순위 발표 (꼴찌부터 공개!)`
+        : `<i class="fa-solid fa-medal"></i> 우리 반 최종 순위 발표 (꼴찌부터 공개!)`;
+
+      // 버튼 상태 결정
+      if (rs.completed || rs.queue.length === 0) {
+        btnNext.classList.add('hidden');
+      } else {
+        btnNext.classList.remove('hidden');
+        if (rs.stepIdx < rs.revealOrder.length) {
+          const nextItem = rs.revealOrder[rs.stepIdx];
+          btnLabel.textContent = `${nextItem.pos}위 발표하기!`;
+        } else if (rs.queue.length >= 2 && !rs.inDuel) {
+          btnLabel.textContent = '1위 · 2위 후보 공개 (두구두구 긴장감!)';
+        } else {
+          btnLabel.textContent = '대망의 1위 발표!!';
+        }
+      }
+
+      // 1위 vs 2위 긴장감 스포트라이트 UI
+      if (rs.inDuel && rs.queue.length >= 2) {
+        const pair = [rs.queue[0], rs.queue[1]].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        duelBox.classList.remove('hidden');
+        duelBox.innerHTML = `
+          <div class="text-yellow-300 font-display text-lg sm:text-xl animate-pulse">
+            <i class="fa-solid fa-drum mr-1.5"></i>두구두구두구... 마지막 남은 1위와 2위! 과연 오늘의 1등은 누구일까요?!
+          </div>
+          <div class="grid grid-cols-2 gap-4 max-w-xl mx-auto pt-2">
+            <div class="duel-left p-5 rounded-3xl bg-amber-500/25 border-2 text-center">
+              <span class="text-xs font-extrabold text-amber-200">우승 후보 1</span>
+              <p class="font-display text-2xl sm:text-3xl text-white mt-1">${escapeHtml(pair[0].name)}</p>
+            </div>
+            <div class="duel-right p-5 rounded-3xl bg-sky-500/25 border-2 text-center">
+              <span class="text-xs font-extrabold text-sky-200">우승 후보 2</span>
+              <p class="font-display text-2xl sm:text-3xl text-white mt-1">${escapeHtml(pair[1].name)}</p>
+            </div>
+          </div>`;
+      } else {
+        duelBox.classList.add('hidden');
+      }
+
+      // 발표 완료된 순위 카드 렌더링
+      if (rs.revealedItems.length === 0 && !rs.inDuel) {
+        listEl.innerHTML = `<p class="text-center py-6 text-xs sm:text-sm text-emerald-200/70">우측 상단의 발표 버튼을 눌러 순위를 하나씩 공개하세요!</p>`;
+      } else {
+        listEl.innerHTML = rs.revealedItems.map(item => {
+          const isFirst = item.pos === 1;
+          const isSecond = item.pos === 2;
+          return `
+            <div class="p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between transition-all ${
+              isFirst
+                ? 'bg-gradient-to-r from-yellow-400/30 via-amber-400/25 to-yellow-500/20 border-2 border-yellow-300 shadow-lg scale-[1.01]'
+                : isSecond
+                ? 'bg-slate-800/80 border-slate-400/50'
+                : 'bg-white/5 border-white/15'
+            }">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl font-display text-lg flex items-center justify-center ${
+                  isFirst ? 'bg-yellow-300 text-slate-950' : isSecond ? 'bg-slate-300 text-slate-900' : 'bg-white/15 text-white'
+                }">
+                  ${isFirst ? '<i class="fa-solid fa-crown"></i>' : item.rank + '위'}
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-base sm:text-xl ${isFirst ? 'text-yellow-200' : 'text-white'}">${escapeHtml(item.name)}</span>
+                    ${isFirst ? '<span class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-950 text-[11px] font-extrabold">우승! 1위</span>' : ''}
+                  </div>
+                  <span class="text-xs text-emerald-200/70">${escapeHtml(item.sub)}</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="font-display text-xl sm:text-2xl ${isFirst ? 'text-yellow-300' : 'text-emerald-300'}">${item.score}점</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    // 점수공개: 각 학생 태블릿에 본인의 점수/순위 및 소속 조 점수/순위만 공개
+    function publishScoresToTablets() {
+      state.scoresPublished = true;
+      playSfx('reveal');
+      renderBoardFinishStage();
+      renderTabletView();
+      showToast('모든 학생 태블릿에 개인 및 소속 조 점수·순위가 공개되었습니다!');
+    }
+
+    /* -----------------------------------------------------------
+     * 13. 플레이어 (학생 태블릿: 이름 로그인 / 무지문 답안 패드 / 제출·취소 / 자동채점 / 개인 비밀 점수공개)
+     * ----------------------------------------------------------- */
+    function openPlayerLoginScreen() {
+      state.playerLoggedIn = false;
+      renderTabletView();
+    }
+
+    function logoutCurrentPlayer() {
+      const current = state.students.find(s => s.id === state.activeTabletStudentId);
+      if (current) current.online = false;
+      state.playerLoggedIn = false;
+      renderAllActiveViews();
+      showToast('플레이어에서 로그아웃되었습니다. 이름을 입력해 다시 로그인하세요.', 'info');
+    }
+
+    function loginPlayerByName(presetName = null) {
+      const input = document.getElementById('input-player-login-name');
+      const rawName = (presetName !== null ? presetName : (input ? input.value : '')).trim();
+      if (!rawName) {
+        showToast('플레이어에 로그인할 학생 이름을 입력해 주세요!', 'warn');
+        return;
+      }
+
+      // 교사콘솔 명단에서 동일 이름 찾기 (없으면 자동으로 새 학생으로 등록 후 접속!)
+      let student = state.students.find(s => s.name.trim() === rawName);
+      if (!student) {
+        const defaultGroupId = state.groups[0] ? state.groups[0].id : '';
+        student = {
+          id: 's_' + Date.now(),
+          name: rawName,
+          groupId: defaultGroupId,
+          score: 0,
+          online: true
+        };
+        state.students.push(student);
+        showToast(`'${rawName}' 친구가 새로 등록되어 접속했어요!`);
+      } else {
+        student.online = true;
+        showToast(`반가워요, '${student.name}' 친구! 로그인 완료!`);
+      }
+
+      state.activeTabletStudentId = student.id;
+      state.playerLoggedIn = true;
+      if (input) input.value = '';
+      playSfx('submit');
+      renderAllActiveViews();
+    }
+
+    function selectActiveTabletStudent(studentId) {
+      if (!studentId) return;
+      state.activeTabletStudentId = studentId;
+      const st = state.students.find(s => s.id === studentId);
+      if (st) st.online = true;
+      state.playerLoggedIn = true;
+      renderAllActiveViews();
+    }
+
+    function ensureStudentResponseObj(studentId) {
+      if (!state.responses[studentId]) {
+        state.responses[studentId] = {
+          submitted: false,
+          draft: null,
+          value: null,
+          isCorrect: false,
+          earned: 0
+        };
+      }
+      return state.responses[studentId];
+    }
+
+    // 입력된 초안(draft)이 유효한지 검사
+    function hasValidDraft(q, draft) {
+      if (!q || draft === null || draft === undefined) return false;
+      switch (q.type) {
+        case 'short':
+        case 'reference':
+        case 'essay':
+          return String(draft).trim().length > 0;
+        case 'mcq':
+        case 'combo_mcq':
+        case 'img_select':
+          return typeof draft === 'number';
+        case 'multi':
+        case 'combo_multi':
+          return Array.isArray(draft) && draft.length > 0;
+        case 'ox':
+          return draft === 'O' || draft === 'X';
+        case 'fill':
+          return Array.isArray(draft) && draft.length === (q.data.answers || []).length && draft.every(v => String(v || '').trim().length > 0);
+        case 'order':
+          return Array.isArray(draft) && draft.length === (q.data.items || []).length;
+        case 'match':
+          return Array.isArray(draft) && draft.length === (q.data.leftItems || []).length && draft.every(v => typeof v === 'number');
+        case 'classify':
+          return Array.isArray(draft) && draft.length === (q.data.items || []).length && draft.every(v => v === 'A' || v === 'B');
+        case 'img_touch':
+          return typeof draft === 'object' && typeof draft.x === 'number';
+        case 'drag_drop':
+          return Array.isArray(draft) && draft.length === (q.data.answerSlots || []).length && draft.every(v => typeof v === 'number');
+        case 'draw':
+          return typeof draft === 'object' && draft.strokeCount > 0;
+        default:
+          return false;
+      }
+    }
+
+    function renderTabletView() {
+      // 상단 빠른 전환 셀렉터 동기화
+      const selector = document.getElementById('tablet-student-selector');
+      if (state.students.length === 0) {
+        selector.innerHTML = `<option value="">등록된 학생 없음</option>`;
+      } else {
+        if (!state.students.some(s => s.id === state.activeTabletStudentId)) {
+          state.activeTabletStudentId = state.students[0].id;
+        }
+        selector.innerHTML = state.students.map(s => {
+          const g = state.groups.find(x => x.id === s.groupId);
+          const gText = state.playMode === 'group' && g ? ` (${g.name})` : '';
+          const onlineTxt = s.online ? '🟢' : '⚪';
+          const subMark = state.responses[s.id]?.submitted ? ' [제출]' : '';
+          return `<option value="${s.id}" ${s.id === state.activeTabletStudentId ? 'selected' : ''}>${onlineTxt} ${escapeHtml(s.name)}${escapeHtml(gText)}${subMark}</option>`;
+        }).join('');
+      }
+
+      const loginScreen = document.getElementById('player-login-screen');
+      const mainScreen = document.getElementById('player-main-screen');
+
+      // 로그인 전이거나 학생이 없으면 이름 입력 로그인 화면 표시
+      if (!state.playerLoggedIn || state.students.length === 0) {
+        loginScreen.classList.remove('hidden');
+        mainScreen.classList.add('hidden');
+        const chipsBox = document.getElementById('player-quick-login-chips');
+        if (chipsBox) {
+          chipsBox.innerHTML = state.students.map(s => `
+            <button onclick="loginPlayerByName('${escapeHtml(s.name)}')"
+              class="px-3 py-1.5 rounded-xl border-2 ${s.online ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700'} hover:border-sky-400 text-xs font-extrabold transition">
+              ${s.online ? '🟢 ' : ''}${escapeHtml(s.name)}
+            </button>`).join('');
+        }
+        return;
+      }
+
+      loginScreen.classList.add('hidden');
+      mainScreen.classList.remove('hidden');
+
+      const student = state.students.find(s => s.id === state.activeTabletStudentId);
+      if (!student) return;
+
+      // 상단 학생 프로필 & 실시간 점수 표시
+      document.getElementById('tablet-avatar').textContent = student.name.charAt(0);
+      document.getElementById('tablet-student-name').textContent = student.name;
+      document.getElementById('tablet-my-score').textContent = `${student.score}점`;
+
+      const groupBadge = document.getElementById('tablet-group-badge');
+      const teamScoreBox = document.getElementById('tablet-team-score-box');
+      if (state.playMode === 'group') {
+        const grp = state.groups.find(g => g.id === student.groupId);
+        groupBadge.classList.remove('hidden');
+        teamScoreBox.classList.remove('hidden');
+        groupBadge.textContent = grp ? grp.name : '미배정';
+        document.getElementById('tablet-team-score').textContent = `${grp ? getGroupScore(grp.id) : 0}점`;
+      } else {
+        groupBadge.classList.add('hidden');
+        teamScoreBox.classList.add('hidden');
+      }
+
+      // 클래스 스크린에서 '점수공개' 버튼을 눌렀을 때: 오직 자신의 총점수와 순위만 비밀리에 표시 (다른 사람 점수는 절대 비공개!)
+      const pubCard = document.getElementById('tablet-published-card');
+      if (state.scoresPublished) {
+        const myRankObj = getRankedStudents().find(x => x.id === student.id);
+        let teamHtml = '';
+        if (state.playMode === 'group') {
+          const myGrpRankObj = getRankedGroups().find(g => g.id === student.groupId);
+          if (myGrpRankObj) {
+            teamHtml = `
+              <div class="p-3.5 rounded-2xl bg-white/20 backdrop-blur border border-white/30 flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] text-yellow-100 font-extrabold block">우리 조 (${escapeHtml(myGrpRankObj.name)}) 점수</span>
+                  <span class="font-display text-xl text-white">${myGrpRankObj.totalScore}점</span>
+                </div>
+                <span class="px-3.5 py-1 rounded-xl bg-white text-orange-600 font-display text-lg shadow">우리 조 ${myGrpRankObj.rank}위</span>
+              </div>`;
+          }
+        }
+        pubCard.classList.remove('hidden');
+        pubCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-yellow-100 flex items-center gap-1.5">
+              <i class="fa-solid fa-medal text-yellow-200"></i> 나만의 비밀 성적표 도착!
+            </span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-black/20 text-white">나에게만 보여요</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-white text-slate-800 shadow flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 font-extrabold block">${escapeHtml(student.name)} 친구의 총점수</span>
+              <span class="font-display text-2xl sm:text-3xl text-indigo-600">${student.score}점</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] text-slate-400 font-extrabold block">나의 최종 순위</span>
+              <span class="inline-block mt-0.5 px-4 py-1 rounded-2xl bg-amber-400 text-slate-900 font-display text-xl shadow">${myRankObj ? myRankObj.rank : '-'}위</span>
+            </div>
+          </div>
+          ${teamHtml}
+        `;
+      } else {
+        pubCard.classList.add('hidden');
+      }
+
+      // 게임 단계별 화면 전환
+      const waitScr = document.getElementById('tablet-screen-wait');
+      const ansScr = document.getElementById('tablet-screen-answer');
+
+      if (state.gamePhase === 'start' || state.gamePhase === 'finish') {
+        waitScr.classList.remove('hidden');
+        ansScr.classList.add('hidden');
+        document.getElementById('tablet-wait-title').textContent =
+          state.gamePhase === 'start' ? '앞에 있는 클래스 스크린을 봐 주세요!' : '우와! 모든 문제를 다 풀었어요!';
+        document.getElementById('tablet-wait-desc').textContent =
+          state.gamePhase === 'start'
+            ? '선생님이 [스타트!]를 누르면 정답을 입력하는 패드가 열려요.'
+            : '선생님이 [점수공개] 버튼을 누르면 내 총점수와 순위가 여기에 짠! 하고 나타나요.';
+      } else {
+        waitScr.classList.add('hidden');
+        ansScr.classList.remove('hidden');
+        renderTabletAnswerStage(student);
+      }
+
+      renderTabletFooterButtons();
+    }
+
+    function renderTabletStatusPill() {
+      const pill = document.getElementById('tablet-status-pill');
+      if (!pill) return;
+      const resp = state.responses[state.activeTabletStudentId];
+
+      if (state.gamePhase === 'revealed') {
+        pill.textContent = '채점 완료';
+        pill.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800';
+      } else if (state.timeExpired) {
+        pill.textContent = '시간 종료 (입력 마감)';
+        pill.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800';
+      } else if (resp?.submitted) {
+        pill.textContent = '제출 완료';
+        pill.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else {
+        pill.textContent = '답안 작성 중';
+        pill.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+    }
+
+    function renderTabletAnswerStage(student) {
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const resp = ensureStudentResponseObj(student.id);
+
+      document.getElementById('tablet-q-header').innerHTML =
+        `<i class="fa-solid fa-pen-to-square text-emerald-600 mr-1"></i>Q${state.currentQIdx + 1} [${QUESTION_TYPES[q.type]}] 답안 패드 (문제는 칠판 확인)`;
+
+      renderTabletStatusPill();
+
+      // 자동 채점 결과 배너 (교사가 칠판에서 '정답확인'을 눌렀을 때 표시)
+      const banner = document.getElementById('tablet-grade-banner');
+      if (state.gamePhase === 'revealed') {
+        banner.classList.remove('hidden');
+        if (!resp.submitted) {
+          banner.className = 'rounded-xl p-3.5 font-extrabold text-sm flex items-center justify-between bg-slate-200 text-slate-700';
+          banner.innerHTML = `<span><i class="fa-solid fa-circle-minus mr-1.5"></i>답안 미제출 (오답 처리)</span><span>+0점</span>`;
+        } else if (resp.isCorrect) {
+          banner.className = 'rounded-xl p-3.5 font-extrabold text-sm flex items-center justify-between bg-emerald-100 text-emerald-900 border border-emerald-300';
+          banner.innerHTML = `<span><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>정답입니다! 축하합니다!</span><span>+${resp.earned}점</span>`;
+        } else {
+          banner.className = 'rounded-xl p-3.5 font-extrabold text-sm flex items-center justify-between bg-rose-100 text-rose-900 border border-rose-300';
+          banner.innerHTML = `<span><i class="fa-solid fa-circle-xmark text-rose-600 mr-1.5"></i>아쉽지만 오답입니다.</span><span>+0점</span>`;
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      renderTabletInputPad(q, resp);
+    }
+
+    // 태블릿 16종 유형별 전용 답안 입력 패드 (문제 지문/선지 내용 없이 번호·기호·입력창만 제공!)
+    function renderTabletInputPad(q, resp) {
+      const pad = document.getElementById('tablet-input-pad');
+      const locked = resp.submitted || state.timeExpired || state.gamePhase === 'revealed';
+      const disAttr = locked ? 'disabled' : '';
+      const d = q.data;
+
+      if (q.type === 'short' || q.type === 'reference') {
+        const val = resp.draft ?? '';
+        pad.innerHTML = `
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-500">칠판의 문제를 읽고 정답 단어를 입력하세요</label>
+            <input type="text" ${disAttr} value="${escapeHtml(val)}"
+              oninput="updateDraftText(this.value)"
+              onkeydown="if(event.key==='Enter') submitTabletAnswer()"
+              class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none text-base font-extrabold disabled:bg-slate-100"
+              placeholder="정답을 입력하세요" />
+          </div>`;
+      } else if (q.type === 'mcq' || q.type === 'combo_mcq') {
+        const count = (d.options || []).length || 4;
+        pad.innerHTML = `
+          <p class="text-xs font-bold text-slate-500 mb-2.5">칠판의 보기를 읽고 정답 번호 하나를 고르세요</p>
+          <div class="grid grid-cols-2 gap-3">
+            ${Array.from({ length: count }, (_, idx) => {
+              const active = resp.draft === idx;
+              return `
+                <button ${disAttr} onclick="selectSingleOption(${idx})"
+                  class="py-5 rounded-2xl border-2 font-display text-2xl transition ${
+                    active
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-md scale-[1.01]'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400'
+                  } disabled:opacity-60">
+                  ${idx + 1}번
+                </button>`;
+            }).join('')}
+          </div>`;
+      } else if (q.type === 'multi' || q.type === 'combo_multi') {
+        const count = (d.options || []).length || 4;
+        const arr = Array.isArray(resp.draft) ? resp.draft : [];
+        pad.innerHTML = `
+          <p class="text-xs font-bold text-slate-500 mb-2.5">해당하는 정답 번호를 모두 고르세요 (복수 선택)</p>
+          <div class="grid grid-cols-2 gap-3">
+            ${Array.from({ length: count }, (_, idx) => {
+              const active = arr.includes(idx);
+              return `
+                <button ${disAttr} onclick="toggleMultiOption(${idx})"
+                  class="py-5 rounded-2xl border-2 font-display text-2xl transition ${
+                    active
+                      ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-indigo-400'
+                  } disabled:opacity-60">
+                  ${idx + 1}번 ${active ? '✓' : ''}
+                </button>`;
+            }).join('')}
+          </div>`;
+      } else if (q.type === 'ox') {
+        pad.innerHTML = `
+          <div class="grid grid-cols-2 gap-4 py-2">
+            <button ${disAttr} onclick="selectOxOption('O')"
+              class="py-8 rounded-3xl border-4 font-display text-6xl transition ${
+                resp.draft === 'O'
+                  ? 'bg-sky-500 border-sky-600 text-white shadow-lg scale-[1.02]'
+                  : 'bg-sky-50 border-sky-200 text-sky-600 hover:bg-sky-100'
+              } disabled:opacity-60">O</button>
+            <button ${disAttr} onclick="selectOxOption('X')"
+              class="py-8 rounded-3xl border-4 font-display text-6xl transition ${
+                resp.draft === 'X'
+                  ? 'bg-rose-500 border-rose-600 text-white shadow-lg scale-[1.02]'
+                  : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
+              } disabled:opacity-60">X</button>
+          </div>`;
+      } else if (q.type === 'fill') {
+        const count = (d.answers || []).length || 1;
+        const rLabels = ['㉠', '㉡', '㉢', '㉣'];
+        if (!Array.isArray(resp.draft) || resp.draft.length !== count) {
+          resp.draft = Array(count).fill('');
+        }
+        pad.innerHTML = `
+          <div class="space-y-2.5">
+            <p class="text-xs font-bold text-slate-500">칠판의 빈칸 순서에 맞게 답을 채우세요</p>
+            ${resp.draft.map((v, idx) => `
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-2.5 rounded-xl bg-slate-800 text-white font-extrabold text-xs">빈칸 ${rLabels[idx] || (idx + 1)}</span>
+                <input type="text" ${disAttr} value="${escapeHtml(v)}"
+                  oninput="updateFillDraft(${idx}, this.value)"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none text-sm font-bold disabled:bg-slate-100"
+                  placeholder="${rLabels[idx] || (idx + 1)} 정답 입력" />
+              </div>`).join('')}
+          </div>`;
+      } else if (q.type === 'order') {
+        const labels = ['가', '나', '다', '라'];
+        const count = (d.items || []).length || 4;
+        const arr = Array.isArray(resp.draft) ? resp.draft : [];
+        pad.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">올바른 순서대로 기호를 차례로 누르세요</span>
+              <button ${disAttr} onclick="clearOrderDraft()" class="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40">다시 배열</button>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 min-h-[48px] flex items-center justify-center gap-2 font-extrabold text-base text-slate-800">
+              ${arr.length ? arr.map(i => `<span class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950">${labels[i]}</span>`).join('<i class="fa-solid fa-arrow-right text-slate-400 text-xs"></i>') : '<span class="text-xs text-slate-400">기호를 순서대로 터치하세요</span>'}
+            </div>
+            <div class="grid grid-cols-4 gap-2.5">
+              ${Array.from({ length: count }, (_, idx) => {
+                const used = arr.includes(idx);
+                return `
+                  <button ${disAttr || used ? 'disabled' : ''} onclick="pushOrderDraft(${idx})"
+                    class="py-3.5 rounded-xl border-2 font-extrabold text-lg transition ${
+                      used ? 'bg-slate-100 border-slate-200 text-slate-300' : 'bg-white border-slate-300 text-slate-800 hover:border-amber-400'
+                    }">
+                    ${labels[idx]}
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'match') {
+        const count = (d.leftItems || []).length || 3;
+        const rLabels = ['㉠', '㉡', '㉢'];
+        if (!Array.isArray(resp.draft) || resp.draft.length !== count) {
+          resp.draft = Array(count).fill(null);
+        }
+        pad.innerHTML = `
+          <div class="space-y-2.5">
+            <p class="text-xs font-bold text-slate-500">칠판의 좌측 번호(1~${count})와 알맞은 우측 기호를 연결하세요</p>
+            ${resp.draft.map((sel, lIdx) => `
+              <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-extrabold text-xs">항목 ${lIdx + 1}</span>
+                <i class="fa-solid fa-arrows-left-right text-slate-400 text-xs"></i>
+                <div class="flex gap-1.5">
+                  ${rLabels.map((rl, rIdx) => `
+                    <button ${disAttr} onclick="selectMatchPair(${lIdx}, ${rIdx})"
+                      class="px-3.5 py-1.5 rounded-lg border font-extrabold text-sm transition ${
+                        sel === rIdx ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-white border-slate-300 text-slate-600'
+                      } disabled:opacity-60">${rl}</button>
+                  `).join('')}
+                </div>
+              </div>`).join('')}
+          </div>`;
+      } else if (q.type === 'classify') {
+        const count = (d.items || []).length || 4;
+        if (!Array.isArray(resp.draft) || resp.draft.length !== count) {
+          resp.draft = Array(count).fill(null);
+        }
+        pad.innerHTML = `
+          <div class="space-y-2.5">
+            <p class="text-xs font-bold text-slate-500">칠판의 각 항목을 그룹 [A] 또는 [B]로 분류하세요</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${resp.draft.map((sel, idx) => `
+                <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <span class="font-extrabold text-xs text-slate-700">항목 ${idx + 1}</span>
+                  <div class="flex gap-1.5">
+                    <button ${disAttr} onclick="selectClassifyItem(${idx}, 'A')"
+                      class="px-3.5 py-1.5 rounded-lg border font-extrabold text-xs ${
+                        sel === 'A' ? 'bg-sky-600 border-sky-600 text-white' : 'bg-white border-slate-300 text-slate-600'
+                      } disabled:opacity-60">A</button>
+                    <button ${disAttr} onclick="selectClassifyItem(${idx}, 'B')"
+                      class="px-3.5 py-1.5 rounded-lg border font-extrabold text-xs ${
+                        sel === 'B' ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-slate-300 text-slate-600'
+                      } disabled:opacity-60">B</button>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'essay') {
+        const val = resp.draft ?? '';
+        pad.innerHTML = `
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-500">칠판의 발문을 읽고 서술형 답안을 작성하세요</label>
+            <textarea rows="4" ${disAttr} oninput="updateDraftText(this.value)"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none text-sm font-semibold disabled:bg-slate-100"
+              placeholder="핵심 내용을 포함하여 문장으로 서술하세요...">${escapeHtml(val)}</textarea>
+          </div>`;
+      } else if (q.type === 'img_select') {
+        const cLabels = ['A', 'B', 'C', 'D'];
+        pad.innerHTML = `
+          <p class="text-xs font-bold text-slate-500 mb-2.5">칠판에 제시된 이미지 카드 중 정답 기호를 선택하세요</p>
+          <div class="grid grid-cols-2 gap-3">
+            ${cLabels.map((lb, idx) => `
+              <button ${disAttr} onclick="selectSingleOption(${idx})"
+                class="py-5 rounded-2xl border-2 font-display text-2xl transition ${
+                  resp.draft === idx
+                    ? 'bg-emerald-600 border-emerald-600 text-white shadow-md'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400'
+                } disabled:opacity-60">카드 ${lb}</button>
+            `).join('')}
+          </div>`;
+      } else if (q.type === 'img_touch') {
+        // 태블릿에는 문제 그림을 숨기고 A~D / 1~4 동기화 좌표 터치패드만 제공!
+        const pt = resp.draft;
+        const pinSvg = pt
+          ? `<circle cx="${(pt.x / 100) * 300}" cy="${(pt.y / 100) * 200}" r="12" fill="rgba(16,185,129,0.28)" stroke="#059669" stroke-width="2.5"/>
+             <circle cx="${(pt.x / 100) * 300}" cy="${(pt.y / 100) * 200}" r="4.5" fill="#059669"/>`
+          : '';
+        pad.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span>칠판 그림의 격자(A~D, 1~4)를 보고 정답 위치를 터치하세요</span>
+              ${pt ? `<span class="text-emerald-700">선택 좌표 (${pt.x}%, ${pt.y}%)</span>` : ''}
+            </div>
+            <div id="tablet-touch-grid" onclick="${locked ? '' : 'onTabletTouchPadClick(event)'}"
+              class="rounded-2xl border-2 ${locked ? 'border-slate-200 opacity-75' : 'border-emerald-400 cursor-crosshair'} bg-slate-900 overflow-hidden select-none">
+              <svg viewBox="0 0 300 200" class="w-full h-auto block">
+                <rect x="0" y="0" width="300" height="200" fill="#0f172a"/>
+                <g stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="4,4">
+                  <line x1="75" y1="0" x2="75" y2="200"/><line x1="150" y1="0" x2="150" y2="200"/><line x1="225" y1="0" x2="225" y2="200"/>
+                  <line x1="0" y1="50" x2="300" y2="50"/><line x1="0" y1="100" x2="300" y2="100"/><line x1="0" y1="150" x2="300" y2="150"/>
+                </g>
+                <g fill="#94a3b8" font-size="11" font-weight="bold">
+                  <text x="33" y="15">A</text><text x="108" y="15">B</text><text x="183" y="15">C</text><text x="258" y="15">D</text>
+                  <text x="6" y="30">1</text><text x="6" y="80">2</text><text x="6" y="130">3</text><text x="6" y="180">4</text>
+                </g>
+                ${pinSvg}
+              </svg>
+            </div>
+          </div>`;
+      } else if (q.type === 'drag_drop') {
+        const cLabels = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'];
+        const slotCount = (d.answerSlots || []).length || 3;
+        if (!Array.isArray(resp.draft) || resp.draft.length !== slotCount) {
+          resp.draft = Array(slotCount).fill(null);
+        }
+        const activeSlot = resp.activeSlot ?? resp.draft.findIndex(v => v === null);
+        pad.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-xs font-bold text-slate-500">카드를 슬롯으로 드래그하거나, 슬롯 선택 후 기호 카드를 터치해 배치하세요</p>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${resp.draft.map((cIdx, sIdx) => `
+                <div onclick="${locked ? '' : `setActiveDdSlot(${sIdx})`}"
+                  ondragover="event.preventDefault()"
+                  ondrop="${locked ? '' : `onDropCardToSlot(event, ${sIdx})`}"
+                  class="p-3 rounded-xl border-2 text-center cursor-pointer transition ${
+                    activeSlot === sIdx && !locked
+                      ? 'border-emerald-500 bg-emerald-50'
+                      : 'border-dashed border-slate-300 bg-slate-50'
+                  }">
+                  <span class="block text-[11px] font-bold text-slate-400">슬롯 ${sIdx + 1}</span>
+                  <span class="block mt-1 font-extrabold text-base text-slate-800">${cIdx !== null ? `카드 ${cLabels[cIdx]}` : '비어 있음'}</span>
+                </div>`).join('')}
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${cLabels.map((lb, cIdx) => `
+                <div draggable="${!locked}"
+                  ondragstart="event.dataTransfer.setData('text/plain', '${cIdx}')"
+                  onclick="${locked ? '' : `tapPlaceCardToSlot(${cIdx})`}"
+                  class="py-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 text-center font-extrabold text-base text-slate-800 cursor-grab select-none ${locked ? 'opacity-50 cursor-not-allowed' : ''}">
+                  카드 ${lb}
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'draw') {
+        pad.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">칠판의 주제를 보고 아래 캔버스에 직접 그리세요</span>
+              <button ${disAttr} onclick="clearTabletCanvas()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold disabled:opacity-40">
+                <i class="fa-solid fa-eraser mr-1"></i>지우기
+              </button>
+            </div>
+            <div class="rounded-2xl border-2 border-slate-300 bg-white overflow-hidden">
+              <canvas id="tablet-draw-canvas" class="draw-pad w-full h-48 block"></canvas>
+            </div>
+          </div>`;
+        setTimeout(() => initTabletDrawCanvas(locked), 0);
+      }
+    }
+
+    /* --- 태블릿 입력 핸들러 모음 --- */
+    function updateDraftText(val) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = val;
+      renderTabletFooterButtons();
+    }
+
+    function selectSingleOption(idx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = idx;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function toggleMultiOption(idx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      const arr = Array.isArray(resp.draft) ? [...resp.draft] : [];
+      const pos = arr.indexOf(idx);
+      if (pos >= 0) arr.splice(pos, 1);
+      else arr.push(idx);
+      resp.draft = arr;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function selectOxOption(ox) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = ox;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function updateFillDraft(idx, val) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (Array.isArray(resp.draft)) resp.draft[idx] = val;
+      renderTabletFooterButtons();
+    }
+
+    function pushOrderDraft(idx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      const arr = Array.isArray(resp.draft) ? [...resp.draft] : [];
+      if (!arr.includes(idx)) arr.push(idx);
+      resp.draft = arr;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function clearOrderDraft() {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = [];
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function selectMatchPair(lIdx, rIdx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (Array.isArray(resp.draft)) resp.draft[lIdx] = rIdx;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function selectClassifyItem(idx, groupChar) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (Array.isArray(resp.draft)) resp.draft[idx] = groupChar;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function onTabletTouchPadClick(e) {
+      const box = document.getElementById('tablet-touch-grid');
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = { x, y };
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function setActiveDdSlot(sIdx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.activeSlot = sIdx;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+    }
+
+    function onDropCardToSlot(e, sIdx) {
+      e.preventDefault();
+      const cIdx = Number(e.dataTransfer.getData('text/plain'));
+      if (Number.isNaN(cIdx)) return;
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (Array.isArray(resp.draft)) {
+        resp.draft[sIdx] = cIdx;
+        const nextEmpty = resp.draft.findIndex(v => v === null);
+        resp.activeSlot = nextEmpty >= 0 ? nextEmpty : sIdx;
+      }
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    function tapPlaceCardToSlot(cIdx) {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (!Array.isArray(resp.draft)) return;
+      let target = resp.activeSlot;
+      if (target === undefined || target < 0 || target >= resp.draft.length) {
+        target = resp.draft.findIndex(v => v === null);
+        if (target < 0) target = 0;
+      }
+      resp.draft[target] = cIdx;
+      const nextEmpty = resp.draft.findIndex(v => v === null);
+      resp.activeSlot = nextEmpty >= 0 ? nextEmpty : (target + 1) % resp.draft.length;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    /* --- 그리기형 캔버스 제어 --- */
+    function initTabletDrawCanvas(locked) {
+      const canvas = document.getElementById('tablet-draw-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(280, Math.floor(rect.width));
+      canvas.height = Math.max(180, Math.floor(rect.height));
+      const ctx = canvas.getContext('2d');
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#0f172a';
+
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      // 기존에 그린 이미지 복원
+      if (resp.draft && resp.draft.dataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = resp.draft.dataUrl;
+      }
+
+      if (locked) return;
+
+      let drawing = false;
+      const getPos = (ev) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+      };
+
+      canvas.onpointerdown = (ev) => {
+        drawing = true;
+        canvas.setPointerCapture(ev.pointerId);
+        const p = getPos(ev);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      canvas.onpointermove = (ev) => {
+        if (!drawing) return;
+        const p = getPos(ev);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      canvas.onpointerup = () => {
+        if (!drawing) return;
+        drawing = false;
+        const prevCount = resp.draft?.strokeCount || 0;
+        resp.draft = {
+          strokeCount: prevCount + 1,
+          dataUrl: canvas.toDataURL('image/png')
+        };
+        renderTabletFooterButtons();
+      };
+    }
+
+    function clearTabletCanvas() {
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      resp.draft = null;
+      renderTabletInputPad(getCurrentQuestion(), resp);
+      renderTabletFooterButtons();
+    }
+
+    /* --- 정답제출 & 정답취소 버튼 활성화 제어 ---
+     * - 정답 제출 전: '정답취소' 비활성화, 답안 작성 시 '정답제출' 활성화
+     * - 정답 제출 후: '정답제출' 비활성화, '정답취소' 활성화
+     * - 카운트다운 종료 또는 정답확인 후: 두 버튼 모두 비활성화
+     */
+    function renderTabletFooterButtons() {
+      const btnSubmit = document.getElementById('btn-tablet-submit');
+      const btnCancel = document.getElementById('btn-tablet-cancel');
+      if (!btnSubmit || !btnCancel) return;
+
+      if (state.gamePhase !== 'question' || state.timeExpired) {
+        btnSubmit.disabled = true;
+        btnCancel.disabled = true;
+        return;
+      }
+
+      const q = getCurrentQuestion();
+      const resp = state.responses[state.activeTabletStudentId];
+
+      if (resp && resp.submitted) {
+        btnSubmit.disabled = true;
+        btnCancel.disabled = false;
+      } else {
+        btnCancel.disabled = true;
+        btnSubmit.disabled = !hasValidDraft(q, resp?.draft);
+      }
+    }
+
+    function submitTabletAnswer() {
+      if (state.gamePhase !== 'question' || state.timeExpired) return;
+      const q = getCurrentQuestion();
+      const resp = ensureStudentResponseObj(state.activeTabletStudentId);
+      if (resp.submitted || !hasValidDraft(q, resp.draft)) return;
+
+      resp.submitted = true;
+      resp.value = JSON.parse(JSON.stringify(resp.draft));
+      playSfx('submit');
+
+      // 칠판 하단의 해당 학생 이름 즉시 밝게 점등!
+      renderBoardStudentLamps();
+      renderTabletView();
+    }
+
+    function cancelTabletAnswer() {
+      if (state.gamePhase !== 'question' || state.timeExpired) return;
+      const resp = state.responses[state.activeTabletStudentId];
+      if (!resp || !resp.submitted) return;
+
+      resp.submitted = false;
+      resp.value = null;
+
+      // 취소 시 칠판의 학생 이름 점등 해제 및 재입력 가능
+      renderBoardStudentLamps();
+      renderTabletView();
+    }
+
+    /* -----------------------------------------------------------
+     * 14. 축하 폭죽(Confetti) & 공통 유틸리티
+     * ----------------------------------------------------------- */
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      stopConfetti();
+      canvas.classList.remove('hidden');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#fde047', '#34d399', '#38bdf8', '#f472b6', '#fb923c'];
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        size: 6 + Math.random() * 6,
+        vy: 2.5 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.5,
+        rot: Math.random() * Math.PI,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frames = 0;
+      function step() {
+        frames++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 0.06;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        });
+        if (frames < 180) {
+          confettiAnimId = requestAnimationFrame(step);
+        } else {
+          stopConfetti();
+        }
+      }
+      confettiAnimId = requestAnimationFrame(step);
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) canvas.classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAllActiveViews() {
+      updateNavHeader();
+      if (state.currentView === 'teacher') renderTeacherView();
+      else if (state.currentView === 'board') renderBoardView();
+      else if (state.currentView === 'tablet') renderTabletView();
+      else if (state.currentView === 'split') {
+        renderBoardView();
+        renderTabletView();
+      }
+    }
+
+    // 초기 부팅
+    window.onload = function () {
+      initStarterQuestions();
+      onQuestionTypeChange();
+      updateNavHeader();
+      // 바로 칠판과 태블릿 연동 동작을 한눈에 체험할 수 있도록 기본 화면 구성 완료
+      switchView('teacher');
+      bootLive();
+    };
+  </script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script><script src="cloud-shared.js"></script><script src="teacher-firebase.js"></script><script src="teacher-connect.js"></script><script src="security-check.js"></script>
+<script>if(location.protocol==='file:'){document.getElementById('server-status').textContent='GitHub Pages의 HTTPS 주소로 접속하세요.';}</script>
+</body>
+</html>
